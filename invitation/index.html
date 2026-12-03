@@ -3,21 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kayuna Studio — GitHub CMS Undangan Digital & Masa Sewa</title>
+    <title>Kayuna Studio — GitHub CMS & Drag-and-Drop Builder Undangan Digital</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         .glass-card {
-            background: rgba(255, 255, 255, 0.88);
+            background: rgba(255, 255, 255, 0.9);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.95);
             box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08);
         }
         .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
         .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
         .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
         .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .builder-block-dragging { opacity: 0.45; transform: scale(0.98); }
+        .builder-drop-target { border-top: 3px solid #f59e0b !important; }
     </style>
 </head>
 <body class="bg-gradient-to-br from-slate-100 via-indigo-50/40 to-amber-50/30 text-slate-800 min-h-screen font-sans antialiased">
@@ -34,7 +36,7 @@
                 K
             </div>
             <h1 class="text-xl font-black text-slate-900 tracking-tight">Kayuna Studio Admin</h1>
-            <p class="text-xs text-slate-500 font-medium mt-1 mb-6">GitHub Auto-Deploy & Manajemen Masa Sewa Undangan</p>
+            <p class="text-xs text-slate-500 font-medium mt-1 mb-6">GitHub Folder Sync, Builder Undangan & Manajemen Sewa</p>
 
             <form onsubmit="event.preventDefault(); loginAdmin();" class="space-y-3">
                 <input type="text" id="loginUsername" placeholder="Username Admin" value="superadmin" required class="w-full border border-slate-200 p-3 text-center text-sm font-bold rounded-2xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30">
@@ -54,218 +56,339 @@
     <!-- SCREEN 3: DASHBOARD ADMIN UTAMA -->
     <div id="adminDashboardWrapper" class="hidden min-h-screen flex flex-col">
         <!-- TOP NAVBAR -->
-        <header class="bg-white/85 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 px-4 sm:px-8 py-3.5">
-            <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
+        <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 px-4 sm:px-8 py-3">
+            <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-3">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 bg-gradient-to-tr from-amber-500 to-rose-500 rounded-2xl flex items-center justify-center text-white font-black shadow-md text-lg">
                         K
                     </div>
                     <div>
                         <span class="font-black text-base sm:text-lg text-slate-900 tracking-tight block leading-tight">Kayuna Studio</span>
-                        <span id="lblGithubRepoStatus" class="text-[10px] text-amber-600 font-bold block">GitHub Sync: Belum dikonfigurasi</span>
+                        <span id="lblGithubRepoStatus" class="text-[10px] text-amber-600 font-bold block">GitHub Folder: /invitation</span>
                     </div>
+                </div>
+
+                <!-- NAVIGASI TAB UTAMA -->
+                <div class="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/80">
+                    <button id="tabBtnManager" onclick="switchAdminMenu('manager')" class="px-3.5 py-2 rounded-xl text-xs font-black transition bg-white text-slate-900 shadow-sm flex items-center gap-1.5">
+                        <span>📂</span> <span>Kelola & Upload GitHub</span>
+                    </button>
+                    <button id="tabBtnBuilder" onclick="switchAdminMenu('builder')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                        <span>🎨</span> <span>Buat Undangan (Drag & Drop)</span>
+                    </button>
                 </div>
 
                 <div class="flex items-center gap-2">
                     <button onclick="bukaModalGithubConfig()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-3 rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm">
-                        <span>🐙</span> <span>Konfigurasi GitHub</span>
+                        <span>🐙</span> <span class="hidden md:inline">Konfigurasi GitHub</span>
                     </button>
-                    <button onclick="sinkronkanFileDariGithub()" id="btnSyncGithub" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold py-2 px-3 rounded-xl text-xs transition flex items-center gap-1.5">
-                        <span>🔄</span> <span class="hidden sm:inline">Deteksi File GitHub</span>
+                    <button onclick="sinkronkanFileDariGithub(true)" id="btnSyncGithub" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold py-2 px-3 rounded-xl text-xs transition flex items-center gap-1.5">
+                        <span>🔄</span> <span class="hidden sm:inline">Scan /invitation</span>
                     </button>
                     <button onclick="logoutAdmin()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold py-2 px-3 rounded-xl text-xs transition flex items-center gap-1">
-                        <span>🚪</span> <span class="hidden sm:inline">Keluar</span>
+                        <span>🚪</span>
                     </button>
                 </div>
             </div>
         </header>
 
         <!-- MAIN CONTENT -->
-        <main class="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-8 space-y-6">
+        <main class="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
             
             <!-- BANNER PERINGATAN JIKA GITHUB BELUM DIATUR -->
             <div id="bannerGithubWarning" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div class="text-xs text-amber-900">
                     <strong class="block text-sm">🐙 Hubungkan Repository GitHub Anda</strong>
-                    <span>Masukkan Username GitHub, Nama Repository, Folder Undangan, dan Personal Access Token (PAT) agar sistem otomatis mendeteksi file HTML yang sudah ada dan mengunggah file baru langsung ke GitHub.</span>
+                    <span>Masukkan Username GitHub, Nama Repository, dan Personal Access Token (PAT) agar dashboard langsung mendeteksi semua file di folder <code class="bg-amber-200/70 px-1 rounded font-mono">invitation/</code> dan mengunggah file baru langsung ke GitHub.</span>
                 </div>
                 <button onclick="bukaModalGithubConfig()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2 rounded-xl flex-shrink-0">
                     Atur GitHub Sekarang
                 </button>
             </div>
 
-            <!-- STATISTIK RINGKAS -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div class="glass-card p-4 rounded-3xl">
-                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Undangan</span>
-                    <span id="statTotalUndangan" class="text-2xl font-black text-slate-900 mt-1 block font-mono">0</span>
-                    <span class="text-[10px] text-slate-500">Tersimpan di GitHub & Cloud</span>
-                </div>
-                <div class="glass-card p-4 rounded-3xl">
-                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Aktif (Masa Sewa Berlaku)</span>
-                    <span id="statAktifUndangan" class="text-2xl font-black text-emerald-600 mt-1 block font-mono">0</span>
-                    <span class="text-[10px] text-emerald-600 font-semibold">● Online & bisa diakses tamu</span>
-                </div>
-                <div class="glass-card p-4 rounded-3xl">
-                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Expired / Nonaktif</span>
-                    <span id="statExpiredUndangan" class="text-2xl font-black text-rose-600 mt-1 block font-mono">0</span>
-                    <span class="text-[10px] text-rose-500 font-semibold">🔒 Terkunci otomatis</span>
-                </div>
-                <div class="glass-card p-4 rounded-3xl">
-                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Kunjungan (Views)</span>
-                    <span id="statTotalViews" class="text-2xl font-black text-indigo-600 mt-1 block font-mono">0</span>
-                    <span class="text-[10px] text-slate-500">Akumulasi akses tamu</span>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                
-                <!-- KOLOM KIRI: FORM UPLOAD KE GITHUB, AUTO SLUG & MASA SEWA (5 KOLOM) -->
-                <div class="lg:col-span-5 glass-card p-5 sm:p-6 rounded-3xl space-y-4">
-                    <div class="flex items-center justify-between border-b border-slate-200/70 pb-3">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-9 h-9 bg-amber-100 text-amber-600 rounded-xl flex items-center justify-center font-bold text-base">📤</div>
-                            <div>
-                                <h2 id="formHeaderTitle" class="text-sm font-black text-slate-900">Upload Undangan ke GitHub</h2>
-                                <p class="text-[10px] text-slate-500">Otomatis push file .html ke GitHub & atur durasi sewa</p>
-                            </div>
-                        </div>
-                        <button type="button" id="btnBatalEditUndangan" onclick="resetFormUndangan()" class="hidden text-[10px] font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded-lg">Batal Edit</button>
+            <!-- =========================================================
+                 VIEW A: KELOLA FILE GITHUB, UPLOAD & MASA SEWA
+                 ========================================================= -->
+            <div id="viewManagerWrapper" class="space-y-6">
+                <!-- STATISTIK RINGKAS -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="glass-card p-4 rounded-3xl">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total File di /invitation</span>
+                        <span id="statTotalUndangan" class="text-2xl font-black text-slate-900 mt-1 block font-mono">0</span>
+                        <span class="text-[10px] text-slate-500">Terdeteksi dari GitHub & Cloud</span>
                     </div>
+                    <div class="glass-card p-4 rounded-3xl">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Aktif (Sewa Berlaku)</span>
+                        <span id="statAktifUndangan" class="text-2xl font-black text-emerald-600 mt-1 block font-mono">0</span>
+                        <span class="text-[10px] text-emerald-600 font-semibold">● Online & bisa diakses tamu</span>
+                    </div>
+                    <div class="glass-card p-4 rounded-3xl">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Expired / Nonaktif</span>
+                        <span id="statExpiredUndangan" class="text-2xl font-black text-rose-600 mt-1 block font-mono">0</span>
+                        <span class="text-[10px] text-rose-500 font-semibold">🔒 Terkunci otomatis</span>
+                    </div>
+                    <div class="glass-card p-4 rounded-3xl">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Kunjungan</span>
+                        <span id="statTotalViews" class="text-2xl font-black text-indigo-600 mt-1 block font-mono">0</span>
+                        <span class="text-[10px] text-slate-500">Akumulasi akses tamu</span>
+                    </div>
+                </div>
 
-                    <form id="formUndangan" onsubmit="event.preventDefault(); simpanDanPushKeGithub();" class="space-y-3.5 text-xs">
-                        <input type="hidden" id="editUndanganId">
-                        <input type="hidden" id="editGithubSha">
-
-                        <!-- DROPZONE UPLOAD FILE HTML -->
-                        <div>
-                            <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">1. Pilih File Undangan (.html)</label>
-                            <div id="dropZoneHtml" onclick="document.getElementById('inputHtmlFile').click()" class="border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/40 hover:bg-amber-50/80 rounded-2xl p-4 text-center cursor-pointer transition">
-                                <input type="file" id="inputHtmlFile" accept=".html,.htm,text/html" class="hidden" onchange="handlePilihFileHtml(event)">
-                                <div class="text-2xl mb-1">📄</div>
-                                <div id="lblNamaFileHtml" class="font-bold text-slate-800">Klik atau seret file .html ke sini</div>
-                                <div id="lblUkuranFileHtml" class="text-[10px] text-slate-400 mt-0.5">File akan otomatis di-commit ke repository GitHub</div>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- KOLOM KIRI: FORM UPLOAD KE GITHUB, AUTO SLUG & MASA SEWA (5 KOLOM) -->
+                    <div class="lg:col-span-5 glass-card p-5 sm:p-6 rounded-3xl space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-200/70 pb-3">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 bg-amber-100 text-amber-600 rounded-xl flex items-center justify-center font-bold text-base">📤</div>
+                                <div>
+                                    <h2 id="formHeaderTitle" class="text-sm font-black text-slate-900">Upload ke GitHub (/invitation)</h2>
+                                    <p class="text-[10px] text-slate-500">Auto-commit file .html ke GitHub & atur durasi sewa</p>
+                                </div>
                             </div>
+                            <button type="button" id="btnBatalEditUndangan" onclick="resetFormUndangan()" class="hidden text-[10px] font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded-lg">Batal Edit</button>
                         </div>
 
-                        <!-- NAMA MEMPELAI / KLIEN -->
-                        <div>
-                            <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">2. Nama Pasangan / Klien *</label>
-                            <input type="text" id="inputClientName" oninput="generateSlugOtomatis()" placeholder="Contoh: Rina & Dimas" required class="w-full border border-slate-200 p-2.5 font-bold rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30">
-                        </div>
+                        <form id="formUndangan" onsubmit="event.preventDefault(); simpanDanPushKeGithub();" class="space-y-3.5 text-xs">
+                            <input type="hidden" id="editUndanganId">
+                            <input type="hidden" id="editGithubSha">
 
-                        <!-- AUTO SLUG GENERATOR (NAMA FILE DI GITHUB & LINK) -->
-                        <div>
-                            <div class="flex justify-between items-center mb-1">
-                                <label class="block font-bold text-slate-600 uppercase tracking-wider text-[10px]">3. Slug Otomatis (Nama File GitHub & Link) *</label>
-                                <label class="flex items-center gap-1 text-[10px] text-slate-500 cursor-pointer">
-                                    <input type="checkbox" id="chkAutoSlug" checked onchange="toggleLockSlug()" class="rounded text-amber-600">
-                                    <span>Auto-generate</span>
-                                </label>
-                            </div>
-                            <div class="flex items-center border border-slate-200 rounded-xl bg-slate-50 overflow-hidden focus-within:ring-2 focus-within:ring-amber-500/30">
-                                <span id="lblFolderPrefix" class="px-2.5 py-2.5 text-[10px] font-mono text-slate-500 bg-slate-100 border-r border-slate-200 select-none">undangan/</span>
-                                <input type="text" id="inputSlug" oninput="bersihkanSlugManual()" placeholder="rina-dan-dimas" required class="w-full p-2.5 font-mono font-bold text-indigo-700 bg-white focus:outline-none">
-                                <span class="px-2.5 py-2.5 text-[10px] font-mono text-slate-500 bg-slate-100 border-l border-slate-200 select-none">.html</span>
-                            </div>
-                            <div class="mt-1 text-[10px] text-slate-500 truncate font-mono bg-slate-100/80 px-2.5 py-1 rounded-lg" id="previewFullLink">
-                                Link: -
-                            </div>
-                        </div>
-
-                        <!-- MASA DURASI SEWA -->
-                        <div class="bg-indigo-50/70 border border-indigo-200/80 p-3 rounded-2xl space-y-2">
-                            <div class="flex justify-between items-center">
-                                <label class="font-bold text-indigo-900 uppercase tracking-wider text-[10px]">⏳ 4. Masa Durasi Sewa Undangan *</label>
-                                <span id="lblSisaHariPreview" class="text-[10px] font-mono font-bold text-indigo-600">Aktif 30 hari</span>
-                            </div>
-                            <div class="grid grid-cols-2 gap-2">
-                                <select id="selectDurasiPaket" onchange="terapkanPaketDurasi()" class="border border-indigo-200 p-2 font-bold rounded-xl bg-white text-slate-700 focus:outline-none">
-                                    <option value="7">7 Hari (Trial)</option>
-                                    <option value="30" selected>1 Bulan (30 Hari)</option>
-                                    <option value="90">3 Bulan (90 Hari)</option>
-                                    <option value="180">6 Bulan (180 Hari)</option>
-                                    <option value="365">1 Tahun (365 Hari)</option>
-                                    <option value="custom">Pilih Tanggal Custom</option>
-                                </select>
-                                <input type="date" id="inputExpiredDate" onchange="updateInfoSisaHariPreview()" required class="border border-indigo-200 p-2 font-mono font-bold rounded-xl bg-white text-slate-800 focus:outline-none">
-                            </div>
-                            <p class="text-[9px] text-indigo-700/80 leading-tight">
-                                Jika melewati tanggal berakhir sewa, halaman undangan otomatis terkunci dan tidak dapat diakses tamu.
-                            </p>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-3">
+                            <!-- DROPZONE UPLOAD FILE HTML -->
                             <div>
-                                <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">Tanggal Acara</label>
-                                <input type="date" id="inputEventDate" class="w-full border border-slate-200 p-2.5 font-bold rounded-xl bg-white focus:outline-none">
+                                <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">1. Pilih File Undangan (.html)</label>
+                                <div id="dropZoneHtml" onclick="document.getElementById('inputHtmlFile').click()" class="border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/40 hover:bg-amber-50/80 rounded-2xl p-4 text-center cursor-pointer transition">
+                                    <input type="file" id="inputHtmlFile" accept=".html,.htm,text/html" class="hidden" onchange="handlePilihFileHtml(event)">
+                                    <div class="text-2xl mb-1">📄</div>
+                                    <div id="lblNamaFileHtml" class="font-bold text-slate-800">Klik atau seret file .html ke sini</div>
+                                    <div id="lblUkuranFileHtml" class="text-[10px] text-slate-400 mt-0.5">Otomatis disimpan ke folder invitation/ di GitHub</div>
+                                </div>
                             </div>
-                            <div>
-                                <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">No. WhatsApp Klien</label>
-                                <input type="text" id="inputClientPhone" placeholder="08123456789" class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white focus:outline-none">
-                            </div>
-                        </div>
 
-                        <div class="grid grid-cols-2 gap-3">
+                            <!-- NAMA MEMPELAI / KLIEN -->
                             <div>
-                                <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">Kategori Acara</label>
-                                <select id="inputThemeCategory" class="w-full border border-slate-200 p-2.5 font-bold rounded-xl bg-white focus:outline-none">
-                                    <option value="Pernikahan">💍 Pernikahan</option>
-                                    <option value="Lamaran / Tunangan">💐 Lamaran / Tunangan</option>
-                                    <option value="Khitanan / Aqiqah">🌙 Khitanan / Aqiqah</option>
-                                    <option value="Ulang Tahun">🎂 Ulang Tahun</option>
-                                    <option value="Acara Lainnya">✨ Acara Lainnya</option>
-                                </select>
+                                <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">2. Nama Pasangan / Klien *</label>
+                                <input type="text" id="inputClientName" oninput="generateSlugOtomatis()" placeholder="Contoh: Rina & Dimas" required class="w-full border border-slate-200 p-2.5 font-bold rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30">
                             </div>
-                            <div>
-                                <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">Status Manual</label>
-                                <select id="inputStatusPublish" class="w-full border border-slate-200 p-2.5 font-bold rounded-xl bg-white focus:outline-none text-emerald-700">
-                                    <option value="active">🟢 Aktif (Online)</option>
-                                    <option value="draft">🟡 Nonaktif / Draft</option>
-                                </select>
-                            </div>
-                        </div>
 
-                        <!-- STATUS KODE HTML YANG SIAP DIUPLOAD -->
-                        <div id="boxStatusHtmlReady" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between">
-                            <div class="text-[10px] text-emerald-800 font-bold">
-                                ✅ Kode HTML siap push ke GitHub (<span id="lblHtmlCharCount">0</span> karakter)
+                            <!-- AUTO SLUG GENERATOR -->
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <label class="block font-bold text-slate-600 uppercase tracking-wider text-[10px]">3. Slug Otomatis (Path GitHub & Link) *</label>
+                                    <label class="flex items-center gap-1 text-[10px] text-slate-500 cursor-pointer">
+                                        <input type="checkbox" id="chkAutoSlug" checked onchange="toggleLockSlug()" class="rounded text-amber-600">
+                                        <span>Auto-generate</span>
+                                    </label>
+                                </div>
+                                <div class="flex items-center border border-slate-200 rounded-xl bg-slate-50 overflow-hidden focus-within:ring-2 focus-within:ring-amber-500/30">
+                                    <span id="lblFolderPrefix" class="px-2.5 py-2.5 text-[10px] font-mono text-slate-500 bg-slate-100 border-r border-slate-200 select-none">invitation/</span>
+                                    <input type="text" id="inputSlug" oninput="bersihkanSlugManual()" placeholder="rina-dan-dimas" required class="w-full p-2.5 font-mono font-bold text-indigo-700 bg-white focus:outline-none">
+                                    <span class="px-2.5 py-2.5 text-[10px] font-mono text-slate-500 bg-slate-100 border-l border-slate-200 select-none">.html</span>
+                                </div>
+                                <div class="mt-1 text-[10px] text-slate-500 truncate font-mono bg-slate-100/80 px-2.5 py-1 rounded-lg" id="previewFullLink">
+                                    Link: -
+                                </div>
                             </div>
-                            <button type="button" onclick="previewHtmlSebelumSimpan()" class="text-[10px] font-bold bg-white text-emerald-700 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200 transition">
-                                👁️ Preview
+
+                            <!-- MASA DURASI SEWA -->
+                            <div class="bg-indigo-50/70 border border-indigo-200/80 p-3 rounded-2xl space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <label class="font-bold text-indigo-900 uppercase tracking-wider text-[10px]">⏳ 4. Masa Durasi Sewa Undangan *</label>
+                                    <span id="lblSisaHariPreview" class="text-[10px] font-mono font-bold text-indigo-600">Aktif 30 hari</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <select id="selectDurasiPaket" onchange="terapkanPaketDurasi()" class="border border-indigo-200 p-2 font-bold rounded-xl bg-white text-slate-700 focus:outline-none">
+                                        <option value="7">7 Hari (Trial)</option>
+                                        <option value="30" selected>1 Bulan (30 Hari)</option>
+                                        <option value="90">3 Bulan (90 Hari)</option>
+                                        <option value="180">6 Bulan (180 Hari)</option>
+                                        <option value="365">1 Tahun (365 Hari)</option>
+                                        <option value="custom">Pilih Tanggal Custom</option>
+                                    </select>
+                                    <input type="date" id="inputExpiredDate" onchange="updateInfoSisaHariPreview()" required class="border border-indigo-200 p-2 font-mono font-bold rounded-xl bg-white text-slate-800 focus:outline-none">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">Tanggal Acara</label>
+                                    <input type="date" id="inputEventDate" class="w-full border border-slate-200 p-2.5 font-bold rounded-xl bg-white focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">No. WhatsApp Klien</label>
+                                    <input type="text" id="inputClientPhone" placeholder="08123456789" class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white focus:outline-none">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">Kategori Acara</label>
+                                    <select id="inputThemeCategory" class="w-full border border-slate-200 p-2.5 font-bold rounded-xl bg-white focus:outline-none">
+                                        <option value="Pernikahan">💍 Pernikahan</option>
+                                        <option value="Lamaran / Tunangan">💐 Lamaran / Tunangan</option>
+                                        <option value="Khitanan / Aqiqah">🌙 Khitanan / Aqiqah</option>
+                                        <option value="Ulang Tahun">🎂 Ulang Tahun</option>
+                                        <option value="Acara Lainnya">✨ Acara Lainnya</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">Status Manual</label>
+                                    <select id="inputStatusPublish" class="w-full border border-slate-200 p-2.5 font-bold rounded-xl bg-white focus:outline-none text-emerald-700">
+                                        <option value="active">🟢 Aktif (Online)</option>
+                                        <option value="draft">🟡 Nonaktif / Draft</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- STATUS KODE HTML YANG SIAP DIUPLOAD -->
+                            <div id="boxStatusHtmlReady" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between">
+                                <div class="text-[10px] text-emerald-800 font-bold">
+                                    ✅ Kode HTML siap push ke GitHub (<span id="lblHtmlCharCount">0</span> karakter)
+                                </div>
+                                <button type="button" onclick="previewHtmlSebelumSimpan()" class="text-[10px] font-bold bg-white text-emerald-700 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200 transition">
+                                    👁️ Preview
+                                </button>
+                            </div>
+
+                            <button type="submit" id="btnSimpanUndangan" class="w-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 text-white font-black py-3.5 rounded-2xl shadow-lg shadow-orange-500/25 transition flex items-center justify-center gap-2 text-xs">
+                                <span>🚀</span> Simpan ke GitHub (/invitation) & Terbitkan Link
                             </button>
-                        </div>
-
-                        <button type="submit" id="btnSimpanUndangan" class="w-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 text-white font-black py-3.5 rounded-2xl shadow-lg shadow-orange-500/25 transition flex items-center justify-center gap-2 text-xs">
-                            <span>🚀</span> Upload ke GitHub & Terbitkan Link
-                        </button>
-                    </form>
-                </div>
-
-                <!-- KOLOM KANAN: DAFTAR FILE GITHUB & KLIEN (7 KOLOM) -->
-                <div class="lg:col-span-7 glass-card p-5 sm:p-6 rounded-3xl space-y-4">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-200/70 pb-3">
-                        <div>
-                            <h2 class="text-sm font-black text-slate-900">📂 File GitHub & Daftar Undangan Klien</h2>
-                            <p class="text-[10px] text-slate-500">Terdeteksi otomatis dari repository GitHub & dikontrol masa sewanya</p>
-                        </div>
-                        <div class="flex items-center gap-2 w-full sm:w-auto">
-                            <input type="text" id="searchUndanganInput" oninput="filterDaftarUndangan()" placeholder="🔍 Cari nama / slug..." class="border border-slate-200 px-3 py-1.5 rounded-xl text-xs bg-white w-full sm:w-44 focus:outline-none">
-                            <select id="filterStatusUndangan" onchange="filterDaftarUndangan()" class="border border-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white focus:outline-none">
-                                <option value="ALL">Semua</option>
-                                <option value="active">Aktif</option>
-                                <option value="expired">Expired</option>
-                                <option value="draft">Draft</option>
-                            </select>
-                        </div>
+                        </form>
                     </div>
 
-                    <div id="daftarUndanganContainer" class="space-y-3 max-h-[70vh] overflow-y-auto custom-scroll pr-1">
-                        <div class="text-center py-10 text-slate-400 italic text-xs">Memuat data undangan digital...</div>
+                    <!-- KOLOM KANAN: DAFTAR FILE GITHUB & KLIEN (7 KOLOM) -->
+                    <div class="lg:col-span-7 glass-card p-5 sm:p-6 rounded-3xl space-y-4">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-200/70 pb-3">
+                            <div>
+                                <h2 class="text-sm font-black text-slate-900">📂 File GitHub (<span id="lblDaftarFolderTitle">invitation/</span>) & Daftar Klien</h2>
+                                <p class="text-[10px] text-slate-500">Terdeteksi otomatis dari folder GitHub & dikontrol masa sewanya</p>
+                            </div>
+                            <div class="flex items-center gap-2 w-full sm:w-auto">
+                                <input type="text" id="searchUndanganInput" oninput="filterDaftarUndangan()" placeholder="🔍 Cari nama / slug..." class="border border-slate-200 px-3 py-1.5 rounded-xl text-xs bg-white w-full sm:w-44 focus:outline-none">
+                                <select id="filterStatusUndangan" onchange="filterDaftarUndangan()" class="border border-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white focus:outline-none">
+                                    <option value="ALL">Semua</option>
+                                    <option value="active">Aktif</option>
+                                    <option value="expired">Expired</option>
+                                    <option value="draft">Draft</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="daftarUndanganContainer" class="space-y-3 max-h-[70vh] overflow-y-auto custom-scroll pr-1">
+                            <div class="text-center py-10 text-slate-400 italic text-xs">Memuat data undangan digital...</div>
+                        </div>
                     </div>
                 </div>
-
             </div>
+
+            <!-- =========================================================
+                 VIEW B: DRAG & DROP BUILDER UNDANGAN DIGITAL
+                 ========================================================= -->
+            <div id="viewBuilderWrapper" class="hidden space-y-4">
+                <!-- TOOLBAR BUILDER -->
+                <div class="glass-card p-4 rounded-3xl flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-gradient-to-tr from-indigo-600 to-purple-600 text-white rounded-2xl flex items-center justify-center text-lg shadow-md">🎨</div>
+                        <div>
+                            <h2 class="text-sm font-black text-slate-900">Studio Pembuat Undangan Digital (Drag & Drop)</h2>
+                            <p class="text-[10px] text-slate-500">Seret komponen dari kiri ke kanvas tengah, atur tema warna, lalu kirim langsung ke GitHub</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="builderThemePreset" onchange="renderBuilderLivePreview()" class="border border-slate-200 px-3 py-2 rounded-xl text-xs font-bold bg-white text-slate-700">
+                            <option value="gold">✨ Tema: Royal Gold & Cream</option>
+                            <option value="sage">🌿 Tema: Botanical Sage Green</option>
+                            <option value="rose">🌸 Tema: Romantic Dusty Rose</option>
+                            <option value="midnight">🌙 Tema: Midnight Navy & Gold</option>
+                        </select>
+                        <select id="builderFontPreset" onchange="renderBuilderLivePreview()" class="border border-slate-200 px-3 py-2 rounded-xl text-xs font-bold bg-white text-slate-700">
+                            <option value="serif">Font: Classic Editorial Serif</option>
+                            <option value="sans">Font: Modern Clean Sans</option>
+                        </select>
+                        <button type="button" onclick="downloadHtmlHasilBuilder()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs px-3 py-2 rounded-xl transition">
+                            ⬇️ Unduh .HTML
+                        </button>
+                        <button type="button" onclick="kirimHasilBuilderKeUploadGithub()" class="bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 text-white font-black text-xs px-4 py-2 rounded-xl shadow-md transition flex items-center gap-1.5">
+                            <span>🚀</span> <span>Simpan & Push ke GitHub</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3 KOLOM STUDIO BUILDER -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    
+                    <!-- KOLOM 1 (3 KOLOM): PALET KOMPONEN DRAG & DROP + DATA GLOBAL -->
+                    <div class="lg:col-span-3 space-y-4">
+                        <div class="glass-card p-4 rounded-3xl space-y-3">
+                            <h3 class="text-xs font-black text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2">🧩 Komponen Undangan</h3>
+                            <p class="text-[10px] text-slate-500">Seret (drag) atau klik <strong>+</strong> untuk menambahkan bagian ke kanvas undangan:</p>
+                            
+                            <div id="builderPaletteList" class="space-y-2">
+                                <!-- Di-render oleh JS -->
+                            </div>
+                        </div>
+
+                        <div class="glass-card p-4 rounded-3xl space-y-3 text-xs">
+                            <h3 class="text-xs font-black text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2">⚙️ Pengaturan Global</h3>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Judul Browser / Pasangan</label>
+                                <input type="text" id="bldGlobalTitle" value="Rina & Dimas" oninput="renderBuilderLivePreview()" class="w-full border border-slate-200 p-2 rounded-xl font-bold bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Link Musik Latar MP3 (Opsional)</label>
+                                <input type="url" id="bldGlobalMusic" placeholder="https://.../lagu-romantis.mp3" oninput="renderBuilderLivePreview()" class="w-full border border-slate-200 p-2 rounded-xl font-mono text-[11px] bg-white">
+                            </div>
+                            <label class="flex items-center gap-2 text-[11px] font-bold text-slate-700 cursor-pointer pt-1">
+                                <input type="checkbox" id="bldEnableGuestParam" checked onchange="renderBuilderLivePreview()" class="rounded text-amber-600">
+                                <span>Dukung Nama Tamu Otomatis (?to=NamaTamu)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- KOLOM 2 (4 KOLOM): KANVAS SUSUNAN BLOK & EDITOR PROPS -->
+                    <div class="lg:col-span-4 space-y-4">
+                        <div class="glass-card p-4 rounded-3xl space-y-3">
+                            <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                                <h3 class="text-xs font-black text-slate-900 uppercase tracking-wider">📐 Susunan Bagian (Drag untuk Urutkan)</h3>
+                                <span id="lblBuilderBlockCount" class="text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">0 blok</span>
+                            </div>
+
+                            <div id="builderCanvasDropzone" ondragover="handleCanvasDragOver(event)" ondrop="handleCanvasDropNew(event)" class="min-h-[180px] max-h-[340px] overflow-y-auto custom-scroll space-y-2 p-2 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70">
+                                <!-- Daftar blok aktif di-render oleh JS -->
+                            </div>
+                        </div>
+
+                        <!-- EDITOR KONTEN BLOK TERPILIH -->
+                        <div class="glass-card p-4 rounded-3xl space-y-3">
+                            <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                                <h3 id="lblEditorBlockTitle" class="text-xs font-black text-slate-900 uppercase tracking-wider">✏️ Edit Konten Bagian</h3>
+                            </div>
+                            <div id="builderBlockEditorForm" class="space-y-2.5 text-xs">
+                                <p class="text-slate-400 italic text-[11px] py-4 text-center">Klik salah satu bagian di susunan atas untuk mengedit teks, tanggal, lokasi, atau foto.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KOLOM 3 (5 KOLOM): LIVE PREVIEW REAL-TIME -->
+                    <div class="lg:col-span-5 glass-card p-4 rounded-3xl space-y-3">
+                        <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <h3 class="text-xs font-black text-slate-900 uppercase tracking-wider">📱 Live Preview Undangan</h3>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="setBuilderPreviewWidth('mobile')" class="text-[10px] font-bold bg-slate-900 text-white px-2.5 py-1 rounded-lg">HP</button>
+                                <button type="button" onclick="setBuilderPreviewWidth('full')" class="text-[10px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">Lebar</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-200/80 rounded-2xl p-2.5 flex justify-center overflow-hidden">
+                            <iframe id="builderLiveIframe" class="w-full max-w-[380px] h-[640px] bg-white rounded-2xl shadow-xl border border-slate-300 transition-all duration-300" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
         </main>
     </div>
 
@@ -288,7 +411,7 @@
                     </div>
                     <div>
                         <label class="block font-bold text-slate-600 mb-1">Nama Repository *</label>
-                        <input type="text" id="ghRepo" placeholder="contoh: undangan-digital" required class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white">
+                        <input type="text" id="ghRepo" placeholder="contoh: kayuna-web" required class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white">
                     </div>
                 </div>
 
@@ -298,8 +421,8 @@
                         <input type="text" id="ghBranch" value="main" placeholder="main atau master" required class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-600 mb-1">Folder File Undangan</label>
-                        <input type="text" id="ghFolder" value="undangan" placeholder="kosongkan jika di root" class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white">
+                        <label class="block font-bold text-slate-600 mb-1">Folder Slug Undangan *</label>
+                        <input type="text" id="ghFolder" value="invitation" placeholder="invitation" class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white">
                     </div>
                 </div>
 
@@ -307,21 +430,18 @@
                     <label class="block font-bold text-slate-600 mb-1">GitHub Personal Access Token (PAT) *</label>
                     <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx atau github_pat_xxxx" required class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white">
                     <p class="text-[10px] text-slate-500 mt-1">
-                        Token memerlukan izin <strong>Contents (Read & Write)</strong> agar dashboard bisa membaca daftar file dan mengunggah file HTML baru ke GitHub.
+                        Token memerlukan izin <strong>Contents (Read & Write)</strong> agar sistem otomatis mendeteksi semua file di folder <code class="bg-slate-100 px-1 rounded">invitation/</code> dan mengunggah file baru.
                     </p>
                 </div>
 
                 <div>
                     <label class="block font-bold text-slate-600 mb-1">Base URL Website Publik (Opsional)</label>
                     <input type="url" id="ghBaseUrl" placeholder="https://www.kayunastudio.my.id/undangan.html" class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white">
-                    <p class="text-[10px] text-slate-500 mt-1">
-                        Tautan undangan klien akan menggunakan gatekeeper ini (<code class="bg-slate-100 px-1 rounded">?u=slug</code>) untuk mengecek masa durasi sewa sebelum menampilkan file dari GitHub.
-                    </p>
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
                     <button type="button" onclick="tutupModalGithubConfig()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-2.5 rounded-xl">Batal</button>
-                    <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-xl">💾 Simpan & Sinkronkan GitHub</button>
+                    <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-xl">💾 Simpan & Scan Folder</button>
                 </div>
             </form>
         </div>
@@ -384,19 +504,22 @@
         let daftarUndanganSemua = [];
         let uploadedHtmlContent = "";
 
+        /* =========================================================
+           INISIALISASI HALAMAN
+           ========================================================= */
         document.addEventListener("DOMContentLoaded", async () => {
-            // Cek mode publik (?u=slug atau #slug)
             const urlParams = new URLSearchParams(window.location.search);
-            const slugParam = urlParams.get('u') || urlParams.get('to') || (window.location.hash ? window.location.hash.substring(1) : null);
+            const slugParam = urlParams.get('u') || (window.location.hash ? window.location.hash.substring(1) : null);
 
             if (slugParam && slugParam.trim() !== "") {
                 await tampilkanUndanganPublik(slugParam.trim().toLowerCase());
                 return;
             }
 
-            setupDragAndDrop();
+            setupDragAndDropUpload();
             terapkanPaketDurasi();
             updateLabelGithubHeader();
+            initBuilderStudio();
 
             const savedSession = sessionStorage.getItem("kayuna_admin_session");
             if (savedSession) {
@@ -409,13 +532,38 @@
             }
         });
 
+        function switchAdminMenu(menu) {
+            const viewManager = document.getElementById('viewManagerWrapper');
+            const viewBuilder = document.getElementById('viewBuilderWrapper');
+            const tabManager = document.getElementById('tabBtnManager');
+            const tabBuilder = document.getElementById('tabBtnBuilder');
+
+            if (menu === 'builder') {
+                viewManager.classList.add('hidden');
+                viewBuilder.classList.remove('hidden');
+                tabBuilder.className = "px-3.5 py-2 rounded-xl text-xs font-black transition bg-white text-slate-900 shadow-sm flex items-center gap-1.5";
+                tabManager.className = "px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5";
+                renderBuilderLivePreview();
+            } else {
+                viewBuilder.classList.add('hidden');
+                viewManager.classList.remove('hidden');
+                tabManager.className = "px-3.5 py-2 rounded-xl text-xs font-black transition bg-white text-slate-900 shadow-sm flex items-center gap-1.5";
+                tabBuilder.className = "px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5";
+            }
+        }
+
         /* =========================================================
-           1. HELPER KONFIGURASI GITHUB & ENCODING UTF-8 BASE64
+           1. HELPER KONFIGURASI GITHUB (DEFAULT FOLDER: invitation)
            ========================================================= */
         function getGithubConfig() {
             try {
                 const raw = localStorage.getItem("kayuna_github_config");
-                return raw ? JSON.parse(raw) : null;
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (parsed.folder === undefined || parsed.folder === null) {
+                    parsed.folder = "invitation";
+                }
+                return parsed;
             } catch (e) {
                 return null;
             }
@@ -439,29 +587,39 @@
             return new TextDecoder().decode(bytes);
         }
 
-        function buildGithubFilePath(slug) {
+        function getActiveGithubFolder() {
             const cfg = getGithubConfig();
-            const folder = cfg && cfg.folder ? cfg.folder.replace(/^\/+|\/+$/g, "") : "";
+            const folder = (cfg && cfg.folder !== undefined) ? cfg.folder : "invitation";
+            return folder.replace(/^\/+|\/+$/g, "");
+        }
+
+        function buildGithubFilePath(slug) {
+            const folder = getActiveGithubFolder();
             return folder ? `${folder}/${slug}.html` : `${slug}.html`;
         }
 
         function updateLabelGithubHeader() {
             const cfg = getGithubConfig();
+            const folder = getActiveGithubFolder();
             const lbl = document.getElementById('lblGithubRepoStatus');
             const banner = document.getElementById('bannerGithubWarning');
             const prefix = document.getElementById('lblFolderPrefix');
+            const daftarFolderTitle = document.getElementById('lblDaftarFolderTitle');
+            const btnSync = document.getElementById('btnSyncGithub');
+
+            const folderDisplay = folder ? `${folder}/` : "/";
+            if (prefix) prefix.innerText = folderDisplay;
+            if (daftarFolderTitle) daftarFolderTitle.innerText = folderDisplay;
+            if (btnSync) btnSync.innerHTML = `<span>🔄</span> <span class="hidden sm:inline">Scan /${folder || 'root'}</span>`;
 
             if (cfg && cfg.owner && cfg.repo && cfg.token) {
-                const folderStr = cfg.folder ? `/${cfg.folder}` : "";
-                lbl.innerText = `🐙 GitHub: ${cfg.owner}/${cfg.repo}${folderStr} (${cfg.branch || 'main'})`;
+                lbl.innerText = `🐙 GitHub: ${cfg.owner}/${cfg.repo}/${folder} (${cfg.branch || 'main'})`;
                 lbl.className = "text-[10px] text-emerald-600 font-bold block";
                 if (banner) banner.classList.add('hidden');
-                if (prefix) prefix.innerText = cfg.folder ? `${cfg.folder.replace(/^\/+|\/+$/g, "")}/` : "/";
             } else {
-                lbl.innerText = "⚠️ GitHub Sync: Belum dikonfigurasi";
+                lbl.innerText = `⚠️ GitHub belum terhubung (Target: /${folder})`;
                 lbl.className = "text-[10px] text-amber-600 font-bold block";
                 if (banner) banner.classList.remove('hidden');
-                if (prefix) prefix.innerText = "undangan/";
             }
             updatePreviewLinkText();
         }
@@ -471,7 +629,7 @@
             document.getElementById('ghOwner').value = cfg.owner || "";
             document.getElementById('ghRepo').value = cfg.repo || "";
             document.getElementById('ghBranch').value = cfg.branch || "main";
-            document.getElementById('ghFolder').value = cfg.folder !== undefined ? cfg.folder : "undangan";
+            document.getElementById('ghFolder').value = cfg.folder !== undefined ? cfg.folder : "invitation";
             document.getElementById('ghToken').value = cfg.token || "";
             document.getElementById('ghBaseUrl').value = cfg.baseUrl || "";
             document.getElementById('modalGithubConfig').classList.remove('hidden');
@@ -486,20 +644,47 @@
                 owner: document.getElementById('ghOwner').value.trim(),
                 repo: document.getElementById('ghRepo').value.trim(),
                 branch: document.getElementById('ghBranch').value.trim() || "main",
-                folder: document.getElementById('ghFolder').value.trim().replace(/^\/+|\/+$/g, ""),
+                folder: document.getElementById('ghFolder').value.trim().replace(/^\/+|\/+$/g, "") || "invitation",
                 token: document.getElementById('ghToken').value.trim(),
                 baseUrl: document.getElementById('ghBaseUrl').value.trim()
             };
             localStorage.setItem("kayuna_github_config", JSON.stringify(cfg));
             tutupModalGithubConfig();
             updateLabelGithubHeader();
-            await sinkronkanFileDariGithub();
+            await sinkronkanFileDariGithub(true);
         }
 
         /* =========================================================
-           2. SINKRONISASI & DETEKSI FILE HTML YANG ADA DI GITHUB
+           2. SINKRONISASI REKURSIF SEMUA FILE DI SLUG /invitation GITHUB
            ========================================================= */
-        async function sinkronkanFileDariGithub() {
+        async function fetchAllHtmlFilesRecursive(owner, repo, branch, folderPath, token) {
+            // Menggunakan Git Trees API recursive agar langsung mendeteksi semua file di dalam folder invitation/ (termasuk subfolder jika ada)
+            const treeUrl = `https://api.github.com/repos/${owner}/${repo}/git/trees/${branch}?recursive=1`;
+            const res = await fetch(treeUrl, {
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Accept": "application/vnd.github+json"
+                }
+            });
+
+            if (!res.ok) {
+                const errData = await res.json();
+                throw new Error(errData.message || `HTTP ${res.status}`);
+            }
+
+            const data = await res.json();
+            const prefix = folderPath ? `${folderPath}/` : "";
+
+            return (data.tree || []).filter(item => {
+                if (item.type !== "blob") return false;
+                const lowerPath = item.path.toLowerCase();
+                const isHtml = lowerPath.endsWith(".html") || lowerPath.endsWith(".htm");
+                if (!isHtml) return false;
+                return prefix ? item.path.startsWith(prefix) : true;
+            });
+        }
+
+        async function sinkronkanFileDariGithub(showNotification = false) {
             const cfg = getGithubConfig();
             if (!cfg || !cfg.owner || !cfg.repo || !cfg.token) {
                 await muatDaftarUndangan();
@@ -507,82 +692,62 @@
             }
 
             const btn = document.getElementById('btnSyncGithub');
+            const folderPath = getActiveGithubFolder();
             if (btn) {
                 btn.disabled = true;
-                btn.innerHTML = `<span>⏳</span> <span>Mendeteksi GitHub...</span>`;
+                btn.innerHTML = `<span>⏳</span> <span>Scanning /${folderPath}...</span>`;
             }
 
             try {
-                const folderPath = cfg.folder ? cfg.folder.replace(/^\/+|\/+$/g, "") : "";
-                const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${folderPath}?ref=${cfg.branch || 'main'}`;
+                const branch = cfg.branch || "main";
+                const htmlBlobs = await fetchAllHtmlFilesRecursive(cfg.owner, cfg.repo, branch, folderPath, cfg.token);
 
-                const res = await fetch(apiUrl, {
-                    headers: {
-                        "Authorization": `Bearer ${cfg.token}`,
-                        "Accept": "application/vnd.github+json"
-                    }
-                });
-
-                if (!res.ok) {
-                    if (res.status === 404) {
-                        console.warn("Folder di GitHub belum ada, akan otomatis dibuat saat upload pertama.");
-                        await muatDaftarUndangan();
-                        return;
-                    }
-                    const errData = await res.json();
-                    throw new Error(errData.message || `HTTP ${res.status}`);
-                }
-
-                const items = await res.json();
-                const htmlFiles = (Array.isArray(items) ? items : []).filter(f =>
-                    f.type === "file" && (f.name.toLowerCase().endsWith(".html") || f.name.toLowerCase().endsWith(".htm"))
-                );
-
-                // Ambil data eksisting dari Supabase untuk dicocokkan
                 const { data: existingRows } = await supabaseClient
                     .from('digital_invitations')
-                    .select('id, slug, github_sha');
+                    .select('id, slug, github_sha, github_path');
 
-                const existingMap = {};
-                (existingRows || []).forEach(r => { existingMap[r.slug] = r; });
+                const existingBySlug = {};
+                const existingByPath = {};
+                (existingRows || []).forEach(r => {
+                    existingBySlug[r.slug] = r;
+                    if (r.github_path) existingByPath[r.github_path] = r;
+                });
 
-                // Default masa sewa 30 hari dari hari ini untuk file GitHub yang baru terdeteksi
                 const defaultExp = new Date();
                 defaultExp.setDate(defaultExp.getDate() + 30);
                 const defaultExpStr = defaultExp.toISOString().split('T')[0];
 
                 let baruTerdeteksi = 0;
 
-                for (const file of htmlFiles) {
-                    const slug = buatSlugDariTeks(file.name.replace(/\.(html|htm)$/i, ""));
+                for (const blob of htmlBlobs) {
+                    // Ambil nama relatif di dalam folder invitation/
+                    const relativePath = folderPath && blob.path.startsWith(folderPath + "/")
+                        ? blob.path.slice(folderPath.length + 1)
+                        : blob.path;
+
+                    // Hilangkan .html dan ubah subfolder (jika ada) menjadi slug bersih
+                    const rawSlugName = relativePath.replace(/\.(html|htm)$/i, "").replace(/\//g, "-");
+                    const slug = buatSlugDariTeks(rawSlugName);
                     if (!slug) continue;
 
-                    const rawUrl = `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${cfg.branch || 'main'}/${file.path}`;
+                    const rawUrl = `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${branch}/${blob.path}`;
+                    const existing = existingByPath[blob.path] || existingBySlug[slug];
 
-                    if (!existingMap[slug]) {
-                        // Ambil isi file HTML dari GitHub untuk membaca <title> & menyimpannya ke database
+                    if (!existing) {
                         let htmlText = "";
                         let detectedClientName = slug.replace(/-/g, " ").replace(/ \w/g, l => l.toUpperCase());
 
                         try {
-                            const fileRes = await fetch(file.url, {
-                                headers: {
-                                    "Authorization": `Bearer ${cfg.token}`,
-                                    "Accept": "application/vnd.github+json"
-                                }
-                            });
-                            if (fileRes.ok) {
-                                const fileJson = await fileRes.json();
-                                if (fileJson.content) {
-                                    htmlText = base64ToUtf8(fileJson.content);
-                                    const titleMatch = htmlText.match(/<title[^>]*>([^<]+)<\/title>/i);
-                                    if (titleMatch && titleMatch[1] && titleMatch[1].trim().length > 2) {
-                                        detectedClientName = titleMatch[1]
-                                            .replace(/undangan\s*(digital|pernikahan|walimatul\s*ursy)?/gi, "")
-                                            .replace(/the\s*wedding\s*of/gi, "")
-                                            .replace(/[-|:]/g, " ")
-                                            .trim() || detectedClientName;
-                                    }
+                            const rawRes = await fetch(`${rawUrl}?t=${Date.now()}`);
+                            if (rawRes.ok) {
+                                htmlText = await rawRes.text();
+                                const titleMatch = htmlText.match(/<title[^>]*>([^<]+)<\/title>/i);
+                                if (titleMatch && titleMatch[1] && titleMatch[1].trim().length > 2) {
+                                    detectedClientName = titleMatch[1]
+                                        .replace(/undangan\s*(digital|pernikahan|walimatul\s*ursy)?/gi, "")
+                                        .replace(/the\s*wedding\s*of/gi, "")
+                                        .replace(/[-|:]/g, " ")
+                                        .trim() || detectedClientName;
                                 }
                             }
                         } catch (e) {}
@@ -590,36 +755,38 @@
                         await supabaseClient.from('digital_invitations').insert([{
                             client_name: detectedClientName,
                             slug: slug,
-                            html_content: htmlText || `<!-- GitHub File: ${file.path} -->`,
-                            github_path: file.path,
-                            github_sha: file.sha,
+                            html_content: htmlText || `<!-- GitHub File: ${blob.path} -->`,
+                            github_path: blob.path,
+                            github_sha: blob.sha,
                             github_raw_url: rawUrl,
                             expired_date: defaultExpStr,
                             status: 'active',
                             theme_category: 'Pernikahan'
                         }]);
                         baruTerdeteksi++;
-                    } else if (existingMap[slug].github_sha !== file.sha) {
-                        // Perbarui SHA jika file di GitHub berubah
+                    } else if (existing.github_sha !== blob.sha || existing.github_path !== blob.path) {
                         await supabaseClient.from('digital_invitations').update({
-                            github_path: file.path,
-                            github_sha: file.sha,
+                            github_path: blob.path,
+                            github_sha: blob.sha,
                             github_raw_url: rawUrl
-                        }).eq('id', existingMap[slug].id);
+                        }).eq('id', existing.id);
                     }
                 }
 
                 await muatDaftarUndangan();
-                if (baruTerdeteksi > 0) {
-                    alert(`Sinkronisasi GitHub selesai! ${baruTerdeteksi} file undangan baru dari GitHub berhasil dideteksi dan ditambahkan ke dashboard.`);
+                if (showNotification) {
+                    alert(`Scan folder "${folderPath}/" selesai!
+Total file HTML ditemukan di GitHub: ${htmlBlobs.length}
+File baru ditambahkan ke dashboard: ${baruTerdeteksi}`);
                 }
             } catch (err) {
-                alert("Gagal mendeteksi file GitHub: " + err.message);
+                console.error("GitHub scan error:", err);
+                if (showNotification) alert("Gagal memindai folder GitHub: " + err.message);
                 await muatDaftarUndangan();
             } finally {
                 if (btn) {
                     btn.disabled = false;
-                    btn.innerHTML = `<span>🔄</span> <span class="hidden sm:inline">Deteksi File GitHub</span>`;
+                    btn.innerHTML = `<span>🔄</span> <span class="hidden sm:inline">Scan /${folderPath || 'root'}</span>`;
                 }
             }
         }
@@ -627,12 +794,11 @@
         async function pushFileHtmlKeGithub(filePath, htmlContent, commitMessage, existingSha = null) {
             const cfg = getGithubConfig();
             if (!cfg || !cfg.owner || !cfg.repo || !cfg.token) {
-                throw new Error("Konfigurasi GitHub belum lengkap. Klik tombol 'Konfigurasi GitHub' di pojok kanan atas terlebih dahulu.");
+                throw new Error("Konfigurasi GitHub belum lengkap. Klik tombol 'Konfigurasi GitHub' terlebih dahulu.");
             }
 
             const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${filePath}`;
 
-            // Cek apakah file sudah ada di GitHub untuk mendapatkan SHA terbaru (menghindari error 409 Conflict)
             let latestSha = existingSha;
             try {
                 const checkRes = await fetch(`${apiUrl}?ref=${cfg.branch || 'main'}`, {
@@ -652,9 +818,7 @@
                 content: utf8ToBase64(htmlContent),
                 branch: cfg.branch || "main"
             };
-            if (latestSha) {
-                bodyPayload.sha = latestSha;
-            }
+            if (latestSha) bodyPayload.sha = latestSha;
 
             const putRes = await fetch(apiUrl, {
                 method: "PUT",
@@ -749,7 +913,6 @@
 
                 const inv = data[0];
 
-                // 1. Cek apakah masa sewa sudah habis
                 if (isUndanganExpired(inv.expired_date)) {
                     viewer.innerHTML = `
                         <div class="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800 text-white p-6 text-center">
@@ -764,7 +927,6 @@
                     return;
                 }
 
-                // 2. Cek apakah status manual nonaktif/draft
                 if (inv.status !== 'active') {
                     viewer.innerHTML = `
                         <div class="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6 text-center">
@@ -776,14 +938,11 @@
                     return;
                 }
 
-                // 3. Ambil konten HTML terbaru (prioritaskan dari GitHub Raw URL jika tersedia, fallback ke html_content Supabase)
                 let finalHtml = inv.html_content || "";
                 if (inv.github_raw_url) {
                     try {
                         const rawRes = await fetch(`${inv.github_raw_url}?t=${Date.now()}`);
-                        if (rawRes.ok) {
-                            finalHtml = await rawRes.text();
-                        }
+                        if (rawRes.ok) finalHtml = await rawRes.text();
                     } catch (e) {}
                 }
 
@@ -791,7 +950,6 @@
                 const iframe = document.getElementById('publicInvitationFrame');
                 iframe.srcdoc = finalHtml;
 
-                // Tambah counter views
                 supabaseClient
                     .from('digital_invitations')
                     .update({ views_count: (inv.views_count || 0) + 1 })
@@ -855,7 +1013,7 @@
             document.getElementById('loginOverlay').classList.add('hidden');
             document.getElementById('adminDashboardWrapper').classList.remove('hidden');
             updateLabelGithubHeader();
-            await sinkronkanFileDariGithub();
+            await sinkronkanFileDariGithub(false);
         }
 
         /* =========================================================
@@ -957,7 +1115,7 @@
             }
         }
 
-        function setupDragAndDrop() {
+        function setupDragAndDropUpload() {
             const dropZone = document.getElementById('dropZoneHtml');
             ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evtName => {
                 dropZone.addEventListener(evtName, e => {
@@ -1040,7 +1198,7 @@
                 return;
             }
             if (!editId && !uploadedHtmlContent) {
-                alert("Silakan pilih file .html undangan terlebih dahulu!");
+                alert("Silakan pilih file .html atau buat undangan melalui menu Drag & Drop terlebih dahulu!");
                 return;
             }
 
@@ -1058,12 +1216,11 @@
                 let githubInfo = null;
                 const targetPath = buildGithubFilePath(slug);
 
-                // Push ke GitHub jika ada konten HTML baru atau konfigurasi GitHub tersedia
                 if (uploadedHtmlContent) {
                     githubInfo = await pushFileHtmlKeGithub(
                         targetPath,
                         uploadedHtmlContent,
-                        `${editId ? 'Update' : 'Upload'} undangan digital ${client_name} (${slug}.html)`,
+                        `${editId ? 'Update' : 'Upload'} undangan digital ${client_name} (${targetPath})`,
                         oldSha || null
                     );
                 }
@@ -1078,9 +1235,7 @@
                     status
                 };
 
-                if (uploadedHtmlContent) {
-                    payload.html_content = uploadedHtmlContent;
-                }
+                if (uploadedHtmlContent) payload.html_content = uploadedHtmlContent;
                 if (githubInfo) {
                     payload.github_path = githubInfo.path;
                     payload.github_sha = githubInfo.sha;
@@ -1102,7 +1257,7 @@
                     const linkJadi = buildFullInvitationUrl(slug);
                     resetFormUndangan();
                     await muatDaftarUndangan();
-                    alert(`Berhasil! File tersimpan di GitHub (${targetPath}) & link undangan aktif s.d ${expired_date}.
+                    alert(`Berhasil! File tersimpan di GitHub (${targetPath}) & aktif s.d ${expired_date}.
 
 Link Klien:
 ${linkJadi}`);
@@ -1111,7 +1266,7 @@ ${linkJadi}`);
                 alert("⚠️ " + err.message);
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<span>🚀</span> Upload ke GitHub & Terbitkan Link`;
+                btn.innerHTML = `<span>🚀</span> Simpan ke GitHub (/invitation) & Terbitkan Link`;
             }
         }
 
@@ -1144,11 +1299,8 @@ ${linkJadi}`);
             let expiredCount = 0;
 
             daftarUndanganSemua.forEach(item => {
-                if (isUndanganExpired(item.expired_date)) {
-                    expiredCount++;
-                } else if (item.status === 'active') {
-                    aktifCount++;
-                }
+                if (isUndanganExpired(item.expired_date)) expiredCount++;
+                else if (item.status === 'active') aktifCount++;
             });
 
             const totalViews = daftarUndanganSemua.reduce((sum, i) => sum + (parseInt(i.views_count) || 0), 0);
@@ -1226,14 +1378,14 @@ ${linkJadi}`);
                                 </span>
                             </div>
                             <div class="flex items-center gap-3 text-[10px] text-slate-500 font-mono mt-1.5 flex-wrap">
-                                <span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700">🐙 ${item.github_path || `${item.slug}.html`}</span>
+                                <span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700">🐙 ${item.github_path || `invitation/${item.slug}.html`}</span>
                                 <span>📅 Acara: ${item.event_date || '-'}</span>
                                 <span>👁️ ${item.views_count || 0} views</span>
                             </div>
                         </div>
 
                         <div class="flex items-center gap-1.5 self-end sm:self-center flex-shrink-0">
-                            <button onclick="bukaModalPerpanjangSewa('${item.id}', '${item.client_name.replace(/'/g, "\'")}', '${item.expired_date || ''}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[11px] px-2.5 py-1.5 rounded-xl border border-amber-200 transition" title="Perpanjang Durasi Sewa">
+                            <button onclick="bukaModalPerpanjangSewa('${item.id}', '${item.client_name.replace(/'/g, "\'")}', '${item.expired_date || ''}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[11px] px-2.5 py-1.5 rounded-xl border border-amber-200 transition">
                                 ⏳ +Sewa
                             </button>
                             <button onclick="bukaPreviewDariDatabase('${item.id}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl border border-indigo-200 transition">
@@ -1295,7 +1447,7 @@ ${linkJadi}`);
             document.getElementById('inputStatusPublish').value = data.status || "active";
 
             uploadedHtmlContent = data.html_content || "";
-            document.getElementById('lblNamaFileHtml').innerText = `📄 File GitHub: ${data.github_path || data.slug + '.html'}`;
+            document.getElementById('lblNamaFileHtml').innerText = `📄 File GitHub: ${data.github_path || 'invitation/' + data.slug + '.html'}`;
             document.getElementById('lblUkuranFileHtml').innerText = "Upload file .html baru jika ingin mengganti file di GitHub";
             document.getElementById('boxStatusHtmlReady').classList.remove('hidden');
             document.getElementById('lblHtmlCharCount').innerText = uploadedHtmlContent.length.toLocaleString('id-ID');
@@ -1316,10 +1468,10 @@ ${linkJadi}`);
             terapkanPaketDurasi();
             uploadedHtmlContent = "";
             document.getElementById('lblNamaFileHtml').innerText = "Klik atau seret file .html ke sini";
-            document.getElementById('lblUkuranFileHtml').innerText = "File akan otomatis di-commit ke repository GitHub";
+            document.getElementById('lblUkuranFileHtml').innerText = "Otomatis disimpan ke folder invitation/ di GitHub";
             document.getElementById('boxStatusHtmlReady').classList.add('hidden');
-            document.getElementById('formHeaderTitle').innerText = "Upload Undangan ke GitHub";
-            document.getElementById('btnSimpanUndangan').innerHTML = `<span>🚀</span> Upload ke GitHub & Terbitkan Link`;
+            document.getElementById('formHeaderTitle').innerText = "Upload ke GitHub (/invitation)";
+            document.getElementById('btnSimpanUndangan').innerHTML = `<span>🚀</span> Simpan ke GitHub (/invitation) & Terbitkan Link`;
             document.getElementById('btnBatalEditUndangan').classList.add('hidden');
             updatePreviewLinkText();
         }
@@ -1344,7 +1496,7 @@ ${linkJadi}`);
         }
 
         /* =========================================================
-           7. MODAL PERPANJANG MASA SEWA
+           7. MODAL PERPANJANG MASA SEWA & PREVIEW
            ========================================================= */
         function bukaModalPerpanjangSewa(id, clientName, currentExp) {
             document.getElementById('extendUndanganId').value = id;
@@ -1387,9 +1539,6 @@ ${linkJadi}`);
             }
         }
 
-        /* =========================================================
-           8. PREVIEW & SHARE WHATSAPP
-           ========================================================= */
         function previewHtmlSebelumSimpan() {
             if (!uploadedHtmlContent) return;
             const name = document.getElementById('inputClientName').value || "Draft Undangan";
@@ -1459,6 +1608,615 @@ Terima kasih.`
             );
             const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=${pesan}` : `https://wa.me/?text=${pesan}`;
             window.open(waUrl, '_blank');
+        }
+
+        /* =========================================================
+           8. STUDIO DRAG & DROP BUILDER UNDANGAN DIGITAL
+           ========================================================= */
+        const BUILDER_COMPONENT_CATALOG = [
+            { type: "cover", icon: "💌", label: "Sampul / Cover Pembuka", desc: "Judul undangan, nama tamu & tombol buka" },
+            { type: "quote", icon: "📖", label: "Ayat Suci / Kutipan Cinta", desc: "Doa & kutipan pembuka acara" },
+            { type: "couple", icon: "💍", label: "Profil Mempelai", desc: "Foto, nama lengkap & nama orang tua" },
+            { type: "countdown", icon: "⏳", label: "Hitung Mundur Acara", desc: "Timer otomatis menuju hari H" },
+            { type: "event", icon: "📅", label: "Jadwal & Lokasi Acara", desc: "Waktu Akad/Resepsi & tombol Google Maps" },
+            { type: "gallery", icon: "🖼️", label: "Galeri Foto Prewedding", desc: "Grid foto momen bahagia" },
+            { type: "gift", icon: "🎁", label: "Amplop Digital / Kado", desc: "Nomor rekening & salin otomatis" },
+            { type: "rsvp", icon: "✍️", label: "Buku Tamu & Ucapan", desc: "Form konfirmasi kehadiran & doa" },
+            { type: "closing", icon: "✨", label: "Penutup & Terima Kasih", desc: "Salam penutup dari kedua mempelai" }
+        ];
+
+        let builderBlocks = [];
+        let selectedBlockId = null;
+        let draggedBlockIndex = null;
+
+        function createDefaultBlockData(type) {
+            const id = "blk_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+            switch (type) {
+                case "cover":
+                    return {
+                        id, type,
+                        subtitle: "THE WEDDING OF",
+                        title: "Rina & Dimas",
+                        dateText: "Sabtu, 20 Desember 2026",
+                        buttonText: "Buka Undangan",
+                        bgImage: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80"
+                    };
+                case "quote":
+                    return {
+                        id, type,
+                        arabic: "وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُمْ مِنْ أَنْفُسِكُمْ أَزْوَاجًا لِتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُمْ مَوَدَّةً وَرَحْمَةً",
+                        text: "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu isteri-isteri dari jenismu sendiri, supaya kamu cenderung dan merasa tenteram kepadanya.",
+                        source: "QS. Ar-Rum: 21"
+                    };
+                case "couple":
+                    return {
+                        id, type,
+                        heading: "Mempelai Berbahagia",
+                        brideName: "Rina Amelia, S.Kom",
+                        brideParents: "Putri dari Bpk. Hendra Wijaya & Ibu Siti Aminah",
+                        bridePhoto: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80",
+                        groomName: "Dimas Pratama, S.T",
+                        groomParents: "Putra dari Bpk. Ahmad Fauzi & Ibu Ratna Dewi",
+                        groomPhoto: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80"
+                    };
+                case "countdown":
+                    return {
+                        id, type,
+                        heading: "Menuju Hari Bahagia",
+                        targetIso: "2026-12-20T09:00"
+                    };
+                case "event":
+                    return {
+                        id, type,
+                        heading: "Rangkaian Acara",
+                        event1Title: "Akad Nikah",
+                        event1Time: "Sabtu, 20 Desember 2026 • 08.00 - 10.00 WIB",
+                        event2Title: "Resepsi Pernikahan",
+                        event2Time: "Sabtu, 20 Desember 2026 • 11.00 - 14.00 WIB",
+                        venueName: "Gedung Sasana Budaya Ganesha (Sabuga)",
+                        venueAddress: "Jl. Tamansari No. 73, Kota Bandung, Jawa Barat",
+                        mapsUrl: "https://maps.google.com/?q=Sabuga+Bandung"
+                    };
+                case "gallery":
+                    return {
+                        id, type,
+                        heading: "Galeri Momen Bahagia",
+                        photo1: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=600&q=80",
+                        photo2: "https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=600&q=80",
+                        photo3: "https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=600&q=80",
+                        photo4: "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=600&q=80"
+                    };
+                case "gift":
+                    return {
+                        id, type,
+                        heading: "Tanda Kasih & Amplop Digital",
+                        subtitle: "Doa restu Anda merupakan karunia yang sangat berarti bagi kami. Namun jika memberi adalah ungkapan tanda kasih, Anda dapat memberi kado secara cashless.",
+                        bankName: "Bank BCA",
+                        accountNumber: "1234567890",
+                        accountHolder: "Rina Amelia"
+                    };
+                case "rsvp":
+                    return {
+                        id, type,
+                        heading: "Konfirmasi Kehadiran & Ucapan",
+                        subtitle: "Kirimkan doa terbaik dan konfirmasi kehadiran Anda untuk kedua mempelai."
+                    };
+                case "closing":
+                default:
+                    return {
+                        id, type: "closing",
+                        message: "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir untuk memberikan doa restu.",
+                        coupleSignature: "Rina & Dimas",
+                        footerBrand: "Digital Invitation by Kayuna Studio"
+                    };
+            }
+        }
+
+        function initBuilderStudio() {
+            // Render palet komponen di sisi kiri
+            const paletteEl = document.getElementById('builderPaletteList');
+            paletteEl.innerHTML = "";
+            BUILDER_COMPONENT_CATALOG.forEach(item => {
+                const div = document.createElement('div');
+                div.draggable = true;
+                div.ondragstart = (e) => {
+                    e.dataTransfer.setData("text/new-block-type", item.type);
+                };
+                div.className = "bg-white hover:bg-amber-50/70 border border-slate-200 hover:border-amber-300 rounded-2xl p-2.5 flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing transition shadow-sm";
+                div.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-lg flex-shrink-0">${item.icon}</span>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-800 truncate">${item.label}</div>
+                            <div class="text-[10px] text-slate-400 truncate">${item.desc}</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="tambahBlokBuilder('${item.type}')" class="bg-slate-900 hover:bg-amber-600 text-white font-black text-xs w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 transition">+</button>
+                `;
+                paletteEl.appendChild(div);
+            });
+
+            // Isi susunan awal default
+            builderBlocks = [
+                createDefaultBlockData("cover"),
+                createDefaultBlockData("quote"),
+                createDefaultBlockData("couple"),
+                createDefaultBlockData("countdown"),
+                createDefaultBlockData("event"),
+                createDefaultBlockData("gallery"),
+                createDefaultBlockData("gift"),
+                createDefaultBlockData("rsvp"),
+                createDefaultBlockData("closing")
+            ];
+            selectedBlockId = builderBlocks[0].id;
+            renderBuilderCanvasList();
+            renderBuilderBlockEditor();
+            renderBuilderLivePreview();
+        }
+
+        function tambahBlokBuilder(type) {
+            const newBlock = createDefaultBlockData(type);
+            builderBlocks.push(newBlock);
+            selectedBlockId = newBlock.id;
+            renderBuilderCanvasList();
+            renderBuilderBlockEditor();
+            renderBuilderLivePreview();
+        }
+
+        function handleCanvasDragOver(e) {
+            e.preventDefault();
+        }
+
+        function handleCanvasDropNew(e) {
+            e.preventDefault();
+            const newType = e.dataTransfer.getData("text/new-block-type");
+            if (newType) {
+                tambahBlokBuilder(newType);
+            }
+        }
+
+        function renderBuilderCanvasList() {
+            const zone = document.getElementById('builderCanvasDropzone');
+            document.getElementById('lblBuilderBlockCount').innerText = `${builderBlocks.length} blok`;
+            zone.innerHTML = "";
+
+            if (builderBlocks.length === 0) {
+                zone.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 italic">Seret komponen dari panel kiri ke sini untuk mulai menyusun undangan.</div>`;
+                return;
+            }
+
+            builderBlocks.forEach((blk, idx) => {
+                const meta = BUILDER_COMPONENT_CATALOG.find(c => c.type === blk.type) || { icon: "📄", label: blk.type };
+                const isSelected = blk.id === selectedBlockId;
+
+                const row = document.createElement('div');
+                row.draggable = true;
+                row.className = `p-2.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition ${isSelected ? 'bg-amber-50 border-amber-400 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'}`;
+
+                row.ondragstart = (e) => {
+                    draggedBlockIndex = idx;
+                    row.classList.add('builder-block-dragging');
+                    e.dataTransfer.setData("text/reorder-index", String(idx));
+                };
+                row.ondragend = () => {
+                    row.classList.remove('builder-block-dragging');
+                    draggedBlockIndex = null;
+                };
+                row.ondragover = (e) => {
+                    e.preventDefault();
+                    row.classList.add('builder-drop-target');
+                };
+                row.ondragleave = () => {
+                    row.classList.remove('builder-drop-target');
+                };
+                row.ondrop = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    row.classList.remove('builder-drop-target');
+
+                    const newType = e.dataTransfer.getData("text/new-block-type");
+                    if (newType) {
+                        const created = createDefaultBlockData(newType);
+                        builderBlocks.splice(idx, 0, created);
+                        selectedBlockId = created.id;
+                        renderBuilderCanvasList();
+                        renderBuilderBlockEditor();
+                        renderBuilderLivePreview();
+                        return;
+                    }
+
+                    if (draggedBlockIndex !== null && draggedBlockIndex !== idx) {
+                        const [moved] = builderBlocks.splice(draggedBlockIndex, 1);
+                        builderBlocks.splice(idx, 0, moved);
+                        renderBuilderCanvasList();
+                        renderBuilderLivePreview();
+                    }
+                };
+
+                row.onclick = () => {
+                    selectedBlockId = blk.id;
+                    renderBuilderCanvasList();
+                    renderBuilderBlockEditor();
+                };
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-slate-400 cursor-grab select-none font-bold">⠿</span>
+                        <span>${meta.icon}</span>
+                        <span class="text-xs font-bold text-slate-800 truncate">${meta.label}</span>
+                    </div>
+                    <div class="flex items-center gap-1 flex-shrink-0" onclick="event.stopPropagation()">
+                        <button type="button" onclick="geserBlokBuilder(${idx}, -1)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600" title="Naik">↑</button>
+                        <button type="button" onclick="geserBlokBuilder(${idx}, 1)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600" title="Turun">↓</button>
+                        <button type="button" onclick="hapusBlokBuilder(${idx})" class="text-[10px] px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600" title="Hapus">✕</button>
+                    </div>
+                `;
+                zone.appendChild(row);
+            });
+        }
+
+        function geserBlokBuilder(index, delta) {
+            const targetIdx = index + delta;
+            if (targetIdx < 0 || targetIdx >= builderBlocks.length) return;
+            const [item] = builderBlocks.splice(index, 1);
+            builderBlocks.splice(targetIdx, 0, item);
+            renderBuilderCanvasList();
+            renderBuilderLivePreview();
+        }
+
+        function hapusBlokBuilder(index) {
+            builderBlocks.splice(index, 1);
+            selectedBlockId = builderBlocks.length > 0 ? builderBlocks[0].id : null;
+            renderBuilderCanvasList();
+            renderBuilderBlockEditor();
+            renderBuilderLivePreview();
+        }
+
+        function updateSelectedBlockProp(key, val) {
+            const blk = builderBlocks.find(b => b.id === selectedBlockId);
+            if (!blk) return;
+            blk[key] = val;
+            if (blk.type === "cover" && key === "title") {
+                document.getElementById('bldGlobalTitle').value = val;
+            }
+            renderBuilderLivePreview();
+        }
+
+        function createFieldInput(label, key, val, isTextarea = false) {
+            const escapedVal = String(val || "").replace(/"/g, "&quot;");
+            if (isTextarea) {
+                return `
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">${label}</label>
+                        <textarea rows="2" oninput="updateSelectedBlockProp('${key}', this.value)" class="w-full border border-slate-200 p-2 rounded-xl bg-white text-xs">${val || ""}</textarea>
+                    </div>
+                `;
+            }
+            return `
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">${label}</label>
+                    <input type="text" value="${escapedVal}" oninput="updateSelectedBlockProp('${key}', this.value)" class="w-full border border-slate-200 p-2 rounded-xl bg-white text-xs font-medium">
+                </div>
+            `;
+        }
+
+        function renderBuilderBlockEditor() {
+            const form = document.getElementById('builderBlockEditorForm');
+            const titleEl = document.getElementById('lblEditorBlockTitle');
+            const blk = builderBlocks.find(b => b.id === selectedBlockId);
+
+            if (!blk) {
+                titleEl.innerText = "✏️ Edit Konten Bagian";
+                form.innerHTML = `<p class="text-slate-400 italic text-[11px] py-4 text-center">Pilih salah satu bagian di atas untuk mengedit.</p>`;
+                return;
+            }
+
+            const meta = BUILDER_COMPONENT_CATALOG.find(c => c.type === blk.type) || { icon: "✏️", label: blk.type };
+            titleEl.innerText = `${meta.icon} Edit: ${meta.label}`;
+
+            let html = "";
+            if (blk.type === "cover") {
+                html += createFieldInput("Subjudul Atas", "subtitle", blk.subtitle);
+                html += createFieldInput("Nama Pasangan", "title", blk.title);
+                html += createFieldInput("Teks Tanggal", "dateText", blk.dateText);
+                html += createFieldInput("Teks Tombol Buka", "buttonText", blk.buttonText);
+                html += createFieldInput("URL Gambar Background", "bgImage", blk.bgImage);
+            } else if (blk.type === "quote") {
+                html += createFieldInput("Teks Arab (Opsional)", "arabic", blk.arabic, true);
+                html += createFieldInput("Terjemahan / Kutipan", "text", blk.text, true);
+                html += createFieldInput("Sumber Ayat / Kutipan", "source", blk.source);
+            } else if (blk.type === "couple") {
+                html += createFieldInput("Judul Bagian", "heading", blk.heading);
+                html += createFieldInput("Nama Mempelai Wanita", "brideName", blk.brideName);
+                html += createFieldInput("Orang Tua Mempelai Wanita", "brideParents", blk.brideParents);
+                html += createFieldInput("URL Foto Wanita", "bridePhoto", blk.bridePhoto);
+                html += createFieldInput("Nama Mempelai Pria", "groomName", blk.groomName);
+                html += createFieldInput("Orang Tua Mempelai Pria", "groomParents", blk.groomParents);
+                html += createFieldInput("URL Foto Pria", "groomPhoto", blk.groomPhoto);
+            } else if (blk.type === "countdown") {
+                html += createFieldInput("Judul Hitung Mundur", "heading", blk.heading);
+                html += createFieldInput("Waktu Target (YYYY-MM-DDTHH:MM)", "targetIso", blk.targetIso);
+            } else if (blk.type === "event") {
+                html += createFieldInput("Judul Bagian", "heading", blk.heading);
+                html += createFieldInput("Acara 1 (Judul)", "event1Title", blk.event1Title);
+                html += createFieldInput("Acara 1 (Waktu)", "event1Time", blk.event1Time);
+                html += createFieldInput("Acara 2 (Judul)", "event2Title", blk.event2Title);
+                html += createFieldInput("Acara 2 (Waktu)", "event2Time", blk.event2Time);
+                html += createFieldInput("Nama Gedung / Lokasi", "venueName", blk.venueName);
+                html += createFieldInput("Alamat Lengkap", "venueAddress", blk.venueAddress, true);
+                html += createFieldInput("Link Google Maps", "mapsUrl", blk.mapsUrl);
+            } else if (blk.type === "gallery") {
+                html += createFieldInput("Judul Galeri", "heading", blk.heading);
+                html += createFieldInput("URL Foto 1", "photo1", blk.photo1);
+                html += createFieldInput("URL Foto 2", "photo2", blk.photo2);
+                html += createFieldInput("URL Foto 3", "photo3", blk.photo3);
+                html += createFieldInput("URL Foto 4", "photo4", blk.photo4);
+            } else if (blk.type === "gift") {
+                html += createFieldInput("Judul Amplop Digital", "heading", blk.heading);
+                html += createFieldInput("Keterangan", "subtitle", blk.subtitle, true);
+                html += createFieldInput("Nama Bank / E-Wallet", "bankName", blk.bankName);
+                html += createFieldInput("Nomor Rekening", "accountNumber", blk.accountNumber);
+                html += createFieldInput("Atas Nama", "accountHolder", blk.accountHolder);
+            } else if (blk.type === "rsvp") {
+                html += createFieldInput("Judul Buku Tamu", "heading", blk.heading);
+                html += createFieldInput("Subjudul", "subtitle", blk.subtitle, true);
+            } else if (blk.type === "closing") {
+                html += createFieldInput("Kalimat Penutup", "message", blk.message, true);
+                html += createFieldInput("Nama Pasangan", "coupleSignature", blk.coupleSignature);
+                html += createFieldInput("Watermark Studio", "footerBrand", blk.footerBrand);
+            }
+            form.innerHTML = html;
+        }
+
+        function generateCompleteHtmlFromBuilder() {
+            const themeKey = document.getElementById('builderThemePreset').value;
+            const fontKey = document.getElementById('builderFontPreset').value;
+            const globalTitle = document.getElementById('bldGlobalTitle').value.trim() || "Undangan Digital";
+            const musicUrl = document.getElementById('bldGlobalMusic').value.trim();
+            const enableGuest = document.getElementById('bldEnableGuestParam').checked;
+
+            const themes = {
+                gold: { bg: "#fdfbf7", card: "#ffffff", text: "#2c241b", accent: "#b4833e", soft: "#f5efe6" },
+                sage: { bg: "#f4f7f4", card: "#ffffff", text: "#1f2d24", accent: "#4d7c5b", soft: "#e6efe8" },
+                rose: { bg: "#fdf6f7", card: "#ffffff", text: "#382226", accent: "#b85d6f", soft: "#f8e8eb" },
+                midnight: { bg: "#0f172a", card: "#1e293b", text: "#f8fafc", accent: "#eab308", soft: "#334155" }
+            };
+            const t = themes[themeKey] || themes.gold;
+            const fontImport = fontKey === "serif"
+                ? "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+                : "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap";
+            const headingFont = fontKey === "serif" ? "'Cormorant Garamond', Georgia, serif" : "'Plus Jakarta Sans', sans-serif";
+
+            let sectionsHtml = "";
+            builderBlocks.forEach(blk => {
+                if (blk.type === "cover") {
+                    sectionsHtml += `
+                    <section id="coverHero" style="position:relative;min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:2rem;color:#fff;background:linear-gradient(rgba(15,23,42,0.58),rgba(15,23,42,0.72)),url('${blk.bgImage}') center/cover no-repeat;">
+                        <p style="letter-spacing:0.25em;font-size:0.75rem;text-transform:uppercase;opacity:0.9;margin-bottom:0.75rem;">${blk.subtitle}</p>
+                        <h1 style="font-family:${headingFont};font-size:3rem;line-height:1.1;margin:0.25rem 0 0.75rem;font-weight:700;">${blk.title}</h1>
+                        <p style="font-size:0.95rem;opacity:0.95;margin-bottom:2rem;">${blk.dateText}</p>
+                        ${enableGuest ? `<div style="background:rgba(255,255,255,0.14);backdrop-filter:blur(8px);padding:0.85rem 1.5rem;border-radius:1rem;border:1px solid rgba(255,255,255,0.25);margin-bottom:1.75rem;">
+                            <span style="font-size:0.72rem;display:block;opacity:0.85;">Kepada Yth. Bapak/Ibu/Saudara/i:</span>
+                            <strong id="guestNameDisplay" style="font-size:1.05rem;display:block;margin-top:0.2rem;">Tamu Undangan</strong>
+                        </div>` : ""}
+                        <button onclick="bukaUndanganSekarang()" style="background:${t.accent};color:#fff;border:none;padding:0.9rem 2rem;border-radius:999px;font-weight:700;font-size:0.85rem;cursor:pointer;box-shadow:0 10px 25px rgba(0,0,0,0.25);">
+                            💌 ${blk.buttonText}
+                        </button>
+                    </section>`;
+                } else if (blk.type === "quote") {
+                    sectionsHtml += `
+                    <section style="padding:3.5rem 1.5rem;text-align:center;max-width:680px;margin:0 auto;">
+                        <div style="background:${t.card};padding:2rem;border-radius:1.5rem;box-shadow:0 10px 30px rgba(0,0,0,0.04);border:1px solid rgba(148,163,184,0.2);">
+                            ${blk.arabic ? `<p style="font-size:1.35rem;line-height:2;margin-bottom:1rem;color:${t.accent};">${blk.arabic}</p>` : ""}
+                            <p style="font-style:italic;font-size:0.92rem;line-height:1.75;opacity:0.9;">"${blk.text}"</p>
+                            <p style="margin-top:0.9rem;font-weight:700;font-size:0.8rem;color:${t.accent};">— ${blk.source}</p>
+                        </div>
+                    </section>`;
+                } else if (blk.type === "couple") {
+                    sectionsHtml += `
+                    <section style="padding:3rem 1.5rem;text-align:center;max-width:760px;margin:0 auto;">
+                        <h2 style="font-family:${headingFont};font-size:2rem;color:${t.accent};margin-bottom:2rem;">${blk.heading}</h2>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.5rem;">
+                            <div style="background:${t.card};padding:1.75rem;border-radius:1.5rem;border:1px solid rgba(148,163,184,0.2);">
+                                <img src="${blk.bridePhoto}" alt="${blk.brideName}" style="width:120px;height:120px;object-fit:cover;border-radius:999px;margin:0 auto 1rem;border:3px solid ${t.accent};">
+                                <h3 style="font-family:${headingFont};font-size:1.45rem;margin:0 0 0.4rem;">${blk.brideName}</h3>
+                                <p style="font-size:0.8rem;opacity:0.8;line-height:1.5;">${blk.brideParents}</p>
+                            </div>
+                            <div style="background:${t.card};padding:1.75rem;border-radius:1.5rem;border:1px solid rgba(148,163,184,0.2);">
+                                <img src="${blk.groomPhoto}" alt="${blk.groomName}" style="width:120px;height:120px;object-fit:cover;border-radius:999px;margin:0 auto 1rem;border:3px solid ${t.accent};">
+                                <h3 style="font-family:${headingFont};font-size:1.45rem;margin:0 0 0.4rem;">${blk.groomName}</h3>
+                                <p style="font-size:0.8rem;opacity:0.8;line-height:1.5;">${blk.groomParents}</p>
+                            </div>
+                        </div>
+                    </section>`;
+                } else if (blk.type === "countdown") {
+                    sectionsHtml += `
+                    <section style="padding:2.5rem 1.5rem;text-align:center;max-width:680px;margin:0 auto;">
+                        <div style="background:${t.soft};padding:2rem 1.25rem;border-radius:1.5rem;">
+                            <h2 style="font-family:${headingFont};font-size:1.75rem;color:${t.accent};margin-bottom:1.25rem;">${blk.heading}</h2>
+                            <div id="countdownBox" data-target="${blk.targetIso}" style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.6rem;max-width:420px;margin:0 auto;">
+                                <div style="background:${t.card};padding:0.85rem 0.4rem;border-radius:1rem;"><strong id="cdDays" style="font-size:1.4rem;color:${t.accent};display:block;">00</strong><span style="font-size:0.7rem;">Hari</span></div>
+                                <div style="background:${t.card};padding:0.85rem 0.4rem;border-radius:1rem;"><strong id="cdHours" style="font-size:1.4rem;color:${t.accent};display:block;">00</strong><span style="font-size:0.7rem;">Jam</span></div>
+                                <div style="background:${t.card};padding:0.85rem 0.4rem;border-radius:1rem;"><strong id="cdMins" style="font-size:1.4rem;color:${t.accent};display:block;">00</strong><span style="font-size:0.7rem;">Menit</span></div>
+                                <div style="background:${t.card};padding:0.85rem 0.4rem;border-radius:1rem;"><strong id="cdSecs" style="font-size:1.4rem;color:${t.accent};display:block;">00</strong><span style="font-size:0.7rem;">Detik</span></div>
+                            </div>
+                        </div>
+                    </section>`;
+                } else if (blk.type === "event") {
+                    sectionsHtml += `
+                    <section style="padding:3rem 1.5rem;text-align:center;max-width:720px;margin:0 auto;">
+                        <h2 style="font-family:${headingFont};font-size:2rem;color:${t.accent};margin-bottom:1.5rem;">${blk.heading}</h2>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-bottom:1.5rem;">
+                            <div style="background:${t.card};padding:1.5rem;border-radius:1.25rem;border:1px solid rgba(148,163,184,0.2);">
+                                <h3 style="font-family:${headingFont};font-size:1.35rem;color:${t.accent};margin-bottom:0.4rem;">${blk.event1Title}</h3>
+                                <p style="font-size:0.85rem;font-weight:600;">${blk.event1Time}</p>
+                            </div>
+                            <div style="background:${t.card};padding:1.5rem;border-radius:1.25rem;border:1px solid rgba(148,163,184,0.2);">
+                                <h3 style="font-family:${headingFont};font-size:1.35rem;color:${t.accent};margin-bottom:0.4rem;">${blk.event2Title}</h3>
+                                <p style="font-size:0.85rem;font-weight:600;">${blk.event2Time}</p>
+                            </div>
+                        </div>
+                        <div style="background:${t.card};padding:1.5rem;border-radius:1.25rem;border:1px solid rgba(148,163,184,0.2);">
+                            <strong style="font-size:1rem;display:block;margin-bottom:0.3rem;">📍 ${blk.venueName}</strong>
+                            <p style="font-size:0.82rem;opacity:0.8;margin-bottom:1.1rem;">${blk.venueAddress}</p>
+                            <a href="${blk.mapsUrl}" target="_blank" style="display:inline-block;background:${t.accent};color:#fff;text-decoration:none;padding:0.7rem 1.5rem;border-radius:999px;font-size:0.8rem;font-weight:700;">Buka Google Maps</a>
+                        </div>
+                    </section>`;
+                } else if (blk.type === "gallery") {
+                    const photos = [blk.photo1, blk.photo2, blk.photo3, blk.photo4].filter(Boolean);
+                    sectionsHtml += `
+                    <section style="padding:3rem 1.5rem;text-align:center;max-width:760px;margin:0 auto;">
+                        <h2 style="font-family:${headingFont};font-size:2rem;color:${t.accent};margin-bottom:1.5rem;">${blk.heading}</h2>
+                        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0.75rem;">
+                            ${photos.map(p => `<img src="${p}" style="width:100%;height:200px;object-fit:cover;border-radius:1rem;">`).join("")}
+                        </div>
+                    </section>`;
+                } else if (blk.type === "gift") {
+                    sectionsHtml += `
+                    <section style="padding:3rem 1.5rem;text-align:center;max-width:640px;margin:0 auto;">
+                        <div style="background:${t.card};padding:2rem 1.5rem;border-radius:1.5rem;border:1px solid rgba(148,163,184,0.2);">
+                            <h2 style="font-family:${headingFont};font-size:1.85rem;color:${t.accent};margin-bottom:0.6rem;">${blk.heading}</h2>
+                            <p style="font-size:0.82rem;opacity:0.8;line-height:1.6;margin-bottom:1.25rem;">${blk.subtitle}</p>
+                            <div style="background:${t.soft};padding:1.25rem;border-radius:1rem;">
+                                <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;color:${t.accent};">${blk.bankName}</span>
+                                <strong style="display:block;font-size:1.3rem;letter-spacing:0.05em;margin:0.35rem 0;">${blk.accountNumber}</strong>
+                                <span style="font-size:0.8rem;display:block;margin-bottom:0.85rem;">a.n. ${blk.accountHolder}</span>
+                                <button onclick="navigator.clipboard.writeText('${blk.accountNumber}');this.innerText='✓ Tersalin!';" style="background:${t.accent};color:#fff;border:none;padding:0.55rem 1.25rem;border-radius:999px;font-size:0.75rem;font-weight:700;cursor:pointer;">Salin Nomor Rekening</button>
+                            </div>
+                        </div>
+                    </section>`;
+                } else if (blk.type === "rsvp") {
+                    sectionsHtml += `
+                    <section style="padding:3rem 1.5rem;max-width:640px;margin:0 auto;">
+                        <div style="background:${t.card};padding:2rem 1.5rem;border-radius:1.5rem;border:1px solid rgba(148,163,184,0.2);">
+                            <h2 style="font-family:${headingFont};font-size:1.85rem;color:${t.accent};text-align:center;margin-bottom:0.5rem;">${blk.heading}</h2>
+                            <p style="font-size:0.82rem;opacity:0.8;text-align:center;margin-bottom:1.25rem;">${blk.subtitle}</p>
+                            <form onsubmit="event.preventDefault();kirimUcapanTamu();" style="display:flex;flex-direction:column;gap:0.75rem;">
+                                <input id="rsvpNama" type="text" placeholder="Nama Anda" required style="padding:0.75rem;border-radius:0.75rem;border:1px solid #cbd5e1;font-size:0.85rem;">
+                                <select id="rsvpHadir" style="padding:0.75rem;border-radius:0.75rem;border:1px solid #cbd5e1;font-size:0.85rem;">
+                                    <option value="Hadir">✓ Saya Akan Hadir</option>
+                                    <option value="Masih Ragu">⏳ Masih Ragu</option>
+                                    <option value="Berhalangan">✕ Maaf Berhalangan</option>
+                                </select>
+                                <textarea id="rsvpPesan" rows="3" placeholder="Tulis ucapan & doa terbaik..." required style="padding:0.75rem;border-radius:0.75rem;border:1px solid #cbd5e1;font-size:0.85rem;"></textarea>
+                                <button type="submit" style="background:${t.accent};color:#fff;border:none;padding:0.85rem;border-radius:0.75rem;font-weight:700;font-size:0.85rem;cursor:pointer;">Kirim Ucapan</button>
+                            </form>
+                            <div id="rsvpList" style="margin-top:1.25rem;display:flex;flex-direction:column;gap:0.6rem;"></div>
+                        </div>
+                    </section>`;
+                } else if (blk.type === "closing") {
+                    sectionsHtml += `
+                    <footer style="padding:3.5rem 1.5rem 4rem;text-align:center;background:${t.soft};margin-top:2rem;">
+                        <p style="max-width:540px;margin:0 auto 1.25rem;font-size:0.85rem;line-height:1.7;">${blk.message}</p>
+                        <h3 style="font-family:${headingFont};font-size:2rem;color:${t.accent};margin-bottom:1.5rem;">${blk.coupleSignature}</h3>
+                        <p style="font-size:0.72rem;opacity:0.65;">${blk.footerBrand}</p>
+                    </footer>`;
+                }
+            });
+
+            return `<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Undangan Pernikahan — ${globalTitle}</title>
+    <link rel="stylesheet" href="${fontImport}">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: ${t.bg}; color: ${t.text}; overflow-x: hidden; }
+    </style>
+</head>
+<body>
+    ${musicUrl ? `<audio id="bgMusic" loop src="${musicUrl}"></audio>` : ""}
+    ${sectionsHtml}
+    <script>
+        (function() {
+            const params = new URLSearchParams(window.location.search);
+            const to = params.get('to');
+            const el = document.getElementById('guestNameDisplay');
+            if (to && el) el.innerText = to;
+        })();
+        function bukaUndanganSekarang() {
+            const music = document.getElementById('bgMusic');
+            if (music) music.play().catch(() => {});
+            window.scrollBy({ top: window.innerHeight * 0.9, behavior: 'smooth' });
+        }
+        (function() {
+            const box = document.getElementById('countdownBox');
+            if (!box) return;
+            const target = new Date(box.getAttribute('data-target')).getTime();
+            if (isNaN(target)) return;
+            setInterval(() => {
+                const diff = Math.max(0, target - Date.now());
+                const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+                const m = Math.floor((diff / (1000 * 60)) % 60);
+                const s = Math.floor((diff / 1000) % 60);
+                if (document.getElementById('cdDays')) document.getElementById('cdDays').innerText = String(d).padStart(2, '0');
+                if (document.getElementById('cdHours')) document.getElementById('cdHours').innerText = String(h).padStart(2, '0');
+                if (document.getElementById('cdMins')) document.getElementById('cdMins').innerText = String(m).padStart(2, '0');
+                if (document.getElementById('cdSecs')) document.getElementById('cdSecs').innerText = String(s).padStart(2, '0');
+            }, 1000);
+        })();
+        function kirimUcapanTamu() {
+            const nama = document.getElementById('rsvpNama').value;
+            const hadir = document.getElementById('rsvpHadir').value;
+            const pesan = document.getElementById('rsvpPesan').value;
+            const list = document.getElementById('rsvpList');
+            const card = document.createElement('div');
+            card.style.cssText = "padding:0.75rem;border-radius:0.75rem;background:rgba(148,163,184,0.12);font-size:0.82rem;";
+            card.innerHTML = "<strong>" + nama + "</strong> <span style='font-size:0.7rem;opacity:0.75;'>(" + hadir + ")</span><p style='margin-top:0.25rem;'>" + pesan + "</p>";
+            list.prepend(card);
+            document.getElementById('rsvpPesan').value = "";
+        }
+    <\/script>
+</body>
+</html>`;
+        }
+
+        function renderBuilderLivePreview() {
+            const html = generateCompleteHtmlFromBuilder();
+            const iframe = document.getElementById('builderLiveIframe');
+            if (iframe) iframe.srcdoc = html;
+        }
+
+        function setBuilderPreviewWidth(mode) {
+            const iframe = document.getElementById('builderLiveIframe');
+            iframe.style.maxWidth = mode === 'mobile' ? "380px" : "100%";
+        }
+
+        function downloadHtmlHasilBuilder() {
+            const html = generateCompleteHtmlFromBuilder();
+            const title = document.getElementById('bldGlobalTitle').value.trim() || "undangan";
+            const slug = buatSlugDariTeks(title) || "undangan-digital";
+            const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${slug}.html`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function kirimHasilBuilderKeUploadGithub() {
+            const html = generateCompleteHtmlFromBuilder();
+            const title = document.getElementById('bldGlobalTitle').value.trim() || "Undangan Baru";
+
+            // Pindahkan ke tab Kelola & Upload GitHub dan isi otomatis formnya
+            switchAdminMenu('manager');
+            resetFormUndangan();
+
+            uploadedHtmlContent = html;
+            document.getElementById('inputClientName').value = title;
+            generateSlugOtomatis();
+
+            document.getElementById('lblNamaFileHtml').innerText = `🎨 Hasil Studio Builder: ${buatSlugDariTeks(title)}.html`;
+            document.getElementById('lblUkuranFileHtml').innerText = `Ukuran: ${(html.length / 1024).toFixed(1)} KB — Siap di-commit ke GitHub`;
+            document.getElementById('boxStatusHtmlReady').classList.remove('hidden');
+            document.getElementById('lblHtmlCharCount').innerText = html.length.toLocaleString('id-ID');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     </script>
 </body>
