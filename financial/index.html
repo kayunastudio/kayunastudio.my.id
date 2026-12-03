@@ -215,9 +215,12 @@
                     <!-- NET ARUS KAS PIC GRID -->
                     <div class="glass-card p-5 rounded-3xl space-y-3">
                         <div class="flex justify-between items-center border-b border-slate-200/60 pb-2">
-                            <span class="text-xs font-bold text-slate-800 uppercase tracking-wider block">👥 Saldo per Anggota (PIC)</span>
-                            <button onclick="bukaModalTransferPic()" class="text-[10px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded-xl border border-indigo-200 transition flex items-center gap-1">
-                                <span>🔄</span> Pindah Tabungan
+                            <div>
+                                <span class="text-xs font-bold text-slate-800 uppercase tracking-wider block">👥 Saldo & Rasio Bulan Ini</span>
+                                <span class="text-[9px] text-slate-400 font-medium block">Pie chart: Inflow vs Outflow bulan berjalan</span>
+                            </div>
+                            <button onclick="bukaModalTransferPic()" class="text-[10px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-xl border border-indigo-200 transition flex items-center gap-1">
+                                <span>🔄</span> Pindah Saldo
                             </button>
                         </div>
                         <div id="netArusKasPicGrid" class="grid grid-cols-2 gap-2 text-center text-[9px]">
@@ -258,11 +261,11 @@
                                     <thead class="bg-slate-100/80 text-slate-500 font-bold border-b border-slate-200 text-[10px] uppercase tracking-wider sticky top-0 backdrop-blur-md">
                                         <tr>
                                             <th class="p-2.5 w-16">Tanggal</th>
-                                            <th class="p-2.5 w-16">PIC</th>
+                                            <th class="p-2.5 w-20">Tabungan/PIC</th>
                                             <th class="p-2.5">Keterangan / Pos</th>
                                             <th class="p-2.5 text-right w-24 text-emerald-600">Debit (+)</th>
                                             <th class="p-2.5 text-right w-24 text-rose-600">Kredit (-)</th>
-                                            <th class="p-2.5 text-right w-28 bg-slate-100/40" title="Saldo kumulatif khusus untuk PIC bersangkutan saat transaksi terjadi">Saldo PIC</th>
+                                            <th class="p-2.5 text-right w-28 bg-slate-100/40" title="Saldo kumulatif khusus untuk pos tabungan/PIC bersangkutan saat transaksi terjadi">Saldo Pos</th>
                                             <th class="p-2.5 text-center w-20 no-print">Aksi</th>
                                         </tr>
                                     </thead>
@@ -276,14 +279,14 @@
                 </div>
             </div>
 
-            <!-- TAB 2: LAPORAN (RINCIAN BULANAN & KATEGORI) -->
+            <!-- TAB 2: LAPORAN (RINCIAN BULANAN & KATEGORI - INTERAKTIF DRILL-DOWN) -->
             <div id="tab-laporan" class="tab-page hidden space-y-5">
                 <div class="glass-card p-4 sm:p-6 rounded-3xl flex flex-col justify-start gap-3">
                     <div class="w-full border-b border-slate-200/60 pb-3">
                         <div class="flex justify-between items-center mb-2">
                             <div>
                                 <h3 class="text-sm sm:text-base font-bold text-slate-800 uppercase tracking-wider">📊 Laporan Rincian Bulanan</h3>
-                                <p class="text-xs text-slate-400 font-medium">Breakdown mutasi per kategori & PIC</p>
+                                <p class="text-xs text-slate-400 font-medium">Klik pada jenis alokasi untuk melihat rincian item di dalamnya</p>
                             </div>
                         </div>
 
@@ -298,7 +301,7 @@
                                 <option value="ALL">Semua Bulan</option>
                             </select>
                             <select id="filterPicLaporan" onchange="renderLaporanBulanan()" class="text-xs bg-white/60 font-bold px-3 py-2 rounded-xl text-slate-700 border border-slate-200/80 focus:outline-none cursor-pointer">
-                                <option value="ALL">Semua PIC</option>
+                                <option value="ALL">Semua Tabungan / PIC</option>
                             </select>
                             <div class="flex gap-1 items-center text-xs bg-white/60 border border-slate-200/80 px-2 py-1 rounded-xl">
                                 <input type="date" id="filterLaporanStartDate" onchange="renderLaporanBulanan()" class="bg-transparent text-slate-600 focus:outline-none w-full">
@@ -309,8 +312,8 @@
                         </div>
                     </div>
                     
-                    <div class="overflow-y-auto max-h-[60vh] custom-scroll pr-1">
-                        <div id="laporanBulananContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div class="overflow-y-auto max-h-[65vh] custom-scroll pr-1">
+                        <div id="laporanBulananContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs items-start">
                             <div class="text-slate-400 italic text-center py-4 col-span-2">Memuat rincian laporan bulanan...</div>
                         </div>
                     </div>
@@ -340,7 +343,7 @@
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <div class="flex justify-between items-center mb-1">
-                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Anggota (PIC)</label>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Pos Tabungan / PIC</label>
                                     <button type="button" onclick="bukaModalKelolaPic()" class="text-[10px] font-bold text-blue-600 hover:underline">+ Custom</button>
                                 </div>
                                 <select id="txPic" required class="w-full border border-slate-200/80 p-3 text-xs font-bold rounded-2xl bg-white/70 focus:outline-none text-slate-800">
@@ -373,7 +376,16 @@
 
                         <div>
                             <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nominal Rupiah (Rp)</label>
-                            <input type="text" inputmode="decimal" id="txNominal" required placeholder="0 atau =10000+5000" class="excel-calc-input w-full border border-slate-200/80 p-3 text-sm font-black rounded-2xl bg-white/70 focus:outline-none font-mono">
+                            <input type="text" id="txNominal" required placeholder="0 atau =10000+5000" class="excel-calc-input w-full border border-slate-200/80 p-3 text-sm font-black rounded-2xl bg-white/70 focus:outline-none font-mono">
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                <span class="text-[10px] text-slate-400 font-bold">Rumus Cepat:</span>
+                                <button type="button" onmousedown="event.preventDefault(); sisipOperatorKeInput('txNominal', '=')" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-mono font-black text-xs rounded-lg border border-indigo-200 transition">=</button>
+                                <button type="button" onmousedown="event.preventDefault(); sisipOperatorKeInput('txNominal', '+')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono font-bold text-xs rounded-lg border border-slate-200 transition">+</button>
+                                <button type="button" onmousedown="event.preventDefault(); sisipOperatorKeInput('txNominal', '-')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono font-bold text-xs rounded-lg border border-slate-200 transition">-</button>
+                                <button type="button" onmousedown="event.preventDefault(); sisipOperatorKeInput('txNominal', '*')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono font-bold text-xs rounded-lg border border-slate-200 transition">×</button>
+                                <button type="button" onmousedown="event.preventDefault(); sisipOperatorKeInput('txNominal', '/')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono font-bold text-xs rounded-lg border border-slate-200 transition">÷</button>
+                                <button type="button" onmousedown="event.preventDefault(); hitungSekarangInput('txNominal')" class="ml-auto px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[10px] rounded-lg border border-emerald-200 transition">Hitung ✓</button>
+                            </div>
                         </div>
 
                         <!-- INPUT FILE LAMPIRAN -->
@@ -392,7 +404,7 @@
                 </div>
             </div>
 
-            <!-- TAB 4: ASET & PORTFOLIO (BARU: FITUR PERCATATAN ASET) -->
+            <!-- TAB 4: ASET & PORTFOLIO -->
             <div id="tab-aset" class="tab-page hidden space-y-6">
                 <!-- RINGKASAN VALUASI ASET -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -443,7 +455,7 @@
                                     <tr>
                                         <th class="p-2.5">Nama Aset</th>
                                         <th class="p-2.5">Kategori</th>
-                                        <th class="p-2.5 text-center">PIC</th>
+                                        <th class="p-2.5 text-center">Pos / PIC</th>
                                         <th class="p-2.5 text-right">Harga Beli</th>
                                         <th class="p-2.5 text-right">Nilai Saat Ini</th>
                                         <th class="p-2.5 text-center no-print">Aksi</th>
@@ -458,14 +470,15 @@
                 </div>
             </div>
 
-            <!-- TAB 5: IMPIAN & KEBUTUHAN (WISHLIST & NEEDS/WANTS) -->
-            <div id="tab-impian" class="tab-page hidden space-y-6">
-                <!-- WISHLIST -->
+            <!-- TAB 5: RENCANA & BELANJA (GABUNGAN WISHLIST, PRIORITAS & MEMO BELANJA) -->
+            <div id="tab-rencana" class="tab-page hidden space-y-6">
+                
+                <!-- 1. WISHLIST & RENCANA TARGET FINANSIAL -->
                 <div id="section-wishlist" class="glass-card p-4 sm:p-5 rounded-3xl space-y-3">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-200/60 pb-3 gap-2">
                         <div>
-                            <h2 class="text-xs sm:text-sm font-bold text-slate-800 uppercase tracking-wider">🎯 Wishlist & Rencana Target Finansial</h2>
-                            <p class="text-[10px] text-slate-400 font-medium">Tabel inventaris data lengkap rencana impian jangka panjang</p>
+                            <h2 class="text-xs sm:text-sm font-bold text-slate-800 uppercase tracking-wider">🎯 Wishlist & Target Impian Finansial</h2>
+                            <p class="text-[10px] text-slate-400 font-medium">Rencana tabungan impian jangka menengah & panjang</p>
                         </div>
                         
                         <form id="targetForm" onsubmit="event.preventDefault(); eksekusiSimpanTargetCloud();" class="flex flex-wrap items-center gap-1.5 no-print w-full sm:w-auto justify-end">
@@ -473,7 +486,10 @@
                             <select id="targetPic" required class="border border-slate-200/80 p-1.5 text-xs rounded-xl bg-white/60 focus:outline-none font-bold">
                                 <!-- Populated dynamically -->
                             </select>
-                            <input type="text" inputmode="decimal" id="targetNominal" required placeholder="Target Rp / Rumus" class="excel-calc-input border border-slate-200/80 p-1.5 text-xs rounded-xl bg-white/60 focus:outline-none w-24 sm:w-28 font-mono">
+                            <div class="flex items-center gap-1">
+                                <button type="button" onmousedown="event.preventDefault(); sisipOperatorKeInput('targetNominal', '=')" class="px-1.5 py-1 bg-indigo-50 text-indigo-700 font-mono font-bold text-[10px] rounded-lg border border-indigo-200">=</button>
+                                <input type="text" id="targetNominal" required placeholder="Target Rp / =Rumus" class="excel-calc-input border border-slate-200/80 p-1.5 text-xs rounded-xl bg-white/60 focus:outline-none w-28 sm:w-32 font-mono">
+                            </div>
                             <input type="date" id="targetDeadline" required class="border border-slate-200/80 p-1.5 text-xs rounded-xl bg-white/60 text-slate-500 focus:outline-none w-24 sm:w-28">
                             <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-1.5 px-3 rounded-xl shadow transition">➕ Add</button>
                         </form>
@@ -485,7 +501,7 @@
                             <thead class="bg-slate-100/80 text-slate-500 font-bold border-b border-slate-200 text-[10px] uppercase tracking-wider">
                                 <tr>
                                     <th class="p-2.5">Nama Rencana Impian</th>
-                                    <th class="p-2.5 w-20 text-center">PIC Tabungan</th>
+                                    <th class="p-2.5 w-24 text-center">Pos Tabungan</th>
                                     <th class="p-2.5 w-24 text-right">Target Rupiah</th>
                                     <th class="p-2.5 w-20 text-center">Deadline</th>
                                     <th class="p-2.5 w-32 text-center">Progress Terpenuhi</th>
@@ -499,12 +515,12 @@
                     </div>
                 </div>
 
-                <!-- DAFTAR KEBUTUHAN VS KEINGINAN -->
+                <!-- 2. DAFTAR KEBUTUHAN VS KEINGINAN (PRIORITAS) -->
                 <div class="glass-card p-4 sm:p-5 rounded-3xl flex flex-col no-print space-y-3">
                     <div class="flex justify-between items-center border-b border-slate-200/60 pb-2">
                         <div>
-                            <h3 class="text-xs sm:text-sm font-bold text-indigo-700 uppercase tracking-wider">🛒 Daftar Kebutuhan & Prioritas</h3>
-                            <p class="text-[10px] text-slate-400">Prioritaskan pos pengeluaran berdasarkan tipe kebutuhan</p>
+                            <h3 class="text-xs sm:text-sm font-bold text-indigo-700 uppercase tracking-wider">⚖️ Daftar Kebutuhan & Prioritas</h3>
+                            <p class="text-[10px] text-slate-400">Filter pos pengeluaran berdasarkan skala prioritas (Kebutuhan vs Keinginan)</p>
                         </div>
                         <span class="text-[9px] font-mono font-bold bg-indigo-50 text-indigo-600 px-2.5 py-1 rounded-full border border-indigo-100" id="lblNeedsWantsCount">0 Items</span>
                     </div>
@@ -515,23 +531,24 @@
                             <option value="Kebutuhan" class="text-emerald-600">🟢 Kebutuhan</option>
                             <option value="Keinginan" class="text-amber-600">🟡 Keinginan</option>
                         </select>
-                        <input type="text" inputmode="decimal" id="nwPrice" placeholder="Est. Rp / Rumus" class="excel-calc-input w-32 border border-slate-200/80 p-2 text-xs rounded-xl bg-white/60 focus:outline-none font-mono">
-                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition">➕ Tambah</button>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onmousedown="event.preventDefault(); sisipOperatorKeInput('nwPrice', '=')" class="px-2 py-2 bg-indigo-50 text-indigo-700 font-mono font-bold text-xs rounded-xl border border-indigo-200">=</button>
+                            <input type="text" id="nwPrice" placeholder="Est. Rp / =Rumus" class="excel-calc-input w-32 border border-slate-200/80 p-2 text-xs rounded-xl bg-white/60 focus:outline-none font-mono">
+                        </div>
+                        <button type="submit" id="btnSubmitNw" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-xs transition">➕ Tambah</button>
                     </form>
 
                     <div id="needsWantsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto custom-scroll pr-1">
                         <div class="text-slate-400 italic text-center py-4 col-span-2 text-xs">Memuat daftar kebutuhan...</div>
                     </div>
                 </div>
-            </div>
 
-            <!-- TAB 6: BELANJA (MEMO & DAFTAR BELANJAAN + INTEGRASI CALENDAR) -->
-            <div id="tab-belanja" class="tab-page hidden space-y-6">
+                <!-- 3. MEMO BELANJA & PENGINGAT KALENDER -->
                 <div class="glass-card p-5 sm:p-6 rounded-3xl flex flex-col gap-3 print-hide-macro relative overflow-hidden">
                     <div class="w-full flex justify-between items-center border-b border-slate-200/60 pb-2">
                         <div>
-                            <h3 class="text-xs sm:text-sm font-bold text-amber-600 uppercase tracking-wider flex items-center gap-1.5"><span>📝</span> Memo Belanja & Pengingat Kalender</h3>
-                            <p class="text-[10px] text-slate-400 mt-0.5">Disertai tanggal target belanjaan & tombol integrasi ke Google Calendar</p>
+                            <h3 class="text-xs sm:text-sm font-bold text-amber-600 uppercase tracking-wider flex items-center gap-1.5"><span>🛒</span> Memo Belanja & Pengingat Kalender</h3>
+                            <p class="text-[10px] text-slate-400 mt-0.5">Daftar belanja rutin disertai target tanggal & sinkronisasi Google Calendar</p>
                         </div>
                         <span class="text-[9px] bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm px-3 py-1 rounded-full font-bold" id="lblTotalMemo">0 Item</span>
                     </div>
@@ -541,8 +558,11 @@
                             <input type="text" id="memoInputTitle" placeholder="Nama barang / memo..." required class="w-full sm:flex-1 border border-slate-200/80 p-2.5 text-xs rounded-xl bg-white/60 focus:outline-none transition">
                             <div class="flex flex-wrap sm:flex-nowrap gap-2 w-full sm:w-auto">
                                 <input type="date" id="memoInputDate" required class="border border-slate-200/80 p-2.5 text-xs rounded-xl bg-white/60 focus:outline-none text-slate-600 font-bold">
-                                <input type="text" inputmode="decimal" id="memoInputQty" oninput="kalkulasiOtomatisMemoPreview()" placeholder="Qty" value="1" class="excel-calc-input w-16 border border-slate-200/80 p-2.5 text-xs rounded-xl bg-white/60 focus:outline-none text-center font-mono">
-                                <input type="text" inputmode="decimal" id="memoInputPrice" oninput="kalkulasiOtomatisMemoPreview()" placeholder="Harga / Rumus" class="excel-calc-input flex-1 sm:w-32 border border-slate-200/80 p-2.5 text-xs rounded-xl bg-white/60 focus:outline-none font-mono">
+                                <input type="text" id="memoInputQty" oninput="kalkulasiOtomatisMemoPreview()" placeholder="Qty" value="1" class="excel-calc-input w-16 border border-slate-200/80 p-2.5 text-xs rounded-xl bg-white/60 focus:outline-none text-center font-mono">
+                                <div class="flex items-center gap-1 flex-1 sm:w-36">
+                                    <button type="button" onmousedown="event.preventDefault(); sisipOperatorKeInput('memoInputPrice', '=')" class="px-2 py-2.5 bg-amber-50 text-amber-700 font-mono font-bold text-xs rounded-xl border border-amber-200">=</button>
+                                    <input type="text" id="memoInputPrice" oninput="kalkulasiOtomatisMemoPreview()" placeholder="Harga / =Rumus" class="excel-calc-input w-full border border-slate-200/80 p-2.5 text-xs rounded-xl bg-white/60 focus:outline-none font-mono">
+                                </div>
                                 <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-md flex items-center justify-center gap-1">
                                     <span>➕</span> <span class="hidden sm:inline">Tambah</span>
                                 </button>
@@ -559,6 +579,7 @@
                         </ul>
                     </div>
                 </div>
+
             </div>
 
         </main>
@@ -587,13 +608,9 @@
                     <span class="text-lg mb-0.5">🏛️</span>
                     <span>Aset</span>
                 </button>
-                <button onclick="switchTab('impian')" id="nav-impian" class="flex flex-col items-center justify-center w-full h-full text-slate-400 hover:text-slate-600 font-medium text-[9px] transition">
-                    <span class="text-lg mb-0.5">🎯</span>
-                    <span>Impian</span>
-                </button>
-                <button onclick="switchTab('belanja')" id="nav-belanja" class="flex flex-col items-center justify-center w-full h-full text-slate-400 hover:text-slate-600 font-medium text-[9px] transition">
-                    <span class="text-lg mb-0.5">📝</span>
-                    <span>Belanja</span>
+                <button onclick="switchTab('rencana')" id="nav-rencana" class="flex flex-col items-center justify-center w-full h-full text-slate-400 hover:text-slate-600 font-medium text-[9px] transition">
+                    <span class="text-lg mb-0.5">🛍️</span>
+                    <span>Rencana</span>
                 </button>
             </div>
         </nav>
@@ -627,7 +644,7 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-500 uppercase tracking-wider mb-1">PIC Pemilik</label>
+                        <label class="block font-bold text-slate-500 uppercase tracking-wider mb-1">Pos Tabungan / PIC</label>
                         <select id="astPic" required class="w-full border border-slate-200/80 p-2.5 font-bold rounded-2xl bg-white/70 focus:outline-none">
                             <!-- Populated dynamically -->
                         </select>
@@ -637,11 +654,11 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-slate-500 uppercase tracking-wider mb-1">Harga Beli (Rp)</label>
-                        <input type="text" inputmode="decimal" id="astBuyPrice" required placeholder="0 atau =1000000*2" class="excel-calc-input w-full border border-slate-200/80 p-2.5 font-mono font-bold rounded-2xl bg-white/70 focus:outline-none">
+                        <input type="text" id="astBuyPrice" required placeholder="0 atau =1000000*2" class="excel-calc-input w-full border border-slate-200/80 p-2.5 font-mono font-bold rounded-2xl bg-white/70 focus:outline-none">
                     </div>
                     <div>
                         <label class="block font-bold text-amber-600 uppercase tracking-wider mb-1">Nilai Saat Ini (Rp)</label>
-                        <input type="text" inputmode="decimal" id="astCurrentVal" required placeholder="0 atau =1100000*2" class="excel-calc-input w-full border border-slate-200/80 p-2.5 font-mono font-bold rounded-2xl bg-white/70 focus:outline-none">
+                        <input type="text" id="astCurrentVal" required placeholder="0 atau =1100000*2" class="excel-calc-input w-full border border-slate-200/80 p-2.5 font-mono font-bold rounded-2xl bg-white/70 focus:outline-none">
                     </div>
                 </div>
 
@@ -665,11 +682,11 @@
         </div>
     </div>
 
-    <!-- MODAL PINDAH TABUNGAN / TRANSFER PIC -->
+    <!-- MODAL PINDAH TABUNGAN / TRANSFER SALDO PIC -->
     <div id="transferPicModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center hidden p-4 no-print">
         <div class="glass-card rounded-3xl max-w-md w-full p-6 shadow-2xl relative flex flex-col">
             <div class="flex justify-between items-center border-b border-slate-200/60 pb-3 mb-4">
-                <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2"><span>🔄</span> Pindah Tabungan / Transfer PIC</h3>
+                <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2"><span>🔄</span> Pindah Saldo Antar Tabungan</h3>
                 <button onclick="tutupModalTransferPic()" class="text-slate-400 hover:text-slate-600 text-xl font-bold px-2">&times;</button>
             </div>
 
@@ -681,13 +698,16 @@
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-bold text-rose-600 uppercase tracking-wider mb-1">Dari PIC (Sumber)</label>
-                        <select id="trfFromPic" required class="w-full border border-slate-200/80 p-2.5 font-bold rounded-2xl bg-white/70 focus:outline-none">
+                        <label class="block font-bold text-rose-600 uppercase tracking-wider mb-1">Dari Pos (Sumber)</label>
+                        <select id="trfFromPic" onchange="updateInfoSaldoSumberTransfer()" required class="w-full border border-slate-200/80 p-2.5 font-bold rounded-2xl bg-white/70 focus:outline-none">
                             <!-- Populated dynamically -->
                         </select>
+                        <div class="mt-1 text-[10px] font-mono text-slate-500">
+                            Saldo: <span id="lblSaldoPicSumber" class="font-bold text-indigo-600">Rp 0</span>
+                        </div>
                     </div>
                     <div>
-                        <label class="block font-bold text-emerald-600 uppercase tracking-wider mb-1">Ke PIC (Tujuan)</label>
+                        <label class="block font-bold text-emerald-600 uppercase tracking-wider mb-1">Ke Pos (Tujuan)</label>
                         <select id="trfToPic" required class="w-full border border-slate-200/80 p-2.5 font-bold rounded-2xl bg-white/70 focus:outline-none">
                             <!-- Populated dynamically -->
                         </select>
@@ -695,13 +715,32 @@
                 </div>
 
                 <div>
-                    <label class="block font-bold text-slate-500 uppercase tracking-wider mb-1">Nominal Transfer (Rp)</label>
-                    <input type="text" inputmode="decimal" id="trfNominal" required placeholder="0 atau =50000*2" class="excel-calc-input w-full border border-slate-200/80 p-3 font-black text-sm rounded-2xl bg-white/70 focus:outline-none font-mono">
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block font-bold text-slate-500 uppercase tracking-wider">Nominal Transfer (Rp)</label>
+                        <div class="flex gap-1">
+                            <button type="button" onclick="isiPersentaseTransfer(0.25)" class="text-[9px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded border border-indigo-200">25%</button>
+                            <button type="button" onclick="isiPersentaseTransfer(0.5)" class="text-[9px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded border border-indigo-200">50%</button>
+                            <button type="button" onclick="isiPersentaseTransfer(1)" class="text-[9px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded border border-indigo-200">100%</button>
+                        </div>
+                    </div>
+                    <input type="text" id="trfNominal" required placeholder="0 atau =50000*2" class="excel-calc-input w-full border border-slate-200/80 p-3 font-black text-sm rounded-2xl bg-white/70 focus:outline-none font-mono">
+                    <div class="flex items-center gap-1.5 mt-1.5">
+                        <span class="text-[9px] text-slate-400 font-bold">Simbol:</span>
+                        <button type="button" onmousedown="event.preventDefault(); sisipOperatorKeInput('trfNominal', '=')" class="px-2 py-0.5 bg-indigo-50 text-indigo-700 font-mono font-bold text-xs rounded border border-indigo-200">=</button>
+                        <button type="button" onmousedown="event.preventDefault(); sisipOperatorKeInput('trfNominal', '+')" class="px-2 py-0.5 bg-slate-100 text-slate-700 font-mono font-bold text-xs rounded border border-slate-200">+</button>
+                        <button type="button" onmousedown="event.preventDefault(); sisipOperatorKeInput('trfNominal', '-')" class="px-2 py-0.5 bg-slate-100 text-slate-700 font-mono font-bold text-xs rounded border border-slate-200">-</button>
+                        <button type="button" onmousedown="event.preventDefault(); sisipOperatorKeInput('trfNominal', '*')" class="px-2 py-0.5 bg-slate-100 text-slate-700 font-mono font-bold text-xs rounded border border-slate-200">×</button>
+                        <button type="button" onmousedown="event.preventDefault(); sisipOperatorKeInput('trfNominal', '/')" class="px-2 py-0.5 bg-slate-100 text-slate-700 font-mono font-bold text-xs rounded border border-slate-200">÷</button>
+                    </div>
                 </div>
 
                 <div>
                     <label class="block font-bold text-slate-500 uppercase tracking-wider mb-1">Keterangan / Catatan</label>
-                    <input type="text" id="trfCatatan" placeholder="Contoh: Pindah alokasi dana tabungan" class="w-full border border-slate-200/80 p-2.5 font-medium rounded-2xl bg-white/70 focus:outline-none">
+                    <input type="text" id="trfCatatan" placeholder="Contoh: Pindah sebagian dana tabungan" class="w-full border border-slate-200/80 p-2.5 font-medium rounded-2xl bg-white/70 focus:outline-none">
+                </div>
+
+                <div class="bg-blue-50/70 border border-blue-200/70 rounded-xl p-2.5 text-[10px] text-blue-800">
+                    ℹ️ Mutasi keluar (Kredit) dan masuk (Debit) akan otomatis tercatat di <strong>Rekening Koran Kas Domestik</strong>.
                 </div>
 
                 <div class="flex gap-2 pt-2">
@@ -714,27 +753,27 @@
         </div>
     </div>
 
-    <!-- MODAL KELOLA ANGGOTA PIC CUSTOM -->
+    <!-- MODAL KELOLA POS TABUNGAN / PIC CUSTOM -->
     <div id="picModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center hidden p-4 no-print">
         <div class="glass-card rounded-3xl max-w-md w-full p-6 shadow-2xl relative flex flex-col max-h-[85vh]">
             <div class="flex justify-between items-center border-b border-slate-200/60 pb-3 mb-3">
-                <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2"><span>👤</span> Kelola & Rename Anggota (PIC)</h3>
+                <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2"><span>🏦</span> Kelola & Rename Pos Tabungan / PIC</h3>
                 <button onclick="tutupModalKelolaPic()" class="text-slate-400 hover:text-slate-600 text-xl font-bold px-2">&times;</button>
             </div>
 
             <form onsubmit="event.preventDefault(); prosesTambahPicBaruModal();" class="flex gap-2 border-b border-slate-100 pb-3 mb-3">
-                <input type="text" id="inputNamaPicModal" placeholder="Nama PIC baru..." required class="flex-1 border border-slate-200/80 p-2.5 text-xs rounded-xl bg-white/60 focus:outline-none">
+                <input type="text" id="inputNamaPicModal" placeholder="Contoh: Tabungan 4 / Rekening BCA..." required class="flex-1 border border-slate-200/80 p-2.5 text-xs rounded-xl bg-white/60 focus:outline-none">
                 <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-2.5 rounded-xl text-xs transition">+ Tambah</button>
             </form>
 
             <div class="overflow-y-auto max-h-56 custom-scroll">
                 <ul id="listPicCustomContainer" class="space-y-2 text-xs divide-y divide-slate-100">
-                    <li class="text-slate-400 italic text-center py-4">Memuat data PIC...</li>
+                    <li class="text-slate-400 italic text-center py-4">Memuat data pos tabungan...</li>
                 </ul>
             </div>
 
             <div class="mt-4 text-right border-t border-slate-200/60 pt-3 flex justify-between items-center">
-                <button onclick="bukaModalTransferPic(); tutupModalKelolaPic();" class="text-indigo-600 hover:text-indigo-800 font-bold text-xs flex items-center gap-1">🔄 Pindah Tabungan</button>
+                <button onclick="bukaModalTransferPic(); tutupModalKelolaPic();" class="text-indigo-600 hover:text-indigo-800 font-bold text-xs flex items-center gap-1">🔄 Pindah Saldo</button>
                 <button onclick="tutupModalKelolaPic()" class="bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition">Tutup</button>
             </div>
         </div>
@@ -846,9 +885,11 @@
         let chartInstances = {};
 
         let jenisLaporanAktif = 'Pengeluaran';
+        let kategoriLaporanTerbuka = {};
 
         let daftarPicLengkap = [];
-        let picBawaanDefault = ["Tabungan", "Irfan", "Hana", "Anak"];
+        // Default PIC untuk SaaS Penyewa tanpa merusak ID database historis
+        let picBawaanDefault = ["Tabungan", "Tabungan 2", "Tabungan 3"];
         let picRenamedMap = {};
 
         const kategoriRumahTanggaDefault = [
@@ -912,8 +953,40 @@
             return parseFloat(sanitized) || 0;
         }
 
+        function sisipOperatorKeInput(inputId, operatorChar) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            input.focus();
+            const start = input.selectionStart !== null ? input.selectionStart : input.value.length;
+            const end = input.selectionEnd !== null ? input.selectionEnd : input.value.length;
+            const currentVal = input.value;
+            if (operatorChar === '=' && currentVal.trim() === '') {
+                input.value = '=';
+                input.setSelectionRange(1, 1);
+            } else {
+                input.value = currentVal.substring(0, start) + operatorChar + currentVal.substring(end);
+                const newPos = start + operatorChar.length;
+                input.setSelectionRange(newPos, newPos);
+            }
+            input.dispatchEvent(new Event('input'));
+        }
+
+        function hitungSekarangInput(inputId) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            const val = input.value.trim();
+            if (val !== "" && (val.startsWith('=') || /[+\-*/%]/.test(val))) {
+                input.value = evaluasiRumusExcel(val);
+                input.dispatchEvent(new Event('input'));
+            }
+        }
+
         function aktifkanKalkulatorExcelInput() {
             document.querySelectorAll('.excel-calc-input').forEach(input => {
+                input.removeAttribute('inputmode');
+                input.setAttribute('type', 'text');
+                input.setAttribute('autocomplete', 'off');
+
                 const hitungDanTerapkan = () => {
                     const val = input.value.trim();
                     if (val !== "" && (val.startsWith('=') || /[+\-*/%]/.test(val))) {
@@ -937,10 +1010,11 @@
 
         /* --- FUNGSI TAB SWITCHER (BOTTOM NAV MOBILE BANKING) --- */
         function switchTab(tabName) {
-            const tabs = ['beranda', 'laporan', 'transaksi', 'aset', 'impian', 'belanja'];
+            const tabs = ['beranda', 'laporan', 'transaksi', 'aset', 'rencana'];
             tabs.forEach(t => {
                 const page = document.getElementById(`tab-${t}`);
                 const navBtn = document.getElementById(`nav-${t}`);
+                if (!page || !navBtn) return;
                 if (t === tabName) {
                     page.classList.remove('hidden');
                     if (t === 'transaksi') {
@@ -982,28 +1056,36 @@
             try {
                 const { data, error } = await supabaseClient
                     .from('accounts')
-                    .select('*')
-                    .ilike('username', usernameInput)
-                    .eq('pin_code', pinInput)
-                    .limit(1);
+                    .select('*');
 
                 if (error) {
                     errBox.innerText = "⚠️ Koneksi database gagal: " + error.message;
                     errBox.classList.remove('hidden');
-                } else if (!data || data.length === 0) {
-                    errBox.innerText = "⚠️ Username atau Kode PIN salah!";
-                    errBox.classList.remove('hidden');
                 } else {
-                    const acc = data[0];
-                    const now = new Date();
-                    const todayStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-                    const isExpired = acc.role !== 'admin' && acc.expired_date && acc.expired_date < todayStr;
-                    if (acc.is_active === false || isExpired) {
-                        expBox.classList.remove('hidden');
+                    const matchedAcc = (data || []).find(row => {
+                        const dbUser = String(row.username || '').trim().toLowerCase();
+                        const dbPin = String(row.pin_code || '').trim();
+                        return dbUser === usernameInput && dbPin === pinInput;
+                    });
+
+                    if (!matchedAcc) {
+                        errBox.innerText = "⚠️ Username atau Kode PIN salah!";
+                        errBox.classList.remove('hidden');
                     } else {
-                        currentAccount = acc;
-                        sessionStorage.setItem("fincheck_account", JSON.stringify(acc));
-                        await bukaDashboardAplikasi();
+                        const acc = matchedAcc;
+                        const isAdmin = acc.role === 'admin' || acc.role === 'superadmin' || acc.username === 'superadmin';
+                        if (isAdmin) acc.role = 'admin';
+
+                        const now = new Date();
+                        const todayStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+                        const isExpired = !isAdmin && acc.expired_date && acc.expired_date < todayStr;
+                        if (acc.is_active === false || isExpired) {
+                            expBox.classList.remove('hidden');
+                        } else {
+                            currentAccount = acc;
+                            sessionStorage.setItem("fincheck_account", JSON.stringify(acc));
+                            await bukaDashboardAplikasi();
+                        }
                     }
                 }
             } catch(err) {
@@ -1012,6 +1094,26 @@
             } finally {
                 btn.innerText = "🔓 Masuk Aplikasi";
                 btn.disabled = false;
+            }
+        }
+
+        function setDefaultPicListForAccount() {
+            if (currentAccount && currentAccount.username === 'hanairfan') {
+                picBawaanDefault = ["Tabungan", "Irfan", "Hana", "Anak"];
+                daftarPicLengkap = [
+                    { id: "Tabungan", label: getPicLabel("Tabungan", "🏦 Tabungan") },
+                    { id: "Irfan", label: getPicLabel("Irfan", "👨 Irfan") },
+                    { id: "Hana", label: getPicLabel("Hana", "👩 Hana") },
+                    { id: "Anak", label: getPicLabel("Anak", "👦 Anak") }
+                ];
+            } else {
+                // Default generik Tabungan 1, Tabungan 2, Tabungan 3 untuk akun sewa (tanpa merusak struktur id 'Tabungan')
+                picBawaanDefault = ["Tabungan", "Tabungan 2", "Tabungan 3"];
+                daftarPicLengkap = [
+                    { id: "Tabungan", label: getPicLabel("Tabungan", "🏦 Tabungan 1") },
+                    { id: "Tabungan 2", label: getPicLabel("Tabungan 2", "💳 Tabungan 2") },
+                    { id: "Tabungan 3", label: getPicLabel("Tabungan 3", "💰 Tabungan 3") }
+                ];
             }
         }
 
@@ -1039,27 +1141,13 @@
                 }
             }
 
-            // Sync Local Storage lebih dahulu sebagai cadangan awal
             const savedRenamed = localStorage.getItem(`fin_renamed_pics_${currentAccount.username}`);
             if (savedRenamed) {
                 try { picRenamedMap = JSON.parse(savedRenamed); } catch(e){}
             }
 
-            // PERBAIKAN UTAMA: WAJIB AWAIT SINKRONISASI CLOUD DULU SEBELUM INISIALISASI ANGGOTA PIC
             await muatAliasPicCloud();
-
-            if (currentAccount.username === 'hanairfan') {
-                daftarPicLengkap = [
-                    { id: "Tabungan", label: getPicLabel("Tabungan", "🏦 Tabungan") },
-                    { id: "Irfan", label: getPicLabel("Irfan", "👨 Irfan") },
-                    { id: "Hana", label: getPicLabel("Hana", "👩 Hana") },
-                    { id: "Anak", label: getPicLabel("Anak", "👦 Anak") }
-                ];
-            } else {
-                daftarPicLengkap = [
-                    { id: "Tabungan", label: getPicLabel("Tabungan", "🏦 Tabungan") }
-                ];
-            }
+            setDefaultPicListForAccount();
 
             hitungCountdownGajian();
             await syncKategoriCustomList();
@@ -1082,7 +1170,6 @@
                             picRenamedMap[item.name] = item.alias_label;
                         }
                     });
-                    // Simpan hasil ter-sync cloud ke local storage
                     localStorage.setItem(`fin_renamed_pics_${currentAccount.username}`, JSON.stringify(picRenamedMap));
                 }
             } catch(e) {
@@ -1091,7 +1178,12 @@
         }
 
         function getPicLabel(id, defaultLabel) {
-            return picRenamedMap[id] ? picRenamedMap[id] : defaultLabel;
+            if (picRenamedMap[id]) return picRenamedMap[id];
+            if (defaultLabel) return defaultLabel;
+            if (id === "Tabungan" && currentAccount && currentAccount.username !== 'hanairfan') {
+                return "🏦 Tabungan 1";
+            }
+            return id;
         }
 
         function tampilkanLayarPin() {
@@ -1159,25 +1251,14 @@
                 }
             } catch(e) {}
 
-            if (currentAccount.username === 'hanairfan') {
-                daftarPicLengkap = [
-                    { id: "Tabungan", label: getPicLabel("Tabungan", "🏦 Tabungan") },
-                    { id: "Irfan", label: getPicLabel("Irfan", "👨 Irfan") },
-                    { id: "Hana", label: getPicLabel("Hana", "👩 Hana") },
-                    { id: "Anak", label: getPicLabel("Anak", "👦 Anak") }
-                ];
-            } else {
-                daftarPicLengkap = [
-                    { id: "Tabungan", label: getPicLabel("Tabungan", "🏦 Tabungan") }
-                ];
-            }
+            setDefaultPicListForAccount();
 
             try {
                 const data = await fetchAllRows('custom_pics');
                 if (data && data.length > 0) {
                     data.forEach(item => {
                         if (!daftarPicLengkap.some(p => p.id === item.name)) {
-                            daftarPicLengkap.push({ id: item.name, label: getPicLabel(item.name, `👤 ${item.name}`), dbId: item.id });
+                            daftarPicLengkap.push({ id: item.name, label: getPicLabel(item.name, `🏦 ${item.name}`), dbId: item.id });
                         }
                     });
                 }
@@ -1185,7 +1266,7 @@
 
             logArusKeuanganKeluarga.forEach(tx => {
                 if (tx.pic && !daftarPicLengkap.some(p => p.id === tx.pic)) {
-                    daftarPicLengkap.push({ id: tx.pic, label: getPicLabel(tx.pic, `👤 ${tx.pic}`) });
+                    daftarPicLengkap.push({ id: tx.pic, label: getPicLabel(tx.pic, `🏦 ${tx.pic}`) });
                 }
             });
 
@@ -1206,7 +1287,7 @@
 
             txPicSelect.innerHTML = "";
             targetPicSelect.innerHTML = "";
-            filterPicSelect.innerHTML = '<option value="ALL">Semua PIC</option>';
+            filterPicSelect.innerHTML = '<option value="ALL">Semua Tabungan / PIC</option>';
             if (trfFromPic) trfFromPic.innerHTML = "";
             if (trfToPic) trfToPic.innerHTML = "";
             if (astPicSelect) astPicSelect.innerHTML = "";
@@ -1252,13 +1333,48 @@
             if (prevFilter) filterPicSelect.value = prevFilter;
         }
 
-        /* --- FUNGSI PINDAH TABUNGAN / TRANSFER PIC --- */
+        /* --- FUNGSI PINDAH SALDO / TRANSFER PIC --- */
         function bukaModalTransferPic() {
+            if (daftarPicLengkap.length < 2) {
+                alert("Minimal harus ada 2 pos tabungan / PIC untuk memindahkan saldo. Silakan tambah pos baru terlebih dahulu di menu Transaksi (+ Custom).");
+                return;
+            }
             document.getElementById('trfTanggal').value = new Date().toISOString().split('T')[0];
             document.getElementById('trfNominal').value = "";
             document.getElementById('trfCatatan').value = "";
             populasiDropdownPic();
+
+            const fromSel = document.getElementById('trfFromPic');
+            const toSel = document.getElementById('trfToPic');
+            if (fromSel.options.length > 0 && toSel.options.length > 1) {
+                fromSel.selectedIndex = 0;
+                toSel.selectedIndex = 1;
+            }
+            updateInfoSaldoSumberTransfer();
             document.getElementById('transferPicModal').classList.remove('hidden');
+        }
+
+        function updateInfoSaldoSumberTransfer() {
+            const fromPic = document.getElementById('trfFromPic').value;
+            const saldos = hitungSaldoPerPic();
+            const saldoAktif = saldos[fromPic] || 0;
+            const lbl = document.getElementById('lblSaldoPicSumber');
+            if (lbl) {
+                lbl.innerText = `Rp ${saldoAktif.toLocaleString('id-ID')}`;
+                lbl.className = saldoAktif < 0 ? "font-bold text-rose-600" : "font-bold text-indigo-600";
+            }
+        }
+
+        function isiPersentaseTransfer(rasio) {
+            const fromPic = document.getElementById('trfFromPic').value;
+            const saldos = hitungSaldoPerPic();
+            const saldoAktif = saldos[fromPic] || 0;
+            if (saldoAktif <= 0) {
+                alert("Saldo pos sumber saat ini Rp 0 atau minus.");
+                return;
+            }
+            const hasil = Math.round(saldoAktif * rasio);
+            document.getElementById('trfNominal').value = hasil;
         }
 
         function tutupModalTransferPic() {
@@ -1273,7 +1389,7 @@
             const catatan = document.getElementById('trfCatatan').value.trim();
 
             if (fromPic === toPic) {
-                alert("PIC Pengirim dan Penerima tidak boleh sama!");
+                alert("Pos Sumber dan Tujuan tidak boleh sama!");
                 return;
             }
 
@@ -1284,14 +1400,14 @@
 
             const btnSubmit = document.getElementById('btnSubmitTransfer');
             btnSubmit.disabled = true;
-            btnSubmit.innerText = "Processing...";
+            btnSubmit.innerText = "Memproses...";
 
-            const fromLabel = picRenamedMap[fromPic] || fromPic;
-            const toLabel = picRenamedMap[toPic] || toPic;
+            const fromLabel = getPicDisplayName(fromPic);
+            const toLabel = getPicDisplayName(toPic);
 
             const timeStamp = Date.now();
-            const descPengeluaran = `Pindah Tabungan ke ${toLabel}${catatan ? ' (' + catatan + ')' : ''}`;
-            const descPemasukan = `Pindah Tabungan dari ${fromLabel}${catatan ? ' (' + catatan + ')' : ''}`;
+            const descPengeluaran = `Pindah Saldo ke ${toLabel}${catatan ? ' (' + catatan + ')' : ''}`;
+            const descPemasukan = `Pindah Saldo dari ${fromLabel}${catatan ? ' (' + catatan + ')' : ''}`;
 
             const payloadOut = {
                 noinvoice: `TRF-OUT-${timeStamp}`,
@@ -1323,17 +1439,25 @@
 
                 if (!errOut && !errIn) {
                     tutupModalTransferPic();
-                    muatDataKeuangan();
-                    alert(`Berhasil memindahkan saldo Rp ${nominal.toLocaleString('id-ID')} dari ${fromLabel} ke ${toLabel}!`);
+                    await muatDataKeuangan();
+                    alert(`Berhasil memindahkan saldo Rp ${nominal.toLocaleString('id-ID')} dari ${fromLabel} ke ${toLabel}. Mutasi telah tercatat di Rekening Koran!`);
                 } else {
                     alert("Gagal melakukan transfer: " + ((errOut && errOut.message) || (errIn && errIn.message)));
                 }
             } catch(e) {
-                alert("Terjadi kesalahan teknis transfer PIC.");
+                alert("Terjadi kesalahan teknis transfer.");
             } finally {
                 btnSubmit.disabled = false;
                 btnSubmit.innerText = "🔄 Eksekusi Transfer";
             }
+        }
+
+        function getPicDisplayName(picId) {
+            if (picRenamedMap[picId]) return picRenamedMap[picId];
+            if (picId === "Tabungan" && currentAccount && currentAccount.username !== 'hanairfan') {
+                return "Tabungan 1";
+            }
+            return picId;
         }
 
         /* --- FUNGSI MODAL KELOLA PIC & RENAME PIC PERMANEN CLOUD --- */
@@ -1369,17 +1493,15 @@
         }
 
         async function renameNamaPic(idPic) {
-            const currentLabel = picRenamedMap[idPic] || idPic;
-            const newLabel = prompt(`Masukkan nama baru untuk PIC (${idPic}):`, currentLabel);
+            const currentLabel = getPicDisplayName(idPic);
+            const newLabel = prompt(`Masukkan nama baru untuk (${currentLabel}):`, currentLabel);
             if (newLabel && newLabel.trim() !== "") {
                 const labelTrimmed = newLabel.trim();
                 picRenamedMap[idPic] = labelTrimmed;
 
-                // Simpan cadangan ke localStorage
                 localStorage.setItem(`fin_renamed_pics_${currentAccount.username}`, JSON.stringify(picRenamedMap));
 
                 try {
-                    // Coba simpan ke Cloud Supabase
                     const { data: existing, error: errSel } = await supabaseClient
                         .from('custom_pics')
                         .select('id')
@@ -1397,7 +1519,7 @@
                             .insert([{ name: idPic, alias_label: labelTrimmed, account_id: currentAccount.username }]);
                     }
                 } catch(e) {
-                    console.warn("Gagal simpan alias PIC ke cloud:", e);
+                    console.warn("Gagal simpan alias ke cloud:", e);
                 }
 
                 await syncPicCustomList();
@@ -1414,7 +1536,7 @@
             if (!namaBaru) return;
 
             if (daftarPicLengkap.some(p => p.id.toLowerCase() === namaBaru.toLowerCase())) {
-                alert("Nama PIC tersebut sudah ada.");
+                alert("Nama pos tabungan / PIC tersebut sudah ada.");
                 return;
             }
 
@@ -1436,15 +1558,15 @@
                     renderListPicModal();
                     updateSegalaCharts();
                 } else {
-                    alert("Gagal menyimpan PIC: " + error.message);
+                    alert("Gagal menyimpan: " + error.message);
                 }
             } catch(e) {
-                alert("Gagal menambahkan PIC: " + e.message);
+                alert("Gagal menambahkan: " + e.message);
             }
         }
 
         async function hapusPicCustom(namaPic, dbId) {
-            if (confirm(`Apakah Anda yakin ingin menghapus PIC "${namaPic}"?`)) {
+            if (confirm(`Apakah Anda yakin ingin menghapus "${namaPic}"?`)) {
                 try {
                     let err;
                     if (dbId) {
@@ -1463,10 +1585,10 @@
                         updateSegalaCharts();
                         renderLaporanBulanan();
                     } else {
-                        alert("Gagal menghapus PIC: " + err.message);
+                        alert("Gagal menghapus: " + err.message);
                     }
                 } catch(e) {
-                    alert("Gagal menghapus PIC.");
+                    alert("Gagal menghapus.");
                 }
             }
         }
@@ -1657,7 +1779,7 @@
                 await syncKategoriCustomList();
                 kalkulasiDasborStatistik();
                 updateSegalaCharts(); 
-                renderLaporanBulanan();
+                renderLaporanBulanan(true); // Set default bulan saat ini pada saat inisialisasi
                 buatKesimpulanPengeluaranOtomatis();
 
                 resetFilterRekeningKoran();
@@ -1793,7 +1915,7 @@
 
                     rekapKat[ast.category] = (rekapKat[ast.category] || 0) + currentVal;
 
-                    const picLabel = picRenamedMap[ast.pic] || ast.pic;
+                    const picLabel = getPicDisplayName(ast.pic);
 
                     const tr = document.createElement('tr');
                     tr.className = "hover:bg-slate-50/80 border-b border-slate-100 font-medium text-slate-600 text-xs";
@@ -1990,13 +2112,14 @@
             muatMemoBelanja();
         }
 
+        /* --- FUNGSI DAFTAR KEBUTUHAN VS KEINGINAN (PRIORITAS) --- */
         async function muatNeedsWants() {
             try {
                 const data = await fetchAllRows('needs_wants');
                 logNeedsWants = data || [];
                 renderNeedsWants();
             } catch (err) {
-                document.getElementById('needsWantsContainer').innerHTML = `<div class="text-amber-600 italic text-center py-4 col-span-2 text-xs">Tabel 'needs_wants' belum dibuat di Supabase.</div>`;
+                document.getElementById('needsWantsContainer').innerHTML = `<div class="text-amber-600 italic text-center py-4 col-span-2 text-xs">Tabel 'needs_wants' belum siap atau RLS memblokir (${err.message || ''}).</div>`;
             }
         }
 
@@ -2006,7 +2129,7 @@
             container.innerHTML = "";
 
             if (logNeedsWants.length === 0) {
-                container.innerHTML = `<div class="text-slate-400 italic text-center py-4 col-span-2 text-xs">Belum ada daftar Kebutuhan.</div>`;
+                container.innerHTML = `<div class="text-slate-400 italic text-center py-4 col-span-2 text-xs">Belum ada daftar Kebutuhan & Prioritas.</div>`;
                 return;
             }
 
@@ -2031,18 +2154,41 @@
         async function tambahNeedsWants() {
             const title = document.getElementById('nwTitle').value.trim();
             const type = document.getElementById('nwType').value;
-            const price = evaluasiRumusExcel(document.getElementById('nwPrice').value);
+            const rawPrice = document.getElementById('nwPrice').value;
+            const price = evaluasiRumusExcel(rawPrice) || 0;
 
-            const { error } = await supabaseClient
-                .from('needs_wants')
-                .insert([{ title, type, estimated_price: price, account_id: currentAccount.username }]);
+            if (!title) return;
 
-            if (!error) {
-                document.getElementById('nwTitle').value = "";
-                document.getElementById('nwPrice').value = "";
-                muatNeedsWants();
-            } else {
-                alert("Gagal menambahkan data: " + error.message);
+            const btn = document.getElementById('btnSubmitNw');
+            if (btn) { btn.disabled = true; btn.innerText = "⏳..."; }
+
+            try {
+                // Coba insert dengan skema standar (menggunakan select() untuk memastikan berhasil tersimpan)
+                let { error } = await supabaseClient
+                    .from('needs_wants')
+                    .insert([{ title: title, type: type, estimated_price: price, account_id: currentAccount.username }])
+                    .select();
+
+                // Fallback apabila kolom tabel di Supabase menggunakan variasi nama lain (misal: nama / nominal / kategori)
+                if (error && error.message && (error.message.includes("column") || error.message.includes("schema cache"))) {
+                    const retry = await supabaseClient
+                        .from('needs_wants')
+                        .insert([{ deskripsi: title, status: type, total: price, account_id: currentAccount.username }])
+                        .select();
+                    error = retry.error;
+                }
+
+                if (!error) {
+                    document.getElementById('nwTitle').value = "";
+                    document.getElementById('nwPrice').value = "";
+                    await muatNeedsWants();
+                } else {
+                    alert("Gagal menambahkan item prioritas: " + error.message + "\n\nPastikan SQL tabel 'needs_wants' sudah dijalankan di Supabase SQL Editor.");
+                }
+            } catch (e) {
+                alert("Terjadi kesalahan teknis: " + (e.message || e));
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = "➕ Tambah"; }
             }
         }
 
@@ -2164,7 +2310,7 @@
                         ${target.nama}${target.is_completed ? '<span class="ml-1 text-[8px] bg-emerald-600 text-white font-bold px-2 py-0.5 rounded-md">✓ Selesai</span>' : (isCukup ? '<span class="ml-1 text-[8px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-md">✓ Cukup</span>' : '')}
                     </td>
                     <td class="p-2.5 text-center">
-                        <span class="text-[9px] font-bold px-2 py-0.5 bg-slate-100 border border-slate-200/80 rounded-md text-slate-700">${picRenamedMap[picTarget] || picTarget}</span>
+                        <span class="text-[9px] font-bold px-2 py-0.5 bg-slate-100 border border-slate-200/80 rounded-md text-slate-700">${getPicDisplayName(picTarget)}</span>
                     </td>
                     <td class="p-2.5 text-right font-mono font-bold text-slate-900">Rp ${target.nominal.toLocaleString('id-ID')}</td>
                     <td class="p-2.5 text-center text-slate-400 font-mono text-[10px]">${formatTanggalPendek(target.deadline)}</td>
@@ -2218,23 +2364,28 @@
                 btnPemasukan.className = "flex-1 py-1.5 rounded-xl bg-white text-emerald-600 shadow-sm transition";
                 btnPengeluaran.className = "flex-1 py-1.5 rounded-xl text-slate-500 hover:text-rose-600 transition";
             }
-            renderLaporanBulanan();
+            renderLaporanBulanan(false);
         }
 
         function resetFilterTanggalLaporan() {
             document.getElementById('filterLaporanStartDate').value = "";
             document.getElementById('filterLaporanEndDate').value = "";
-            renderLaporanBulanan();
+            renderLaporanBulanan(false);
         }
 
-        function isiDropdownFilterBulan() {
+        function isiDropdownFilterBulan(setDefaultCurrentMonth = false) {
             const selectFilter = document.getElementById('filterBulanLaporan');
             if (!selectFilter) return;
 
-            const nilaiTerpilih = selectFilter.value;
+            const now = new Date();
+            const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            const nilaiTerpilih = setDefaultCurrentMonth ? currentMonthKey : selectFilter.value;
+
             selectFilter.innerHTML = '<option value="ALL">Semua Bulan</option>';
 
             let setBulan = new Set();
+            setBulan.add(currentMonthKey); // Pastikan bulan berjalan selalu tersedia di opsi
+
             logArusKeuanganKeluarga.forEach(tx => {
                 if (tx.tanggal) {
                     const bulanKey = tx.tanggal.substring(0, 7);
@@ -2251,17 +2402,24 @@
 
                 const opt = document.createElement('option');
                 opt.value = bKey;
-                opt.innerText = namaBulan;
+                opt.innerText = bKey === currentMonthKey ? `${namaBulan} (Bulan Ini)` : namaBulan;
                 selectFilter.appendChild(opt);
             });
 
             if (nilaiTerpilih && Array.from(selectFilter.options).some(o => o.value === nilaiTerpilih)) {
                 selectFilter.value = nilaiTerpilih;
+            } else {
+                selectFilter.value = currentMonthKey;
             }
         }
 
-        function renderLaporanBulanan() {
-            isiDropdownFilterBulan();
+        function toggleDetailKategoriLaporan(katKey) {
+            kategoriLaporanTerbuka[katKey] = !kategoriLaporanTerbuka[katKey];
+            renderLaporanBulanan(false);
+        }
+
+        function renderLaporanBulanan(setDefaultCurrentMonth = false) {
+            isiDropdownFilterBulan(setDefaultCurrentMonth);
 
             const container = document.getElementById('laporanBulananContainer');
             const filterBulan = document.getElementById('filterBulanLaporan').value;
@@ -2273,6 +2431,7 @@
 
             let totalNominal = 0;
             let ringkasanKategori = {};
+            let transaksiPerKategori = {};
 
             logArusKeuanganKeluarga.forEach(tx => {
                 if (tx.jenis === jenisLaporanAktif) {
@@ -2289,6 +2448,10 @@
                     if (matchBulan && matchPic && matchTanggal) {
                         totalNominal += tx.nominal;
                         ringkasanKategori[tx.kategori] = (ringkasanKategori[tx.kategori] || 0) + tx.nominal;
+                        if (!transaksiPerKategori[tx.kategori]) {
+                            transaksiPerKategori[tx.kategori] = [];
+                        }
+                        transaksiPerKategori[tx.kategori].push(tx);
                     }
                 }
             });
@@ -2296,20 +2459,32 @@
             const sortedCategories = Object.entries(ringkasanKategori).sort((a, b) => b[1] - a[1]);
 
             if (sortedCategories.length === 0) {
-                container.innerHTML = `<div class="text-slate-400 italic text-center py-6 col-span-2 text-xs">Belum ada catatan ${jenisLaporanAktif.toLowerCase()} untuk kriteria ini.</div>`;
+                container.innerHTML = `<div class="text-slate-400 italic text-center py-6 col-span-2 text-xs">Belum ada catatan ${jenisLaporanAktif.toLowerCase()} untuk periode ini.</div>`;
                 return;
             }
 
             const barColor = jenisLaporanAktif === 'Pengeluaran' ? 'bg-rose-500' : 'bg-emerald-500';
+            const nominalTextColor = jenisLaporanAktif === 'Pengeluaran' ? 'text-rose-600' : 'text-emerald-600';
 
             sortedCategories.forEach(([kat, total]) => {
                 const persen = totalNominal > 0 ? ((total / totalNominal) * 100).toFixed(1) : 0;
+                const daftarItemTx = (transaksiPerKategori[kat] || []).slice().reverse();
+                const isExpanded = !!kategoriLaporanTerbuka[kat];
+
                 const itemDiv = document.createElement('div');
-                itemDiv.className = "p-3 bg-white/70 backdrop-blur-md rounded-2xl border border-slate-200/60 flex flex-col gap-1.5 shadow-sm";
-                itemDiv.innerHTML = `
-                    <div class="flex justify-between items-center">
-                        <span class="font-bold text-slate-700 truncate">${kat}</span>
-                        <span class="font-mono font-bold text-slate-900">Rp ${total.toLocaleString('id-ID')}</span>
+                itemDiv.className = "bg-white/75 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden transition-all";
+
+                const headerDiv = document.createElement('div');
+                headerDiv.className = "p-3.5 cursor-pointer hover:bg-slate-50/90 transition select-none flex flex-col gap-1.5";
+                headerDiv.onclick = () => toggleDetailKategoriLaporan(kat);
+                headerDiv.innerHTML = `
+                    <div class="flex justify-between items-center gap-2">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="text-[10px] text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-90 text-indigo-600' : ''}">▶</span>
+                            <span class="font-bold text-slate-800 truncate">${kat}</span>
+                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 flex-shrink-0">${daftarItemTx.length} item</span>
+                        </div>
+                        <span class="font-mono font-bold text-slate-900 flex-shrink-0">Rp ${total.toLocaleString('id-ID')}</span>
                     </div>
                     <div class="flex items-center gap-2">
                         <div class="w-full bg-slate-200/80 h-1.5 rounded-full overflow-hidden">
@@ -2318,6 +2493,35 @@
                         <span class="text-[9px] font-mono text-slate-400 font-bold w-10 text-right">${persen}%</span>
                     </div>
                 `;
+                itemDiv.appendChild(headerDiv);
+
+                if (isExpanded) {
+                    const detailContainer = document.createElement('div');
+                    detailContainer.className = "border-t border-slate-200/70 bg-slate-50/70 p-2.5 space-y-1.5 max-h-60 overflow-y-auto custom-scroll";
+
+                    daftarItemTx.forEach(tx => {
+                        const displayPic = getPicDisplayName(tx.pic);
+                        const row = document.createElement('div');
+                        row.className = "flex justify-between items-start gap-2 bg-white/90 p-2 rounded-xl border border-slate-200/60 text-[11px]";
+                        row.innerHTML = `
+                            <div class="min-w-0 flex-1">
+                                <div class="font-semibold text-slate-800 break-words leading-snug">${tx.deskripsi}</div>
+                                <div class="flex items-center gap-1.5 mt-0.5 text-[9px] text-slate-400 font-mono">
+                                    <span>📅 ${formatTanggalPendek(tx.tanggal)}</span>
+                                    <span>•</span>
+                                    <span class="font-sans font-bold text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded">${displayPic}</span>
+                                </div>
+                            </div>
+                            <div class="font-mono font-bold ${nominalTextColor} whitespace-nowrap text-right">
+                                Rp ${tx.nominal.toLocaleString('id-ID')}
+                            </div>
+                        `;
+                        detailContainer.appendChild(row);
+                    });
+
+                    itemDiv.appendChild(detailContainer);
+                }
+
                 container.appendChild(itemDiv);
             });
         }
@@ -2373,59 +2577,110 @@
             });
         }
 
+        /* --- PIE CHART SALDO & PERBANDINGAN BULAN SAAT INI REALTIME PER ANGGOTA / TABUNGAN --- */
         function updateSegalaCharts() {
-            let rekap = {};
+            const now = new Date();
+            const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+            let rekapKumulatif = {};
+            let rekapBulanIni = {};
+
             daftarPicLengkap.forEach(p => {
-                rekap[p.id] = { masuk: 0, keluar: 0 };
+                rekapKumulatif[p.id] = { masuk: 0, keluar: 0 };
+                rekapBulanIni[p.id] = { masuk: 0, keluar: 0 };
             });
 
             logArusKeuanganKeluarga.forEach(tx => {
                 const picKey = tx.pic === "Bersama" ? "Tabungan" : tx.pic;
-                if (!rekap[picKey]) {
-                    rekap[picKey] = { masuk: 0, keluar: 0 };
+                if (!rekapKumulatif[picKey]) rekapKumulatif[picKey] = { masuk: 0, keluar: 0 };
+                if (!rekapBulanIni[picKey]) rekapBulanIni[picKey] = { masuk: 0, keluar: 0 };
+
+                if (tx.jenis === "Pemasukan") {
+                    rekapKumulatif[picKey].masuk += tx.nominal;
+                } else {
+                    rekapKumulatif[picKey].keluar += tx.nominal;
                 }
-                if (tx.jenis === "Pemasukan") rekap[picKey].masuk += tx.nominal;
-                else rekap[picKey].keluar += tx.nominal;
+
+                // Filter transaksi bulan berjalan untuk perbandingan Pie Chart realtime
+                if (tx.tanggal && tx.tanggal.startsWith(currentMonthPrefix)) {
+                    if (tx.jenis === "Pemasukan") {
+                        rekapBulanIni[picKey].masuk += tx.nominal;
+                    } else {
+                        rekapBulanIni[picKey].keluar += tx.nominal;
+                    }
+                }
             });
 
             const gridContainer = document.getElementById('netArusKasPicGrid');
             gridContainer.innerHTML = "";
 
             daftarPicLengkap.forEach(p => {
-                const dataObj = rekap[p.id] || { masuk: 0, keluar: 0 };
-                const netValue = dataObj.masuk - dataObj.keluar;
+                const dataKumulatif = rekapKumulatif[p.id] || { masuk: 0, keluar: 0 };
+                const dataBulanIni = rekapBulanIni[p.id] || { masuk: 0, keluar: 0 };
+                const netSaldoTotal = dataKumulatif.masuk - dataKumulatif.keluar;
 
                 const canvasId = `chartPic_${p.id.replace(/\s+/g, '_')}`;
                 const textId = `txtPic_${p.id.replace(/\s+/g, '_')}`;
 
                 const divCard = document.createElement('div');
-                divCard.className = "bg-white/60 backdrop-blur-md p-2 rounded-2xl border border-slate-200/60 flex flex-col items-center justify-between shadow-sm";
+                divCard.className = "bg-white/60 backdrop-blur-md p-2.5 rounded-2xl border border-slate-200/60 flex flex-col items-center justify-between shadow-sm";
                 divCard.innerHTML = `
                     <div class="font-bold text-slate-700 truncate w-full text-[10px]">${picRenamedMap[p.id] || p.label}</div>
-                    <div id="${textId}" class="text-blue-600 font-mono font-bold mt-0.5 text-[8px] sm:text-[9px] truncate w-full">Rp ${netValue.toLocaleString('id-ID')}</div>
-                    <div class="w-full h-12 relative mt-1"><canvas id="${canvasId}"></canvas></div>
+                    <div id="${textId}" class="text-blue-600 font-mono font-bold mt-0.5 text-[9px] truncate w-full">Rp ${netSaldoTotal.toLocaleString('id-ID')}</div>
+                    <div class="w-full h-14 relative mt-1"><canvas id="${canvasId}"></canvas></div>
+                    <div class="w-full flex justify-between text-[7px] font-mono text-slate-500 mt-1 pt-1 border-t border-slate-200/50">
+                        <span class="text-emerald-600 font-bold">+${(dataBulanIni.masuk / 1000).toFixed(0)}k</span>
+                        <span class="text-slate-400">bln ini</span>
+                        <span class="text-rose-500 font-bold">-${(dataBulanIni.keluar / 1000).toFixed(0)}k</span>
+                    </div>
                 `;
                 gridContainer.appendChild(divCard);
 
-                bikinSinglePieChart(canvasId, textId, dataObj, p.id);
+                bikinSinglePieChart(canvasId, textId, dataBulanIni, netSaldoTotal, p.id);
             });
         }
 
-        function bikinSinglePieChart(canvasId, textId, dataObj, key) {
-            const netValue = dataObj.masuk - dataObj.keluar;
+        function bikinSinglePieChart(canvasId, textId, dataBulanIni, netSaldoTotal, key) {
             const txtElem = document.getElementById(textId);
-            if (txtElem) txtElem.innerText = `Rp ${netValue.toLocaleString('id-ID')}`;
+            if (txtElem) txtElem.innerText = `Rp ${netSaldoTotal.toLocaleString('id-ID')}`;
 
             if (chartInstances[key]) { chartInstances[key].destroy(); }
             
             const canvasElem = document.getElementById(canvasId);
             if (!canvasElem) return;
 
+            const adaMutasiBulanIni = (dataBulanIni.masuk > 0 || dataBulanIni.keluar > 0);
+            const chartData = adaMutasiBulanIni ? [dataBulanIni.masuk, dataBulanIni.keluar] : [1];
+            const chartColors = adaMutasiBulanIni ? ['#34d399', '#f43f5e'] : ['#e2e8f0'];
+            const chartLabels = adaMutasiBulanIni ? ['Inflow Bulan Ini', 'Outflow Bulan Ini'] : ['Belum ada mutasi bulan ini'];
+
             const ctx = canvasElem.getContext('2d');
             chartInstances[key] = new Chart(ctx, {
                 type: 'pie',
-                data: { datasets: [{ data: [dataObj.masuk || 1, dataObj.keluar || 0], backgroundColor: ['#34d399', '#f43f5e'], borderWidth: 0 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        data: chartData,
+                        backgroundColor: chartColors,
+                        borderWidth: 1,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (!adaMutasiBulanIni) return ' Belum ada mutasi bulan ini';
+                                    return ` ${context.label}: Rp ${context.raw.toLocaleString('id-ID')}`;
+                                }
+                            }
+                        }
+                    }
+                }
             });
         }
 
@@ -2566,7 +2821,6 @@
                 return;
             }
 
-            // HITUNG SALDO BUKU KUMULATIF DARI KELUARAN UTUH TERLEBIH DAHULU AGAR AKURAT PER PIC
             let saldosPicRunning = {};
             let mapSaldoPerTx = {};
 
@@ -2618,7 +2872,7 @@
                     }
                 }
 
-                const displayNamePic = picRenamedMap[tx.pic] || tx.pic;
+                const displayNamePic = getPicDisplayName(tx.pic);
                 const saldoPicSpesifik = mapSaldoPerTx[tx.id] !== undefined ? mapSaldoPerTx[tx.id] : 0;
 
                 const trHtml = `
@@ -2645,7 +2899,6 @@
 
             tbody.innerHTML = rowsHtmlBuffer.reverse().join("");
 
-            // RENDER GRAFIK LINE ESTETIK DENGAN RENDER UTUH ADAPTIF
             if (chartInstances.MutasiLine) { chartInstances.MutasiLine.destroy(); }
             const ctxLine = document.getElementById('chartMutasiLine').getContext('2d');
             
