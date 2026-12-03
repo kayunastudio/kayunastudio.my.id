@@ -1,1 +1,1465 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kayuna Studio — GitHub CMS Undangan Digital & Masa Sewa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08);
+        }
+        .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-100 via-indigo-50/40 to-amber-50/30 text-slate-800 min-h-screen font-sans antialiased">
 
+    <!-- SCREEN 1: PUBLIC VIEWER (OTOMATIS TAMPIL JIKA URL MEMILIKI ?u=slug ATAU #slug) -->
+    <div id="publicViewerWrapper" class="hidden fixed inset-0 z-50 bg-white">
+        <iframe id="publicInvitationFrame" class="w-full h-full border-0" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"></iframe>
+    </div>
+
+    <!-- SCREEN 2: OVERLAY LOGIN ADMIN -->
+    <div id="loginOverlay" class="fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-card p-7 sm:p-8 rounded-3xl w-full max-w-sm text-center shadow-2xl">
+            <div class="w-16 h-16 bg-gradient-to-tr from-amber-500 via-orange-500 to-rose-500 rounded-2xl flex items-center justify-center text-white font-black mx-auto mb-4 text-2xl shadow-lg shadow-orange-500/30">
+                K
+            </div>
+            <h1 class="text-xl font-black text-slate-900 tracking-tight">Kayuna Studio Admin</h1>
+            <p class="text-xs text-slate-500 font-medium mt-1 mb-6">GitHub Auto-Deploy & Manajemen Masa Sewa Undangan</p>
+
+            <form onsubmit="event.preventDefault(); loginAdmin();" class="space-y-3">
+                <input type="text" id="loginUsername" placeholder="Username Admin" value="superadmin" required class="w-full border border-slate-200 p-3 text-center text-sm font-bold rounded-2xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+                <input type="password" id="loginPin" maxlength="8" placeholder="Kode PIN" required class="w-full border border-slate-200 p-3.5 text-center text-lg tracking-widest font-black rounded-2xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+
+                <div id="loginErrorBox" class="hidden text-[11px] text-rose-600 font-bold bg-rose-50 p-2.5 rounded-xl border border-rose-200">
+                    ⚠️ Username atau Kode PIN salah!
+                </div>
+
+                <button type="submit" id="btnLogin" class="w-full bg-gradient-to-r from-slate-900 to-slate-800 hover:from-slate-800 hover:to-slate-700 text-white font-bold py-3.5 rounded-2xl text-xs transition shadow-lg flex items-center justify-center gap-2">
+                    <span>🔐</span> Masuk Dashboard Admin
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: DASHBOARD ADMIN UTAMA -->
+    <div id="adminDashboardWrapper" class="hidden min-h-screen flex flex-col">
+        <!-- TOP NAVBAR -->
+        <header class="bg-white/85 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 px-4 sm:px-8 py-3.5">
+            <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-gradient-to-tr from-amber-500 to-rose-500 rounded-2xl flex items-center justify-center text-white font-black shadow-md text-lg">
+                        K
+                    </div>
+                    <div>
+                        <span class="font-black text-base sm:text-lg text-slate-900 tracking-tight block leading-tight">Kayuna Studio</span>
+                        <span id="lblGithubRepoStatus" class="text-[10px] text-amber-600 font-bold block">GitHub Sync: Belum dikonfigurasi</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="bukaModalGithubConfig()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-3 rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm">
+                        <span>🐙</span> <span>Konfigurasi GitHub</span>
+                    </button>
+                    <button onclick="sinkronkanFileDariGithub()" id="btnSyncGithub" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold py-2 px-3 rounded-xl text-xs transition flex items-center gap-1.5">
+                        <span>🔄</span> <span class="hidden sm:inline">Deteksi File GitHub</span>
+                    </button>
+                    <button onclick="logoutAdmin()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold py-2 px-3 rounded-xl text-xs transition flex items-center gap-1">
+                        <span>🚪</span> <span class="hidden sm:inline">Keluar</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-8 space-y-6">
+            
+            <!-- BANNER PERINGATAN JIKA GITHUB BELUM DIATUR -->
+            <div id="bannerGithubWarning" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="text-xs text-amber-900">
+                    <strong class="block text-sm">🐙 Hubungkan Repository GitHub Anda</strong>
+                    <span>Masukkan Username GitHub, Nama Repository, Folder Undangan, dan Personal Access Token (PAT) agar sistem otomatis mendeteksi file HTML yang sudah ada dan mengunggah file baru langsung ke GitHub.</span>
+                </div>
+                <button onclick="bukaModalGithubConfig()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2 rounded-xl flex-shrink-0">
+                    Atur GitHub Sekarang
+                </button>
+            </div>
+
+            <!-- STATISTIK RINGKAS -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="glass-card p-4 rounded-3xl">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Undangan</span>
+                    <span id="statTotalUndangan" class="text-2xl font-black text-slate-900 mt-1 block font-mono">0</span>
+                    <span class="text-[10px] text-slate-500">Tersimpan di GitHub & Cloud</span>
+                </div>
+                <div class="glass-card p-4 rounded-3xl">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Aktif (Masa Sewa Berlaku)</span>
+                    <span id="statAktifUndangan" class="text-2xl font-black text-emerald-600 mt-1 block font-mono">0</span>
+                    <span class="text-[10px] text-emerald-600 font-semibold">● Online & bisa diakses tamu</span>
+                </div>
+                <div class="glass-card p-4 rounded-3xl">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Expired / Nonaktif</span>
+                    <span id="statExpiredUndangan" class="text-2xl font-black text-rose-600 mt-1 block font-mono">0</span>
+                    <span class="text-[10px] text-rose-500 font-semibold">🔒 Terkunci otomatis</span>
+                </div>
+                <div class="glass-card p-4 rounded-3xl">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Kunjungan (Views)</span>
+                    <span id="statTotalViews" class="text-2xl font-black text-indigo-600 mt-1 block font-mono">0</span>
+                    <span class="text-[10px] text-slate-500">Akumulasi akses tamu</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- KOLOM KIRI: FORM UPLOAD KE GITHUB, AUTO SLUG & MASA SEWA (5 KOLOM) -->
+                <div class="lg:col-span-5 glass-card p-5 sm:p-6 rounded-3xl space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-200/70 pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 bg-amber-100 text-amber-600 rounded-xl flex items-center justify-center font-bold text-base">📤</div>
+                            <div>
+                                <h2 id="formHeaderTitle" class="text-sm font-black text-slate-900">Upload Undangan ke GitHub</h2>
+                                <p class="text-[10px] text-slate-500">Otomatis push file .html ke GitHub & atur durasi sewa</p>
+                            </div>
+                        </div>
+                        <button type="button" id="btnBatalEditUndangan" onclick="resetFormUndangan()" class="hidden text-[10px] font-bold bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded-lg">Batal Edit</button>
+                    </div>
+
+                    <form id="formUndangan" onsubmit="event.preventDefault(); simpanDanPushKeGithub();" class="space-y-3.5 text-xs">
+                        <input type="hidden" id="editUndanganId">
+                        <input type="hidden" id="editGithubSha">
+
+                        <!-- DROPZONE UPLOAD FILE HTML -->
+                        <div>
+                            <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">1. Pilih File Undangan (.html)</label>
+                            <div id="dropZoneHtml" onclick="document.getElementById('inputHtmlFile').click()" class="border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/40 hover:bg-amber-50/80 rounded-2xl p-4 text-center cursor-pointer transition">
+                                <input type="file" id="inputHtmlFile" accept=".html,.htm,text/html" class="hidden" onchange="handlePilihFileHtml(event)">
+                                <div class="text-2xl mb-1">📄</div>
+                                <div id="lblNamaFileHtml" class="font-bold text-slate-800">Klik atau seret file .html ke sini</div>
+                                <div id="lblUkuranFileHtml" class="text-[10px] text-slate-400 mt-0.5">File akan otomatis di-commit ke repository GitHub</div>
+                            </div>
+                        </div>
+
+                        <!-- NAMA MEMPELAI / KLIEN -->
+                        <div>
+                            <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">2. Nama Pasangan / Klien *</label>
+                            <input type="text" id="inputClientName" oninput="generateSlugOtomatis()" placeholder="Contoh: Rina & Dimas" required class="w-full border border-slate-200 p-2.5 font-bold rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+                        </div>
+
+                        <!-- AUTO SLUG GENERATOR (NAMA FILE DI GITHUB & LINK) -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="block font-bold text-slate-600 uppercase tracking-wider text-[10px]">3. Slug Otomatis (Nama File GitHub & Link) *</label>
+                                <label class="flex items-center gap-1 text-[10px] text-slate-500 cursor-pointer">
+                                    <input type="checkbox" id="chkAutoSlug" checked onchange="toggleLockSlug()" class="rounded text-amber-600">
+                                    <span>Auto-generate</span>
+                                </label>
+                            </div>
+                            <div class="flex items-center border border-slate-200 rounded-xl bg-slate-50 overflow-hidden focus-within:ring-2 focus-within:ring-amber-500/30">
+                                <span id="lblFolderPrefix" class="px-2.5 py-2.5 text-[10px] font-mono text-slate-500 bg-slate-100 border-r border-slate-200 select-none">undangan/</span>
+                                <input type="text" id="inputSlug" oninput="bersihkanSlugManual()" placeholder="rina-dan-dimas" required class="w-full p-2.5 font-mono font-bold text-indigo-700 bg-white focus:outline-none">
+                                <span class="px-2.5 py-2.5 text-[10px] font-mono text-slate-500 bg-slate-100 border-l border-slate-200 select-none">.html</span>
+                            </div>
+                            <div class="mt-1 text-[10px] text-slate-500 truncate font-mono bg-slate-100/80 px-2.5 py-1 rounded-lg" id="previewFullLink">
+                                Link: -
+                            </div>
+                        </div>
+
+                        <!-- MASA DURASI SEWA -->
+                        <div class="bg-indigo-50/70 border border-indigo-200/80 p-3 rounded-2xl space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="font-bold text-indigo-900 uppercase tracking-wider text-[10px]">⏳ 4. Masa Durasi Sewa Undangan *</label>
+                                <span id="lblSisaHariPreview" class="text-[10px] font-mono font-bold text-indigo-600">Aktif 30 hari</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <select id="selectDurasiPaket" onchange="terapkanPaketDurasi()" class="border border-indigo-200 p-2 font-bold rounded-xl bg-white text-slate-700 focus:outline-none">
+                                    <option value="7">7 Hari (Trial)</option>
+                                    <option value="30" selected>1 Bulan (30 Hari)</option>
+                                    <option value="90">3 Bulan (90 Hari)</option>
+                                    <option value="180">6 Bulan (180 Hari)</option>
+                                    <option value="365">1 Tahun (365 Hari)</option>
+                                    <option value="custom">Pilih Tanggal Custom</option>
+                                </select>
+                                <input type="date" id="inputExpiredDate" onchange="updateInfoSisaHariPreview()" required class="border border-indigo-200 p-2 font-mono font-bold rounded-xl bg-white text-slate-800 focus:outline-none">
+                            </div>
+                            <p class="text-[9px] text-indigo-700/80 leading-tight">
+                                Jika melewati tanggal berakhir sewa, halaman undangan otomatis terkunci dan tidak dapat diakses tamu.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">Tanggal Acara</label>
+                                <input type="date" id="inputEventDate" class="w-full border border-slate-200 p-2.5 font-bold rounded-xl bg-white focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">No. WhatsApp Klien</label>
+                                <input type="text" id="inputClientPhone" placeholder="08123456789" class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">Kategori Acara</label>
+                                <select id="inputThemeCategory" class="w-full border border-slate-200 p-2.5 font-bold rounded-xl bg-white focus:outline-none">
+                                    <option value="Pernikahan">💍 Pernikahan</option>
+                                    <option value="Lamaran / Tunangan">💐 Lamaran / Tunangan</option>
+                                    <option value="Khitanan / Aqiqah">🌙 Khitanan / Aqiqah</option>
+                                    <option value="Ulang Tahun">🎂 Ulang Tahun</option>
+                                    <option value="Acara Lainnya">✨ Acara Lainnya</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-600 uppercase tracking-wider mb-1 text-[10px]">Status Manual</label>
+                                <select id="inputStatusPublish" class="w-full border border-slate-200 p-2.5 font-bold rounded-xl bg-white focus:outline-none text-emerald-700">
+                                    <option value="active">🟢 Aktif (Online)</option>
+                                    <option value="draft">🟡 Nonaktif / Draft</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- STATUS KODE HTML YANG SIAP DIUPLOAD -->
+                        <div id="boxStatusHtmlReady" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between">
+                            <div class="text-[10px] text-emerald-800 font-bold">
+                                ✅ Kode HTML siap push ke GitHub (<span id="lblHtmlCharCount">0</span> karakter)
+                            </div>
+                            <button type="button" onclick="previewHtmlSebelumSimpan()" class="text-[10px] font-bold bg-white text-emerald-700 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200 transition">
+                                👁️ Preview
+                            </button>
+                        </div>
+
+                        <button type="submit" id="btnSimpanUndangan" class="w-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 text-white font-black py-3.5 rounded-2xl shadow-lg shadow-orange-500/25 transition flex items-center justify-center gap-2 text-xs">
+                            <span>🚀</span> Upload ke GitHub & Terbitkan Link
+                        </button>
+                    </form>
+                </div>
+
+                <!-- KOLOM KANAN: DAFTAR FILE GITHUB & KLIEN (7 KOLOM) -->
+                <div class="lg:col-span-7 glass-card p-5 sm:p-6 rounded-3xl space-y-4">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-200/70 pb-3">
+                        <div>
+                            <h2 class="text-sm font-black text-slate-900">📂 File GitHub & Daftar Undangan Klien</h2>
+                            <p class="text-[10px] text-slate-500">Terdeteksi otomatis dari repository GitHub & dikontrol masa sewanya</p>
+                        </div>
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <input type="text" id="searchUndanganInput" oninput="filterDaftarUndangan()" placeholder="🔍 Cari nama / slug..." class="border border-slate-200 px-3 py-1.5 rounded-xl text-xs bg-white w-full sm:w-44 focus:outline-none">
+                            <select id="filterStatusUndangan" onchange="filterDaftarUndangan()" class="border border-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white focus:outline-none">
+                                <option value="ALL">Semua</option>
+                                <option value="active">Aktif</option>
+                                <option value="expired">Expired</option>
+                                <option value="draft">Draft</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="daftarUndanganContainer" class="space-y-3 max-h-[70vh] overflow-y-auto custom-scroll pr-1">
+                        <div class="text-center py-10 text-slate-400 italic text-xs">Memuat data undangan digital...</div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL KONFIGURASI GITHUB API -->
+    <div id="modalGithubConfig" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">🐙</span>
+                    <h3 class="font-black text-sm text-slate-900">Konfigurasi Repository GitHub</h3>
+                </div>
+                <button onclick="tutupModalGithubConfig()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+            </div>
+
+            <form onsubmit="event.preventDefault(); simpanKonfigurasiGithub();" class="space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Username / Owner GitHub *</label>
+                        <input type="text" id="ghOwner" placeholder="contoh: kayunastudio" required class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Nama Repository *</label>
+                        <input type="text" id="ghRepo" placeholder="contoh: undangan-digital" required class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Branch Utama *</label>
+                        <input type="text" id="ghBranch" value="main" placeholder="main atau master" required class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-600 mb-1">Folder File Undangan</label>
+                        <input type="text" id="ghFolder" value="undangan" placeholder="kosongkan jika di root" class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-600 mb-1">GitHub Personal Access Token (PAT) *</label>
+                    <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx atau github_pat_xxxx" required class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white">
+                    <p class="text-[10px] text-slate-500 mt-1">
+                        Token memerlukan izin <strong>Contents (Read & Write)</strong> agar dashboard bisa membaca daftar file dan mengunggah file HTML baru ke GitHub.
+                    </p>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-600 mb-1">Base URL Website Publik (Opsional)</label>
+                    <input type="url" id="ghBaseUrl" placeholder="https://www.kayunastudio.my.id/undangan.html" class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white">
+                    <p class="text-[10px] text-slate-500 mt-1">
+                        Tautan undangan klien akan menggunakan gatekeeper ini (<code class="bg-slate-100 px-1 rounded">?u=slug</code>) untuk mengecek masa durasi sewa sebelum menampilkan file dari GitHub.
+                    </p>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                    <button type="button" onclick="tutupModalGithubConfig()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-2.5 rounded-xl">Batal</button>
+                    <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-xl">💾 Simpan & Sinkronkan GitHub</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL PERPANJANG MASA SEWA -->
+    <div id="modalPerpanjangSewa" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                <h3 class="font-black text-sm text-slate-900">⏳ Perpanjang Masa Sewa</h3>
+                <button onclick="tutupModalPerpanjangSewa()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+            </div>
+            <input type="hidden" id="extendUndanganId">
+            <div class="text-xs text-slate-600">
+                Klien: <strong id="lblExtendClientName" class="text-slate-900">-</strong><br>
+                Berakhir saat ini: <span id="lblExtendCurrentExp" class="font-mono font-bold text-rose-600">-</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+                <button type="button" onclick="tambahHariPerpanjangan(30)" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold py-2 rounded-xl border border-indigo-200">+30 Hari</button>
+                <button type="button" onclick="tambahHariPerpanjangan(90)" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold py-2 rounded-xl border border-indigo-200">+3 Bulan</button>
+                <button type="button" onclick="tambahHariPerpanjangan(365)" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold py-2 rounded-xl border border-indigo-200">+1 Tahun</button>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tanggal Berakhir Sewa Baru</label>
+                <input type="date" id="inputExtendNewDate" class="w-full border border-slate-200 p-2.5 text-xs font-mono font-bold rounded-xl bg-white">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="tutupModalPerpanjangSewa()" class="bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2 rounded-xl">Batal</button>
+                <button onclick="simpanPerpanjanganSewa()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-xl">✓ Simpan Perpanjangan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PREVIEW UNDANGAN HTML -->
+    <div id="modalPreviewUndangan" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md hidden flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white rounded-3xl w-full max-w-5xl h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+            <div class="bg-slate-900 text-white px-4 py-3 flex justify-between items-center">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-sm">📱</span>
+                    <span id="lblModalPreviewTitle" class="font-bold text-xs truncate">Pratinjau Undangan Digital</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="setUkuranPreview('mobile')" class="text-[10px] font-bold bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg">📱 HP</button>
+                    <button onclick="setUkuranPreview('desktop')" class="text-[10px] font-bold bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg">💻 Desktop</button>
+                    <button onclick="tutupModalPreviewUndangan()" class="bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs px-3 py-1 rounded-lg ml-1">✕ Tutup</button>
+                </div>
+            </div>
+            <div class="flex-grow bg-slate-200 flex items-center justify-center overflow-hidden p-2">
+                <iframe id="adminPreviewIframe" class="w-full h-full bg-white rounded-2xl shadow-xl border-0 transition-all duration-300" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = "https://spetgpwpkjfifgvclwyl.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwZXRncHdwa2pmaWZndmNsd3lsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2MjkwNzYsImV4cCI6MjEwMTIwNTA3Nn0.oQzAtPKKpdejAY1y5cjBRoNZIK2Yp-oZMDxmXDESOUk";
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let currentAdmin = null;
+        let daftarUndanganSemua = [];
+        let uploadedHtmlContent = "";
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            // Cek mode publik (?u=slug atau #slug)
+            const urlParams = new URLSearchParams(window.location.search);
+            const slugParam = urlParams.get('u') || urlParams.get('to') || (window.location.hash ? window.location.hash.substring(1) : null);
+
+            if (slugParam && slugParam.trim() !== "") {
+                await tampilkanUndanganPublik(slugParam.trim().toLowerCase());
+                return;
+            }
+
+            setupDragAndDrop();
+            terapkanPaketDurasi();
+            updateLabelGithubHeader();
+
+            const savedSession = sessionStorage.getItem("kayuna_admin_session");
+            if (savedSession) {
+                try {
+                    currentAdmin = JSON.parse(savedSession);
+                    bukaDashboardAdmin();
+                } catch (e) {
+                    sessionStorage.removeItem("kayuna_admin_session");
+                }
+            }
+        });
+
+        /* =========================================================
+           1. HELPER KONFIGURASI GITHUB & ENCODING UTF-8 BASE64
+           ========================================================= */
+        function getGithubConfig() {
+            try {
+                const raw = localStorage.getItem("kayuna_github_config");
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function utf8ToBase64(str) {
+            const bytes = new TextEncoder().encode(str);
+            let binString = "";
+            for (let i = 0; i < bytes.length; i++) {
+                binString += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binString);
+        }
+
+        function base64ToUtf8(base64) {
+            const binString = atob(base64.replace(/\s/g, ""));
+            const bytes = new Uint8Array(binString.length);
+            for (let i = 0; i < binString.length; i++) {
+                bytes[i] = binString.charCodeAt(i);
+            }
+            return new TextDecoder().decode(bytes);
+        }
+
+        function buildGithubFilePath(slug) {
+            const cfg = getGithubConfig();
+            const folder = cfg && cfg.folder ? cfg.folder.replace(/^\/+|\/+$/g, "") : "";
+            return folder ? `${folder}/${slug}.html` : `${slug}.html`;
+        }
+
+        function updateLabelGithubHeader() {
+            const cfg = getGithubConfig();
+            const lbl = document.getElementById('lblGithubRepoStatus');
+            const banner = document.getElementById('bannerGithubWarning');
+            const prefix = document.getElementById('lblFolderPrefix');
+
+            if (cfg && cfg.owner && cfg.repo && cfg.token) {
+                const folderStr = cfg.folder ? `/${cfg.folder}` : "";
+                lbl.innerText = `🐙 GitHub: ${cfg.owner}/${cfg.repo}${folderStr} (${cfg.branch || 'main'})`;
+                lbl.className = "text-[10px] text-emerald-600 font-bold block";
+                if (banner) banner.classList.add('hidden');
+                if (prefix) prefix.innerText = cfg.folder ? `${cfg.folder.replace(/^\/+|\/+$/g, "")}/` : "/";
+            } else {
+                lbl.innerText = "⚠️ GitHub Sync: Belum dikonfigurasi";
+                lbl.className = "text-[10px] text-amber-600 font-bold block";
+                if (banner) banner.classList.remove('hidden');
+                if (prefix) prefix.innerText = "undangan/";
+            }
+            updatePreviewLinkText();
+        }
+
+        function bukaModalGithubConfig() {
+            const cfg = getGithubConfig() || {};
+            document.getElementById('ghOwner').value = cfg.owner || "";
+            document.getElementById('ghRepo').value = cfg.repo || "";
+            document.getElementById('ghBranch').value = cfg.branch || "main";
+            document.getElementById('ghFolder').value = cfg.folder !== undefined ? cfg.folder : "undangan";
+            document.getElementById('ghToken').value = cfg.token || "";
+            document.getElementById('ghBaseUrl').value = cfg.baseUrl || "";
+            document.getElementById('modalGithubConfig').classList.remove('hidden');
+        }
+
+        function tutupModalGithubConfig() {
+            document.getElementById('modalGithubConfig').classList.add('hidden');
+        }
+
+        async function simpanKonfigurasiGithub() {
+            const cfg = {
+                owner: document.getElementById('ghOwner').value.trim(),
+                repo: document.getElementById('ghRepo').value.trim(),
+                branch: document.getElementById('ghBranch').value.trim() || "main",
+                folder: document.getElementById('ghFolder').value.trim().replace(/^\/+|\/+$/g, ""),
+                token: document.getElementById('ghToken').value.trim(),
+                baseUrl: document.getElementById('ghBaseUrl').value.trim()
+            };
+            localStorage.setItem("kayuna_github_config", JSON.stringify(cfg));
+            tutupModalGithubConfig();
+            updateLabelGithubHeader();
+            await sinkronkanFileDariGithub();
+        }
+
+        /* =========================================================
+           2. SINKRONISASI & DETEKSI FILE HTML YANG ADA DI GITHUB
+           ========================================================= */
+        async function sinkronkanFileDariGithub() {
+            const cfg = getGithubConfig();
+            if (!cfg || !cfg.owner || !cfg.repo || !cfg.token) {
+                await muatDaftarUndangan();
+                return;
+            }
+
+            const btn = document.getElementById('btnSyncGithub');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<span>⏳</span> <span>Mendeteksi GitHub...</span>`;
+            }
+
+            try {
+                const folderPath = cfg.folder ? cfg.folder.replace(/^\/+|\/+$/g, "") : "";
+                const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${folderPath}?ref=${cfg.branch || 'main'}`;
+
+                const res = await fetch(apiUrl, {
+                    headers: {
+                        "Authorization": `Bearer ${cfg.token}`,
+                        "Accept": "application/vnd.github+json"
+                    }
+                });
+
+                if (!res.ok) {
+                    if (res.status === 404) {
+                        console.warn("Folder di GitHub belum ada, akan otomatis dibuat saat upload pertama.");
+                        await muatDaftarUndangan();
+                        return;
+                    }
+                    const errData = await res.json();
+                    throw new Error(errData.message || `HTTP ${res.status}`);
+                }
+
+                const items = await res.json();
+                const htmlFiles = (Array.isArray(items) ? items : []).filter(f =>
+                    f.type === "file" && (f.name.toLowerCase().endsWith(".html") || f.name.toLowerCase().endsWith(".htm"))
+                );
+
+                // Ambil data eksisting dari Supabase untuk dicocokkan
+                const { data: existingRows } = await supabaseClient
+                    .from('digital_invitations')
+                    .select('id, slug, github_sha');
+
+                const existingMap = {};
+                (existingRows || []).forEach(r => { existingMap[r.slug] = r; });
+
+                // Default masa sewa 30 hari dari hari ini untuk file GitHub yang baru terdeteksi
+                const defaultExp = new Date();
+                defaultExp.setDate(defaultExp.getDate() + 30);
+                const defaultExpStr = defaultExp.toISOString().split('T')[0];
+
+                let baruTerdeteksi = 0;
+
+                for (const file of htmlFiles) {
+                    const slug = buatSlugDariTeks(file.name.replace(/\.(html|htm)$/i, ""));
+                    if (!slug) continue;
+
+                    const rawUrl = `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${cfg.branch || 'main'}/${file.path}`;
+
+                    if (!existingMap[slug]) {
+                        // Ambil isi file HTML dari GitHub untuk membaca <title> & menyimpannya ke database
+                        let htmlText = "";
+                        let detectedClientName = slug.replace(/-/g, " ").replace(/ \w/g, l => l.toUpperCase());
+
+                        try {
+                            const fileRes = await fetch(file.url, {
+                                headers: {
+                                    "Authorization": `Bearer ${cfg.token}`,
+                                    "Accept": "application/vnd.github+json"
+                                }
+                            });
+                            if (fileRes.ok) {
+                                const fileJson = await fileRes.json();
+                                if (fileJson.content) {
+                                    htmlText = base64ToUtf8(fileJson.content);
+                                    const titleMatch = htmlText.match(/<title[^>]*>([^<]+)<\/title>/i);
+                                    if (titleMatch && titleMatch[1] && titleMatch[1].trim().length > 2) {
+                                        detectedClientName = titleMatch[1]
+                                            .replace(/undangan\s*(digital|pernikahan|walimatul\s*ursy)?/gi, "")
+                                            .replace(/the\s*wedding\s*of/gi, "")
+                                            .replace(/[-|:]/g, " ")
+                                            .trim() || detectedClientName;
+                                    }
+                                }
+                            }
+                        } catch (e) {}
+
+                        await supabaseClient.from('digital_invitations').insert([{
+                            client_name: detectedClientName,
+                            slug: slug,
+                            html_content: htmlText || `<!-- GitHub File: ${file.path} -->`,
+                            github_path: file.path,
+                            github_sha: file.sha,
+                            github_raw_url: rawUrl,
+                            expired_date: defaultExpStr,
+                            status: 'active',
+                            theme_category: 'Pernikahan'
+                        }]);
+                        baruTerdeteksi++;
+                    } else if (existingMap[slug].github_sha !== file.sha) {
+                        // Perbarui SHA jika file di GitHub berubah
+                        await supabaseClient.from('digital_invitations').update({
+                            github_path: file.path,
+                            github_sha: file.sha,
+                            github_raw_url: rawUrl
+                        }).eq('id', existingMap[slug].id);
+                    }
+                }
+
+                await muatDaftarUndangan();
+                if (baruTerdeteksi > 0) {
+                    alert(`Sinkronisasi GitHub selesai! ${baruTerdeteksi} file undangan baru dari GitHub berhasil dideteksi dan ditambahkan ke dashboard.`);
+                }
+            } catch (err) {
+                alert("Gagal mendeteksi file GitHub: " + err.message);
+                await muatDaftarUndangan();
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = `<span>🔄</span> <span class="hidden sm:inline">Deteksi File GitHub</span>`;
+                }
+            }
+        }
+
+        async function pushFileHtmlKeGithub(filePath, htmlContent, commitMessage, existingSha = null) {
+            const cfg = getGithubConfig();
+            if (!cfg || !cfg.owner || !cfg.repo || !cfg.token) {
+                throw new Error("Konfigurasi GitHub belum lengkap. Klik tombol 'Konfigurasi GitHub' di pojok kanan atas terlebih dahulu.");
+            }
+
+            const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${filePath}`;
+
+            // Cek apakah file sudah ada di GitHub untuk mendapatkan SHA terbaru (menghindari error 409 Conflict)
+            let latestSha = existingSha;
+            try {
+                const checkRes = await fetch(`${apiUrl}?ref=${cfg.branch || 'main'}`, {
+                    headers: {
+                        "Authorization": `Bearer ${cfg.token}`,
+                        "Accept": "application/vnd.github+json"
+                    }
+                });
+                if (checkRes.ok) {
+                    const checkJson = await checkRes.json();
+                    latestSha = checkJson.sha;
+                }
+            } catch (e) {}
+
+            const bodyPayload = {
+                message: commitMessage,
+                content: utf8ToBase64(htmlContent),
+                branch: cfg.branch || "main"
+            };
+            if (latestSha) {
+                bodyPayload.sha = latestSha;
+            }
+
+            const putRes = await fetch(apiUrl, {
+                method: "PUT",
+                headers: {
+                    "Authorization": `Bearer ${cfg.token}`,
+                    "Accept": "application/vnd.github+json",
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(bodyPayload)
+            });
+
+            const putData = await putRes.json();
+            if (!putRes.ok) {
+                throw new Error(putData.message || "Gagal mengunggah file ke GitHub.");
+            }
+
+            return {
+                path: putData.content.path,
+                sha: putData.content.sha,
+                rawUrl: `https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${cfg.branch || 'main'}/${putData.content.path}`
+            };
+        }
+
+        async function hapusFileDariGithub(filePath, sha) {
+            const cfg = getGithubConfig();
+            if (!cfg || !cfg.owner || !cfg.repo || !cfg.token || !filePath) return;
+
+            try {
+                const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${filePath}`;
+                let targetSha = sha;
+                if (!targetSha) {
+                    const checkRes = await fetch(`${apiUrl}?ref=${cfg.branch || 'main'}`, {
+                        headers: { "Authorization": `Bearer ${cfg.token}` }
+                    });
+                    if (checkRes.ok) {
+                        const j = await checkRes.json();
+                        targetSha = j.sha;
+                    }
+                }
+                if (!targetSha) return;
+
+                await fetch(apiUrl, {
+                    method: "DELETE",
+                    headers: {
+                        "Authorization": `Bearer ${cfg.token}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        message: `Hapus undangan ${filePath}`,
+                        sha: targetSha,
+                        branch: cfg.branch || "main"
+                    })
+                });
+            } catch (e) {
+                console.warn("Gagal menghapus file di GitHub:", e);
+            }
+        }
+
+        /* =========================================================
+           3. MODE PUBLIK: CEK MASA DURASI SEWA & RENDER DARI GITHUB/CLOUD
+           ========================================================= */
+        function isUndanganExpired(expiredDateStr) {
+            if (!expiredDateStr) return false;
+            const now = new Date();
+            const todayStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+            return expiredDateStr < todayStr;
+        }
+
+        async function tampilkanUndanganPublik(slug) {
+            document.getElementById('loginOverlay').classList.add('hidden');
+            document.getElementById('adminDashboardWrapper').classList.add('hidden');
+            const viewer = document.getElementById('publicViewerWrapper');
+            viewer.classList.remove('hidden');
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('digital_invitations')
+                    .select('*')
+                    .eq('slug', slug)
+                    .limit(1);
+
+                if (error || !data || data.length === 0) {
+                    viewer.innerHTML = `
+                        <div class="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6 text-center">
+                            <div class="text-5xl mb-3">💌</div>
+                            <h1 class="text-xl font-black text-slate-800">Undangan Tidak Ditemukan</h1>
+                            <p class="text-xs text-slate-500 mt-1 max-w-sm">Maaf, tautan undangan <code class="bg-slate-200 px-1.5 py-0.5 rounded font-mono">${slug}</code> tidak terdaftar.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const inv = data[0];
+
+                // 1. Cek apakah masa sewa sudah habis
+                if (isUndanganExpired(inv.expired_date)) {
+                    viewer.innerHTML = `
+                        <div class="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800 text-white p-6 text-center">
+                            <div class="w-16 h-16 rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-3xl mb-4">🔒</div>
+                            <h1 class="text-xl font-black tracking-tight">Masa Aktif Undangan Telah Berakhir</h1>
+                            <p class="text-xs text-slate-300 mt-2 max-w-md leading-relaxed">
+                                Masa durasi sewa undangan digital untuk <strong>${inv.client_name}</strong> telah berakhir pada tanggal <span class="font-mono text-amber-400 font-bold">${inv.expired_date}</span>.
+                            </p>
+                            <p class="text-[11px] text-slate-400 mt-4">Silakan hubungi admin <strong>Kayuna Studio</strong> untuk mengaktifkan kembali masa sewa.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // 2. Cek apakah status manual nonaktif/draft
+                if (inv.status !== 'active') {
+                    viewer.innerHTML = `
+                        <div class="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6 text-center">
+                            <div class="text-5xl mb-3">⏳</div>
+                            <h1 class="text-xl font-black text-slate-800">Undangan Sedang Dinonaktifkan</h1>
+                            <p class="text-xs text-slate-500 mt-1 max-w-sm">Undangan untuk <strong>${inv.client_name}</strong> sedang dalam tahap peninjauan oleh Kayuna Studio.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // 3. Ambil konten HTML terbaru (prioritaskan dari GitHub Raw URL jika tersedia, fallback ke html_content Supabase)
+                let finalHtml = inv.html_content || "";
+                if (inv.github_raw_url) {
+                    try {
+                        const rawRes = await fetch(`${inv.github_raw_url}?t=${Date.now()}`);
+                        if (rawRes.ok) {
+                            finalHtml = await rawRes.text();
+                        }
+                    } catch (e) {}
+                }
+
+                document.title = `Undangan Digital — ${inv.client_name}`;
+                const iframe = document.getElementById('publicInvitationFrame');
+                iframe.srcdoc = finalHtml;
+
+                // Tambah counter views
+                supabaseClient
+                    .from('digital_invitations')
+                    .update({ views_count: (inv.views_count || 0) + 1 })
+                    .eq('id', inv.id)
+                    .then(() => {});
+
+            } catch (err) {
+                viewer.innerHTML = `<div class="p-8 text-center text-rose-600 font-bold text-sm">Terjadi kesalahan memuat undangan.</div>`;
+            }
+        }
+
+        /* =========================================================
+           4. AUTENTIKASI ADMIN
+           ========================================================= */
+        async function loginAdmin() {
+            const username = document.getElementById('loginUsername').value.trim().toLowerCase();
+            const pin = document.getElementById('loginPin').value.trim();
+            const errBox = document.getElementById('loginErrorBox');
+            const btn = document.getElementById('btnLogin');
+
+            errBox.classList.add('hidden');
+            btn.disabled = true;
+            btn.innerText = "Memeriksa...";
+
+            try {
+                const { data, error } = await supabaseClient.from('accounts').select('*');
+                if (error) {
+                    errBox.innerText = "⚠️ Koneksi database gagal: " + error.message;
+                    errBox.classList.remove('hidden');
+                } else {
+                    const matched = (data || []).find(acc =>
+                        String(acc.username || '').trim().toLowerCase() === username &&
+                        String(acc.pin_code || '').trim() === pin &&
+                        (acc.role === 'admin' || acc.role === 'superadmin' || acc.username === 'superadmin')
+                    );
+
+                    if (!matched) {
+                        errBox.innerText = "⚠️ Username Admin atau Kode PIN salah!";
+                        errBox.classList.remove('hidden');
+                    } else {
+                        currentAdmin = matched;
+                        sessionStorage.setItem("kayuna_admin_session", JSON.stringify(matched));
+                        bukaDashboardAdmin();
+                    }
+                }
+            } catch (e) {
+                errBox.innerText = "⚠️ Terjadi kesalahan sistem.";
+                errBox.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>🔐</span> Masuk Dashboard Admin`;
+            }
+        }
+
+        function logoutAdmin() {
+            sessionStorage.removeItem("kayuna_admin_session");
+            window.location.reload();
+        }
+
+        async function bukaDashboardAdmin() {
+            document.getElementById('loginOverlay').classList.add('hidden');
+            document.getElementById('adminDashboardWrapper').classList.remove('hidden');
+            updateLabelGithubHeader();
+            await sinkronkanFileDariGithub();
+        }
+
+        /* =========================================================
+           5. DURASI SEWA, SLUG OTOMATIS & UPLOAD FILE HTML
+           ========================================================= */
+        function terapkanPaketDurasi() {
+            const paket = document.getElementById('selectDurasiPaket').value;
+            if (paket === 'custom') return;
+            const days = parseInt(paket, 10) || 30;
+            const target = new Date();
+            target.setDate(target.getDate() + days);
+            document.getElementById('inputExpiredDate').value = target.toISOString().split('T')[0];
+            updateInfoSisaHariPreview();
+        }
+
+        function updateInfoSisaHariPreview() {
+            const expStr = document.getElementById('inputExpiredDate').value;
+            const lbl = document.getElementById('lblSisaHariPreview');
+            if (!expStr) {
+                lbl.innerText = "-";
+                return;
+            }
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const parts = expStr.split('-');
+            const expDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+            const diffDays = Math.round((expDate - today) / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                lbl.innerText = `Expired (${Math.abs(diffDays)} hari lalu)`;
+                lbl.className = "text-[10px] font-mono font-bold text-rose-600";
+            } else if (diffDays === 0) {
+                lbl.innerText = "Berakhir hari ini";
+                lbl.className = "text-[10px] font-mono font-bold text-amber-600";
+            } else {
+                lbl.innerText = `Aktif ${diffDays} hari`;
+                lbl.className = "text-[10px] font-mono font-bold text-indigo-600";
+            }
+        }
+
+        function getBaseUrlUndangan() {
+            const cfg = getGithubConfig();
+            if (cfg && cfg.baseUrl && cfg.baseUrl.trim() !== "") {
+                return cfg.baseUrl.trim().replace(/\/$/, "");
+            }
+            return window.location.origin + window.location.pathname;
+        }
+
+        function buildFullInvitationUrl(slug) {
+            const base = getBaseUrlUndangan();
+            const separator = base.includes('?') ? '&' : '?';
+            return `${base}${separator}u=${encodeURIComponent(slug)}`;
+        }
+
+        function buatSlugDariTeks(teks) {
+            return String(teks || "")
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[̀-ͯ]/g, "")
+                .replace(/&/g, " dan ")
+                .replace(/[^a-z0-9\s-]/g, "")
+                .trim()
+                .replace(/\s+/g, "-")
+                .replace(/-+/g, "-");
+        }
+
+        function generateSlugOtomatis() {
+            const isAuto = document.getElementById('chkAutoSlug').checked;
+            const clientName = document.getElementById('inputClientName').value;
+            if (isAuto) {
+                let baseSlug = buatSlugDariTeks(clientName);
+                const editId = document.getElementById('editUndanganId').value;
+                if (baseSlug && daftarUndanganSemua.some(item => item.slug === baseSlug && String(item.id) !== String(editId))) {
+                    const suffix = Math.floor(100 + Math.random() * 900);
+                    baseSlug = `${baseSlug}-${suffix}`;
+                }
+                document.getElementById('inputSlug').value = baseSlug;
+            }
+            updatePreviewLinkText();
+        }
+
+        function bersihkanSlugManual() {
+            const slugInput = document.getElementById('inputSlug');
+            slugInput.value = buatSlugDariTeks(slugInput.value);
+            updatePreviewLinkText();
+        }
+
+        function toggleLockSlug() {
+            if (document.getElementById('chkAutoSlug').checked) generateSlugOtomatis();
+        }
+
+        function updatePreviewLinkText() {
+            const slug = document.getElementById('inputSlug').value.trim();
+            const lbl = document.getElementById('previewFullLink');
+            if (slug) {
+                lbl.innerText = `Link: ${buildFullInvitationUrl(slug)}`;
+            } else {
+                lbl.innerText = `Link: ${getBaseUrlUndangan()}?u=slug-klien`;
+            }
+        }
+
+        function setupDragAndDrop() {
+            const dropZone = document.getElementById('dropZoneHtml');
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evtName => {
+                dropZone.addEventListener(evtName, e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                });
+            });
+            dropZone.addEventListener('dragover', () => dropZone.classList.add('border-amber-500', 'bg-amber-100/60'));
+            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-amber-500', 'bg-amber-100/60'));
+            dropZone.addEventListener('drop', e => {
+                dropZone.classList.remove('border-amber-500', 'bg-amber-100/60');
+                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    prosesFileHtml(e.dataTransfer.files[0]);
+                }
+            });
+        }
+
+        function handlePilihFileHtml(event) {
+            if (event.target.files[0]) prosesFileHtml(event.target.files[0]);
+        }
+
+        function prosesFileHtml(file) {
+            if (!file.name.toLowerCase().endsWith('.html') && !file.name.toLowerCase().endsWith('.htm') && file.type !== 'text/html') {
+                alert("Harap pilih file berekstensi .html atau .htm!");
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                uploadedHtmlContent = e.target.result;
+                const sizeKb = (file.size / 1024).toFixed(1);
+
+                document.getElementById('lblNamaFileHtml').innerText = `✅ ${file.name}`;
+                document.getElementById('lblUkuranFileHtml').innerText = `Ukuran: ${sizeKb} KB — Siap diunggah ke GitHub`;
+                document.getElementById('boxStatusHtmlReady').classList.remove('hidden');
+                document.getElementById('lblHtmlCharCount').innerText = uploadedHtmlContent.length.toLocaleString('id-ID');
+
+                const clientInput = document.getElementById('inputClientName');
+                if (!clientInput.value.trim()) {
+                    const titleMatch = uploadedHtmlContent.match(/<title[^>]*>([^<]+)<\/title>/i);
+                    let detectedName = "";
+                    if (titleMatch && titleMatch[1]) {
+                        detectedName = titleMatch[1]
+                            .replace(/undangan\s*(digital|pernikahan|walimatul\s*ursy)?/gi, "")
+                            .replace(/the\s*wedding\s*of/gi, "")
+                            .replace(/[-|:]/g, " ")
+                            .trim();
+                    }
+                    if (!detectedName || detectedName.length < 3) {
+                        detectedName = file.name.replace(/\.(html|htm)$/i, "").replace(/[-_]/g, " ").trim();
+                        detectedName = detectedName.replace(/ \w/g, l => l.toUpperCase());
+                    }
+                    clientInput.value = detectedName;
+                    generateSlugOtomatis();
+                }
+            };
+            reader.readAsText(file, "UTF-8");
+        }
+
+        /* =========================================================
+           6. SIMPAN KE GITHUB & SUPABASE
+           ========================================================= */
+        async function simpanDanPushKeGithub() {
+            const editId = document.getElementById('editUndanganId').value;
+            const oldSha = document.getElementById('editGithubSha').value;
+            const client_name = document.getElementById('inputClientName').value.trim();
+            const slug = buatSlugDariTeks(document.getElementById('inputSlug').value);
+            const expired_date = document.getElementById('inputExpiredDate').value;
+            const event_date = document.getElementById('inputEventDate').value || null;
+            const theme_category = document.getElementById('inputThemeCategory').value;
+            const client_phone = document.getElementById('inputClientPhone').value.trim();
+            const status = document.getElementById('inputStatusPublish').value;
+
+            if (!slug) {
+                alert("Slug undangan tidak boleh kosong!");
+                return;
+            }
+            if (!expired_date) {
+                alert("Silakan tentukan tanggal berakhir masa sewa!");
+                return;
+            }
+            if (!editId && !uploadedHtmlContent) {
+                alert("Silakan pilih file .html undangan terlebih dahulu!");
+                return;
+            }
+
+            const duplikat = daftarUndanganSemua.find(item => item.slug === slug && String(item.id) !== String(editId));
+            if (duplikat) {
+                alert(`Slug "${slug}" sudah dipakai oleh klien "${duplikat.client_name}". Gunakan slug lain.`);
+                return;
+            }
+
+            const btn = document.getElementById('btnSimpanUndangan');
+            btn.disabled = true;
+            btn.innerHTML = `<span>⏳</span> Mengunggah ke GitHub & Cloud...`;
+
+            try {
+                let githubInfo = null;
+                const targetPath = buildGithubFilePath(slug);
+
+                // Push ke GitHub jika ada konten HTML baru atau konfigurasi GitHub tersedia
+                if (uploadedHtmlContent) {
+                    githubInfo = await pushFileHtmlKeGithub(
+                        targetPath,
+                        uploadedHtmlContent,
+                        `${editId ? 'Update' : 'Upload'} undangan digital ${client_name} (${slug}.html)`,
+                        oldSha || null
+                    );
+                }
+
+                const payload = {
+                    client_name,
+                    slug,
+                    expired_date,
+                    event_date,
+                    theme_category,
+                    client_phone,
+                    status
+                };
+
+                if (uploadedHtmlContent) {
+                    payload.html_content = uploadedHtmlContent;
+                }
+                if (githubInfo) {
+                    payload.github_path = githubInfo.path;
+                    payload.github_sha = githubInfo.sha;
+                    payload.github_raw_url = githubInfo.rawUrl;
+                }
+
+                let error;
+                if (editId) {
+                    const res = await supabaseClient.from('digital_invitations').update(payload).eq('id', editId);
+                    error = res.error;
+                } else {
+                    const res = await supabaseClient.from('digital_invitations').insert([payload]);
+                    error = res.error;
+                }
+
+                if (error) {
+                    alert("File masuk ke GitHub, namun gagal menyimpan metadata ke Supabase: " + error.message);
+                } else {
+                    const linkJadi = buildFullInvitationUrl(slug);
+                    resetFormUndangan();
+                    await muatDaftarUndangan();
+                    alert(`Berhasil! File tersimpan di GitHub (${targetPath}) & link undangan aktif s.d ${expired_date}.
+
+Link Klien:
+${linkJadi}`);
+                }
+            } catch (err) {
+                alert("⚠️ " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>🚀</span> Upload ke GitHub & Terbitkan Link`;
+            }
+        }
+
+        async function muatDaftarUndangan() {
+            const container = document.getElementById('daftarUndanganContainer');
+            container.innerHTML = `<div class="text-center py-8 text-slate-400 italic text-xs">Memuat daftar undangan...</div>`;
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('digital_invitations')
+                    .select('id, client_name, slug, github_path, github_sha, github_raw_url, expired_date, event_date, theme_category, client_phone, status, views_count, created_at')
+                    .order('created_at', { ascending: false });
+
+                if (error) {
+                    container.innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-800">Error memuat tabel: ${error.message}</div>`;
+                    return;
+                }
+
+                daftarUndanganSemua = data || [];
+                updateStatistikDashboard();
+                filterDaftarUndangan();
+            } catch (err) {
+                container.innerHTML = `<div class="text-center py-6 text-rose-500 text-xs">Gagal memuat data: ${err.message}</div>`;
+            }
+        }
+
+        function updateStatistikDashboard() {
+            const total = daftarUndanganSemua.length;
+            let aktifCount = 0;
+            let expiredCount = 0;
+
+            daftarUndanganSemua.forEach(item => {
+                if (isUndanganExpired(item.expired_date)) {
+                    expiredCount++;
+                } else if (item.status === 'active') {
+                    aktifCount++;
+                }
+            });
+
+            const totalViews = daftarUndanganSemua.reduce((sum, i) => sum + (parseInt(i.views_count) || 0), 0);
+
+            document.getElementById('statTotalUndangan').innerText = total;
+            document.getElementById('statAktifUndangan').innerText = aktifCount;
+            document.getElementById('statExpiredUndangan').innerText = expiredCount;
+            document.getElementById('statTotalViews').innerText = totalViews.toLocaleString('id-ID');
+        }
+
+        function filterDaftarUndangan() {
+            const q = document.getElementById('searchUndanganInput').value.toLowerCase().trim();
+            const statusFilter = document.getElementById('filterStatusUndangan').value;
+
+            const filtered = daftarUndanganSemua.filter(item => {
+                const matchText = (item.client_name || "").toLowerCase().includes(q) ||
+                                  (item.slug || "").toLowerCase().includes(q) ||
+                                  (item.github_path || "").toLowerCase().includes(q);
+                const expired = isUndanganExpired(item.expired_date);
+                let matchStatus = true;
+                if (statusFilter === "active") matchStatus = !expired && item.status === 'active';
+                else if (statusFilter === "expired") matchStatus = expired;
+                else if (statusFilter === "draft") matchStatus = !expired && item.status === 'draft';
+
+                return matchText && matchStatus;
+            });
+
+            renderDaftarUndangan(filtered);
+        }
+
+        function hitungSisaHariLabel(expiredDateStr) {
+            if (!expiredDateStr) return { text: "Permanen", badgeClass: "bg-slate-100 text-slate-600" };
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const parts = expiredDateStr.split('-');
+            const expDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+            const diffDays = Math.round((expDate - today) / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                return { text: `🔒 Expired (${expiredDateStr})`, badgeClass: "bg-rose-100 text-rose-700 border border-rose-200" };
+            } else if (diffDays <= 7) {
+                return { text: `⚠️ Sisa ${diffDays} hari (${expiredDateStr})`, badgeClass: "bg-amber-100 text-amber-800 border border-amber-200" };
+            } else {
+                return { text: `⏳ Sisa ${diffDays} hari (${expiredDateStr})`, badgeClass: "bg-indigo-50 text-indigo-700 border border-indigo-200" };
+            }
+        }
+
+        function renderDaftarUndangan(list) {
+            const container = document.getElementById('daftarUndanganContainer');
+            container.innerHTML = "";
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 text-slate-400 italic text-xs">Tidak ada undangan yang sesuai dengan filter.</div>`;
+                return;
+            }
+
+            list.forEach(item => {
+                const fullUrl = buildFullInvitationUrl(item.slug);
+                const expired = isUndanganExpired(item.expired_date);
+                const isActive = !expired && item.status === 'active';
+                const sewaBadge = hitungSisaHariLabel(item.expired_date);
+
+                const card = document.createElement('div');
+                card.className = `border rounded-2xl p-4 shadow-sm transition space-y-3 ${expired ? 'bg-rose-50/40 border-rose-200' : 'bg-white/95 border-slate-200/90'}`;
+                card.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="font-black text-sm text-slate-900">${item.client_name}</h3>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${expired ? 'bg-rose-600 text-white' : (isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700')}">
+                                    ${expired ? '🔒 Expired' : (isActive ? '● Aktif' : '○ Draft')}
+                                </span>
+                                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${sewaBadge.badgeClass}">
+                                    ${sewaBadge.text}
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-3 text-[10px] text-slate-500 font-mono mt-1.5 flex-wrap">
+                                <span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700">🐙 ${item.github_path || `${item.slug}.html`}</span>
+                                <span>📅 Acara: ${item.event_date || '-'}</span>
+                                <span>👁️ ${item.views_count || 0} views</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 self-end sm:self-center flex-shrink-0">
+                            <button onclick="bukaModalPerpanjangSewa('${item.id}', '${item.client_name.replace(/'/g, "\'")}', '${item.expired_date || ''}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[11px] px-2.5 py-1.5 rounded-xl border border-amber-200 transition" title="Perpanjang Durasi Sewa">
+                                ⏳ +Sewa
+                            </button>
+                            <button onclick="bukaPreviewDariDatabase('${item.id}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl border border-indigo-200 transition">
+                                👁️ Preview
+                            </button>
+                            <button onclick="mulaiEditUndangan('${item.id}')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl border border-blue-200 transition">
+                                ✏️ Edit
+                            </button>
+                            <button onclick="hapusUndangan('${item.id}', '${item.client_name.replace(/'/g, "\'")}', '${item.github_path || ''}', '${item.github_sha || ''}')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px] px-2.5 py-1.5 rounded-xl border border-rose-200 transition">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+                        <a href="${fullUrl}" target="_blank" class="text-[11px] font-mono text-indigo-600 hover:underline truncate px-1">
+                            ${fullUrl}
+                        </a>
+                        <div class="flex items-center gap-1.5 flex-shrink-0">
+                            <button onclick="salinLinkUndangan('${fullUrl}', this)" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] px-3 py-1.5 rounded-lg transition">
+                                📋 Copy Link
+                            </button>
+                            <button onclick="kirimLinkKeWhatsApp('${item.client_name.replace(/'/g, "\'")}', '${item.client_phone || ''}', '${fullUrl}', '${item.expired_date || ''}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2.5 py-1.5 rounded-lg transition">
+                                💬 WA
+                            </button>
+                            <button onclick="toggleStatusAktif('${item.id}', '${item.status}')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-[10px] px-2.5 py-1.5 rounded-lg transition">
+                                ${item.status === 'active' ? 'Nonaktifkan' : 'Aktifkan'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function mulaiEditUndangan(id) {
+            const { data, error } = await supabaseClient
+                .from('digital_invitations')
+                .select('*')
+                .eq('id', id)
+                .single();
+
+            if (error || !data) {
+                alert("Gagal memuat data undangan.");
+                return;
+            }
+
+            document.getElementById('editUndanganId').value = data.id;
+            document.getElementById('editGithubSha').value = data.github_sha || "";
+            document.getElementById('inputClientName').value = data.client_name;
+            document.getElementById('chkAutoSlug').checked = false;
+            document.getElementById('inputSlug').value = data.slug;
+            document.getElementById('selectDurasiPaket').value = "custom";
+            document.getElementById('inputExpiredDate').value = data.expired_date || "";
+            updateInfoSisaHariPreview();
+            document.getElementById('inputEventDate').value = data.event_date || "";
+            document.getElementById('inputThemeCategory').value = data.theme_category || "Pernikahan";
+            document.getElementById('inputClientPhone').value = data.client_phone || "";
+            document.getElementById('inputStatusPublish').value = data.status || "active";
+
+            uploadedHtmlContent = data.html_content || "";
+            document.getElementById('lblNamaFileHtml').innerText = `📄 File GitHub: ${data.github_path || data.slug + '.html'}`;
+            document.getElementById('lblUkuranFileHtml').innerText = "Upload file .html baru jika ingin mengganti file di GitHub";
+            document.getElementById('boxStatusHtmlReady').classList.remove('hidden');
+            document.getElementById('lblHtmlCharCount').innerText = uploadedHtmlContent.length.toLocaleString('id-ID');
+
+            document.getElementById('formHeaderTitle').innerText = "✏️ Edit Undangan & Masa Sewa";
+            document.getElementById('btnSimpanUndangan').innerHTML = `<span>💾</span> Simpan Perubahan ke GitHub`;
+            document.getElementById('btnBatalEditUndangan').classList.remove('hidden');
+            updatePreviewLinkText();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetFormUndangan() {
+            document.getElementById('formUndangan').reset();
+            document.getElementById('editUndanganId').value = "";
+            document.getElementById('editGithubSha').value = "";
+            document.getElementById('chkAutoSlug').checked = true;
+            document.getElementById('selectDurasiPaket').value = "30";
+            terapkanPaketDurasi();
+            uploadedHtmlContent = "";
+            document.getElementById('lblNamaFileHtml').innerText = "Klik atau seret file .html ke sini";
+            document.getElementById('lblUkuranFileHtml').innerText = "File akan otomatis di-commit ke repository GitHub";
+            document.getElementById('boxStatusHtmlReady').classList.add('hidden');
+            document.getElementById('formHeaderTitle').innerText = "Upload Undangan ke GitHub";
+            document.getElementById('btnSimpanUndangan').innerHTML = `<span>🚀</span> Upload ke GitHub & Terbitkan Link`;
+            document.getElementById('btnBatalEditUndangan').classList.add('hidden');
+            updatePreviewLinkText();
+        }
+
+        async function toggleStatusAktif(id, currentStatus) {
+            const nextStatus = currentStatus === 'active' ? 'draft' : 'active';
+            const { error } = await supabaseClient
+                .from('digital_invitations')
+                .update({ status: nextStatus })
+                .eq('id', id);
+
+            if (!error) muatDaftarUndangan();
+            else alert("Gagal mengubah status: " + error.message);
+        }
+
+        async function hapusUndangan(id, clientName, githubPath, githubSha) {
+            if (!confirm(`Hapus undangan "${clientName}" dari dashboard dan repository GitHub (${githubPath})?`)) return;
+            await hapusFileDariGithub(githubPath, githubSha);
+            const { error } = await supabaseClient.from('digital_invitations').delete().eq('id', id);
+            if (!error) muatDaftarUndangan();
+            else alert("Gagal menghapus dari database: " + error.message);
+        }
+
+        /* =========================================================
+           7. MODAL PERPANJANG MASA SEWA
+           ========================================================= */
+        function bukaModalPerpanjangSewa(id, clientName, currentExp) {
+            document.getElementById('extendUndanganId').value = id;
+            document.getElementById('lblExtendClientName').innerText = clientName;
+            document.getElementById('lblExtendCurrentExp').innerText = currentExp || "Belum diatur";
+
+            const baseDate = (currentExp && !isUndanganExpired(currentExp)) ? new Date(currentExp) : new Date();
+            baseDate.setDate(baseDate.getDate() + 30);
+            document.getElementById('inputExtendNewDate').value = baseDate.toISOString().split('T')[0];
+            document.getElementById('modalPerpanjangSewa').classList.remove('hidden');
+        }
+
+        function tambahHariPerpanjangan(hari) {
+            const currentVal = document.getElementById('inputExtendNewDate').value;
+            const d = currentVal ? new Date(currentVal) : new Date();
+            d.setDate(d.getDate() + hari);
+            document.getElementById('inputExtendNewDate').value = d.toISOString().split('T')[0];
+        }
+
+        function tutupModalPerpanjangSewa() {
+            document.getElementById('modalPerpanjangSewa').classList.add('hidden');
+        }
+
+        async function simpanPerpanjanganSewa() {
+            const id = document.getElementById('extendUndanganId').value;
+            const newExp = document.getElementById('inputExtendNewDate').value;
+            if (!newExp) return;
+
+            const { error } = await supabaseClient
+                .from('digital_invitations')
+                .update({ expired_date: newExp, status: 'active' })
+                .eq('id', id);
+
+            if (!error) {
+                tutupModalPerpanjangSewa();
+                await muatDaftarUndangan();
+                alert(`Masa sewa berhasil diperpanjang hingga ${newExp}!`);
+            } else {
+                alert("Gagal memperpanjang sewa: " + error.message);
+            }
+        }
+
+        /* =========================================================
+           8. PREVIEW & SHARE WHATSAPP
+           ========================================================= */
+        function previewHtmlSebelumSimpan() {
+            if (!uploadedHtmlContent) return;
+            const name = document.getElementById('inputClientName').value || "Draft Undangan";
+            document.getElementById('lblModalPreviewTitle').innerText = `Preview: ${name}`;
+            document.getElementById('adminPreviewIframe').srcdoc = uploadedHtmlContent;
+            document.getElementById('modalPreviewUndangan').classList.remove('hidden');
+        }
+
+        async function bukaPreviewDariDatabase(id) {
+            const { data, error } = await supabaseClient
+                .from('digital_invitations')
+                .select('client_name, html_content, github_raw_url')
+                .eq('id', id)
+                .single();
+
+            if (error || !data) {
+                alert("Gagal memuat preview undangan.");
+                return;
+            }
+            let html = data.html_content || "";
+            if (data.github_raw_url) {
+                try {
+                    const r = await fetch(`${data.github_raw_url}?t=${Date.now()}`);
+                    if (r.ok) html = await r.text();
+                } catch (e) {}
+            }
+            document.getElementById('lblModalPreviewTitle').innerText = `Preview: ${data.client_name}`;
+            document.getElementById('adminPreviewIframe').srcdoc = html;
+            document.getElementById('modalPreviewUndangan').classList.remove('hidden');
+        }
+
+        function setUkuranPreview(mode) {
+            const iframe = document.getElementById('adminPreviewIframe');
+            iframe.style.maxWidth = mode === 'mobile' ? "390px" : "100%";
+        }
+
+        function tutupModalPreviewUndangan() {
+            document.getElementById('modalPreviewUndangan').classList.add('hidden');
+            document.getElementById('adminPreviewIframe').srcdoc = "";
+        }
+
+        function salinLinkUndangan(url, btnEl) {
+            navigator.clipboard.writeText(url).then(() => {
+                const orig = btnEl.innerText;
+                btnEl.innerText = "✓ Tersalin!";
+                btnEl.classList.replace('bg-slate-900', 'bg-emerald-600');
+                setTimeout(() => {
+                    btnEl.innerText = orig;
+                    btnEl.classList.replace('bg-emerald-600', 'bg-slate-900');
+                }, 1800);
+            });
+        }
+
+        function kirimLinkKeWhatsApp(clientName, phone, url, expDate) {
+            let cleanPhone = String(phone || "").replace(/[^0-9]/g, "");
+            if (cleanPhone.startsWith("0")) cleanPhone = "62" + cleanPhone.substring(1);
+
+            const infoSewa = expDate ? `
+Masa aktif undangan berlaku hingga: *${expDate}*` : "";
+            const pesan = encodeURIComponent(
+                `Halo Kak *${clientName}*,
+
+Undangan digital Anda dari *Kayuna Studio* sudah aktif dan siap dibagikan!
+Link Undangan: ${url}${infoSewa}
+
+Terima kasih.`
+            );
+            const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=${pesan}` : `https://wa.me/?text=${pesan}`;
+            window.open(waUrl, '_blank');
+        }
+    </script>
+</body>
+</html>
