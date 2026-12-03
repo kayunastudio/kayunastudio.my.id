@@ -20,6 +20,12 @@
         .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
         .builder-block-dragging { opacity: 0.45; transform: scale(0.98); }
         .builder-drop-target { border-top: 3px solid #f59e0b !important; }
+        .studio-tab-active { background: #0f172a; color: #ffffff; }
+        .canvas-grid-bg {
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+        .shape-thumb:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -6px rgba(15,23,42,0.18); }
     </style>
 </head>
 <body class="bg-gradient-to-br from-slate-100 via-indigo-50/40 to-amber-50/30 text-slate-800 min-h-screen font-sans antialiased">
@@ -93,7 +99,7 @@
         </header>
 
         <!-- MAIN CONTENT -->
-        <main class="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+        <main id="adminMainContainer" class="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6 transition-all duration-300">
             
             <!-- BANNER PERINGATAN JIKA GITHUB BELUM DIATUR -->
             <div id="bannerGithubWarning" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -280,116 +286,241 @@
             </div>
 
             <!-- =========================================================
-                 VIEW B: DRAG & DROP BUILDER UNDANGAN DIGITAL
+                 VIEW B: STUDIO PRO BUILDER (WORDPRESS/ELEMENTOR + CANVA + PLUGINS)
                  ========================================================= -->
-            <div id="viewBuilderWrapper" class="hidden space-y-4">
-                <!-- TOOLBAR BUILDER -->
-                <div class="glass-card p-4 rounded-3xl flex flex-wrap items-center justify-between gap-3">
+            <div id="viewBuilderWrapper" class="hidden space-y-3">
+                <!-- TOP STUDIO ACTION BAR (CANVA & WORDPRESS STYLE) -->
+                <div class="glass-card px-4 py-3 rounded-2xl flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 bg-gradient-to-tr from-indigo-600 to-purple-600 text-white rounded-2xl flex items-center justify-center text-lg shadow-md">🎨</div>
+                        <div class="w-9 h-9 bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 text-white rounded-xl flex items-center justify-center text-base shadow-md font-black">✦</div>
                         <div>
-                            <h2 class="text-sm font-black text-slate-900">Studio Pembuat Undangan Digital (Drag & Drop)</h2>
-                            <p class="text-[10px] text-slate-500">Seret komponen dari kiri ke kanvas tengah, atur tema warna, lalu kirim langsung ke GitHub</p>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h2 class="text-sm font-black text-slate-900">Kayuna Visual Studio Pro</h2>
+                                <span class="text-[9px] font-black uppercase tracking-wider bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">WordPress Blocks + Canva Shapes + Plugins</span>
+                            </div>
+                            <p class="text-[10px] text-slate-500">Klik seksi di kanvas HP untuk edit, seret shape langsung di layar, susun blok drag-and-drop, dan aktifkan plugin</p>
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2">
-                        <select id="builderThemePreset" onchange="renderBuilderLivePreview()" class="border border-slate-200 px-3 py-2 rounded-xl text-xs font-bold bg-white text-slate-700">
-                            <option value="gold">✨ Tema: Royal Gold & Cream</option>
-                            <option value="sage">🌿 Tema: Botanical Sage Green</option>
-                            <option value="rose">🌸 Tema: Romantic Dusty Rose</option>
-                            <option value="midnight">🌙 Tema: Midnight Navy & Gold</option>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="undoBuilderState()" id="btnStudioUndo" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs px-2.5 py-1.5 rounded-xl transition" title="Undo">↩️ Undo</button>
+                        <button type="button" onclick="redoBuilderState()" id="btnStudioRedo" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs px-2.5 py-1.5 rounded-xl transition" title="Redo">↪️ Redo</button>
+                        <div class="h-5 w-[1px] bg-slate-200 mx-0.5"></div>
+                        <select id="builderThemePreset" onchange="applyThemePresetAndRefresh()" class="border border-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700">
+                            <option value="gold">✨ Royal Gold & Cream</option>
+                            <option value="sage">🌿 Botanical Sage</option>
+                            <option value="rose">🌸 Romantic Dusty Rose</option>
+                            <option value="midnight">🌙 Midnight Navy & Gold</option>
+                            <option value="terracotta">🏺 Warm Terracotta</option>
+                            <option value="lavender">💜 Soft Lavender</option>
                         </select>
-                        <select id="builderFontPreset" onchange="renderBuilderLivePreview()" class="border border-slate-200 px-3 py-2 rounded-xl text-xs font-bold bg-white text-slate-700">
-                            <option value="serif">Font: Classic Editorial Serif</option>
-                            <option value="sans">Font: Modern Clean Sans</option>
+                        <select id="builderFontPreset" onchange="renderBuilderLivePreview()" class="border border-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700">
+                            <option value="serif">Font: Editorial Serif</option>
+                            <option value="sans">Font: Modern Sans</option>
+                            <option value="script">Font: Romantic Script</option>
                         </select>
-                        <button type="button" onclick="downloadHtmlHasilBuilder()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs px-3 py-2 rounded-xl transition">
-                            ⬇️ Unduh .HTML
+                        <button type="button" onclick="bukaModalTemplatePreset()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs px-3 py-1.5 rounded-xl transition">
+                            📑 Template Siap Pakai
                         </button>
-                        <button type="button" onclick="kirimHasilBuilderKeUploadGithub()" class="bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 text-white font-black text-xs px-4 py-2 rounded-xl shadow-md transition flex items-center gap-1.5">
-                            <span>🚀</span> <span>Simpan & Push ke GitHub</span>
+                        <button type="button" onclick="downloadHtmlHasilBuilder()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs px-3 py-1.5 rounded-xl transition">
+                            ⬇️ .HTML
+                        </button>
+                        <button type="button" onclick="kirimHasilBuilderKeUploadGithub()" class="bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 text-white font-black text-xs px-3.5 py-1.5 rounded-xl shadow-md transition flex items-center gap-1.5">
+                            <span>🚀</span> <span>Push ke GitHub</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- 3 KOLOM STUDIO BUILDER -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- 3-PANEL WORKSPACE -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                     
-                    <!-- KOLOM 1 (3 KOLOM): PALET KOMPONEN DRAG & DROP + DATA GLOBAL -->
-                    <div class="lg:col-span-3 space-y-4">
-                        <div class="glass-card p-4 rounded-3xl space-y-3">
-                            <h3 class="text-xs font-black text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2">🧩 Komponen Undangan</h3>
-                            <p class="text-[10px] text-slate-500">Seret (drag) atau klik <strong>+</strong> untuk menambahkan bagian ke kanvas undangan:</p>
-                            
-                            <div id="builderPaletteList" class="space-y-2">
-                                <!-- Di-render oleh JS -->
-                            </div>
+                    <!-- LEFT SIDEBAR (3 COLS): WORDPRESS WIDGETS + CANVA SHAPES + PLUGINS + LAYERS -->
+                    <div class="lg:col-span-3 glass-card rounded-3xl overflow-hidden flex flex-col">
+                        <div class="grid grid-cols-4 bg-slate-100 p-1 border-b border-slate-200 text-[10px] font-black">
+                            <button type="button" id="leftTabWidgets" onclick="switchLeftStudioTab('widgets')" class="py-2 rounded-xl studio-tab-active transition flex flex-col items-center gap-0.5">
+                                <span>🧱</span><span>Blok WP</span>
+                            </button>
+                            <button type="button" id="leftTabShapes" onclick="switchLeftStudioTab('shapes')" class="py-2 rounded-xl text-slate-600 hover:text-slate-900 transition flex flex-col items-center gap-0.5">
+                                <span>🔷</span><span>Shape</span>
+                            </button>
+                            <button type="button" id="leftTabPlugins" onclick="switchLeftStudioTab('plugins')" class="py-2 rounded-xl text-slate-600 hover:text-slate-900 transition flex flex-col items-center gap-0.5">
+                                <span>🔌</span><span>Plugin</span>
+                            </button>
+                            <button type="button" id="leftTabLayers" onclick="switchLeftStudioTab('layers')" class="py-2 rounded-xl text-slate-600 hover:text-slate-900 transition flex flex-col items-center gap-0.5">
+                                <span>📑</span><span>Susunan</span>
+                            </button>
                         </div>
 
-                        <div class="glass-card p-4 rounded-3xl space-y-3 text-xs">
-                            <h3 class="text-xs font-black text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2">⚙️ Pengaturan Global</h3>
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Judul Browser / Pasangan</label>
-                                <input type="text" id="bldGlobalTitle" value="Rina & Dimas" oninput="renderBuilderLivePreview()" class="w-full border border-slate-200 p-2 rounded-xl font-bold bg-white">
+                        <div class="p-3.5 max-h-[76vh] overflow-y-auto custom-scroll space-y-3">
+                            <!-- TAB 1: WORDPRESS / ELEMENTOR WIDGET BLOCKS -->
+                            <div id="leftPaneWidgets" class="space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[10px] font-black text-slate-500 uppercase tracking-wider">Elemen & Seksi Halaman</span>
+                                    <span class="text-[9px] text-slate-400">Drag / Klik +</span>
+                                </div>
+                                <div id="builderPaletteList" class="space-y-1.5"></div>
                             </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Link Musik Latar MP3 (Opsional)</label>
-                                <input type="url" id="bldGlobalMusic" placeholder="https://.../lagu-romantis.mp3" oninput="renderBuilderLivePreview()" class="w-full border border-slate-200 p-2 rounded-xl font-mono text-[11px] bg-white">
+
+                            <!-- TAB 2: CANVA SHAPES & PHOTO FRAMES -->
+                            <div id="leftPaneShapes" class="hidden space-y-3">
+                                <div>
+                                    <span class="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">1. Tambahkan Shape Canva</span>
+                                    <p class="text-[10px] text-slate-400 mb-2">Klik bentuk di bawah untuk menempelkan shape ke seksi undangan yang dipilih, lalu geser langsung di kanvas atau atur di panel kanan.</p>
+                                    <div id="canvaShapeGallery" class="grid grid-cols-3 gap-2"></div>
+                                </div>
+
+                                <div class="border-t border-slate-200 pt-2.5">
+                                    <span class="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1.5">2. Bingkai Foto Mempelai (Canva Frame)</span>
+                                    <div class="grid grid-cols-3 gap-1.5 text-[10px] font-bold">
+                                        <button type="button" onclick="setCoupleFrameShape('circle')" class="p-2 rounded-xl border border-slate-200 hover:border-indigo-400 bg-white text-center">⭕ Lingkaran</button>
+                                        <button type="button" onclick="setCoupleFrameShape('arch')" class="p-2 rounded-xl border border-slate-200 hover:border-indigo-400 bg-white text-center">🏛️ Kubah Arch</button>
+                                        <button type="button" onclick="setCoupleFrameShape('rounded')" class="p-2 rounded-xl border border-slate-200 hover:border-indigo-400 bg-white text-center">▢ Sudut Halus</button>
+                                        <button type="button" onclick="setCoupleFrameShape('oval')" class="p-2 rounded-xl border border-slate-200 hover:border-indigo-400 bg-white text-center">🥚 Oval</button>
+                                        <button type="button" onclick="setCoupleFrameShape('diamond')" class="p-2 rounded-xl border border-slate-200 hover:border-indigo-400 bg-white text-center">💎 Berlian</button>
+                                        <button type="button" onclick="setCoupleFrameShape('hexagon')" class="p-2 rounded-xl border border-slate-200 hover:border-indigo-400 bg-white text-center">⬡ Segi Enam</button>
+                                    </div>
+                                </div>
                             </div>
-                            <label class="flex items-center gap-2 text-[11px] font-bold text-slate-700 cursor-pointer pt-1">
-                                <input type="checkbox" id="bldEnableGuestParam" checked onchange="renderBuilderLivePreview()" class="rounded text-amber-600">
-                                <span>Dukung Nama Tamu Otomatis (?to=NamaTamu)</span>
-                            </label>
+
+                            <!-- TAB 3: WORDPRESS PLUGINS MANAGER -->
+                            <div id="leftPanePlugins" class="hidden space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[10px] font-black text-slate-500 uppercase tracking-wider">Plugin Undangan</span>
+                                    <span id="lblActivePluginCount" class="text-[9px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">0 Aktif</span>
+                                </div>
+                                <p class="text-[10px] text-slate-400">Aktifkan plugin interaktif ala WordPress untuk menambah fitur otomatis ke hasil HTML:</p>
+                                <div id="studioPluginsList" class="space-y-2"></div>
+                            </div>
+
+                            <!-- TAB 4: SUSUNAN BLOK & LAYER -->
+                            <div id="leftPaneLayers" class="hidden space-y-2.5">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-[10px] font-black text-slate-500 uppercase tracking-wider">Urutan Seksi (Drag & Drop)</span>
+                                    <span id="lblBuilderBlockCount" class="text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">0 blok</span>
+                                </div>
+                                <div id="builderCanvasDropzone" ondragover="handleCanvasDragOver(event)" ondrop="handleCanvasDropNew(event)" class="min-h-[220px] space-y-1.5 p-2 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70"></div>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- KOLOM 2 (4 KOLOM): KANVAS SUSUNAN BLOK & EDITOR PROPS -->
-                    <div class="lg:col-span-4 space-y-4">
-                        <div class="glass-card p-4 rounded-3xl space-y-3">
-                            <div class="flex justify-between items-center border-b border-slate-200 pb-2">
-                                <h3 class="text-xs font-black text-slate-900 uppercase tracking-wider">📐 Susunan Bagian (Drag untuk Urutkan)</h3>
-                                <span id="lblBuilderBlockCount" class="text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">0 blok</span>
-                            </div>
-
-                            <div id="builderCanvasDropzone" ondragover="handleCanvasDragOver(event)" ondrop="handleCanvasDropNew(event)" class="min-h-[180px] max-h-[340px] overflow-y-auto custom-scroll space-y-2 p-2 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70">
-                                <!-- Daftar blok aktif di-render oleh JS -->
-                            </div>
-                        </div>
-
-                        <!-- EDITOR KONTEN BLOK TERPILIH -->
-                        <div class="glass-card p-4 rounded-3xl space-y-3">
-                            <div class="flex justify-between items-center border-b border-slate-200 pb-2">
-                                <h3 id="lblEditorBlockTitle" class="text-xs font-black text-slate-900 uppercase tracking-wider">✏️ Edit Konten Bagian</h3>
-                            </div>
-                            <div id="builderBlockEditorForm" class="space-y-2.5 text-xs">
-                                <p class="text-slate-400 italic text-[11px] py-4 text-center">Klik salah satu bagian di susunan atas untuk mengedit teks, tanggal, lokasi, atau foto.</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- KOLOM 3 (5 KOLOM): LIVE PREVIEW REAL-TIME -->
-                    <div class="lg:col-span-5 glass-card p-4 rounded-3xl space-y-3">
-                        <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                    <!-- CENTER WORKSPACE (5 COLS): INTERACTIVE VISUAL CANVAS -->
+                    <div class="lg:col-span-5 glass-card p-3.5 rounded-3xl space-y-2.5">
+                        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-2">
                             <div class="flex items-center gap-2">
                                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                <h3 class="text-xs font-black text-slate-900 uppercase tracking-wider">📱 Live Preview Undangan</h3>
+                                <h3 class="text-xs font-black text-slate-900">Kanvas Visual Interaktif</h3>
+                                <span class="text-[10px] text-slate-400 hidden sm:inline">(Klik seksi / seret shape di layar)</span>
                             </div>
                             <div class="flex items-center gap-1">
-                                <button type="button" onclick="setBuilderPreviewWidth('mobile')" class="text-[10px] font-bold bg-slate-900 text-white px-2.5 py-1 rounded-lg">HP</button>
-                                <button type="button" onclick="setBuilderPreviewWidth('full')" class="text-[10px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">Lebar</button>
+                                <button type="button" id="btnPrevMobile" onclick="setBuilderPreviewWidth('mobile')" class="text-[10px] font-bold bg-slate-900 text-white px-2.5 py-1 rounded-lg">📱 HP (390px)</button>
+                                <button type="button" id="btnPrevDesktop" onclick="setBuilderPreviewWidth('full')" class="text-[10px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">💻 Desktop</button>
                             </div>
                         </div>
 
-                        <div class="bg-slate-200/80 rounded-2xl p-2.5 flex justify-center overflow-hidden">
-                            <iframe id="builderLiveIframe" class="w-full max-w-[380px] h-[640px] bg-white rounded-2xl shadow-xl border border-slate-300 transition-all duration-300" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+                        <div ondragover="handleCanvasDragOver(event)" ondrop="handleCanvasDropNew(event)" class="canvas-grid-bg bg-slate-200/70 rounded-2xl p-3 flex flex-col items-center justify-center overflow-hidden relative">
+                            <iframe id="builderLiveIframe" class="w-full max-w-[390px] h-[680px] bg-white rounded-2xl shadow-2xl border-2 border-slate-300 transition-all duration-300" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT INSPECTOR PANEL (4 COLS) -->
+                    <div class="lg:col-span-4 glass-card rounded-3xl overflow-hidden flex flex-col">
+                        <div class="grid grid-cols-3 bg-slate-100 p-1 border-b border-slate-200 text-[10px] font-black">
+                            <button type="button" id="rightTabBlock" onclick="switchRightStudioTab('block')" class="py-2 rounded-xl studio-tab-active transition">✏️ Konten & Style</button>
+                            <button type="button" id="rightTabShape" onclick="switchRightStudioTab('shape')" class="py-2 rounded-xl text-slate-600 hover:text-slate-900 transition">🔷 Edit Shape</button>
+                            <button type="button" id="rightTabGlobal" onclick="switchRightStudioTab('global')" class="py-2 rounded-xl text-slate-600 hover:text-slate-900 transition">⚙️ Global & CSS</button>
+                        </div>
+
+                        <div class="p-4 max-h-[76vh] overflow-y-auto custom-scroll space-y-3 text-xs">
+                            <!-- RIGHT PANE 1: BLOCK CONTENT & STYLE -->
+                            <div id="rightPaneBlock" class="space-y-3">
+                                <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                                    <h3 id="lblEditorBlockTitle" class="text-xs font-black text-slate-900">✏️ Edit Bagian Terpilih</h3>
+                                    <div class="flex items-center gap-1">
+                                        <button type="button" onclick="duplicateSelectedBlock()" class="text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded-lg">📋 Duplikat</button>
+                                        <button type="button" onclick="deleteSelectedBlock()" class="text-[10px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 px-2 py-1 rounded-lg">🗑️</button>
+                                    </div>
+                                </div>
+                                <div id="builderBlockEditorForm" class="space-y-2.5"></div>
+                            </div>
+
+                            <!-- RIGHT PANE 2: CANVA SHAPE & LAYER INSPECTOR -->
+                            <div id="rightPaneShape" class="hidden space-y-3">
+                                <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                                    <h3 class="text-xs font-black text-slate-900">🔷 Editor Shape & Dekorasi</h3>
+                                    <button type="button" onclick="switchLeftStudioTab('shapes')" class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-1 rounded-lg">+ Tambah Shape</button>
+                                </div>
+                                <div id="shapeInspectorContainer" class="space-y-3">
+                                    <p class="text-slate-400 italic text-[11px] py-6 text-center">Belum ada shape terpilih.</p>
+                                </div>
+                            </div>
+
+                            <!-- RIGHT PANE 3: GLOBAL SETTINGS & CUSTOM CSS -->
+                            <div id="rightPaneGlobal" class="hidden space-y-3">
+                                <h3 class="text-xs font-black text-slate-900 border-b border-slate-200 pb-2">⚙️ Pengaturan Global Undangan</h3>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Judul Browser / Nama Pasangan</label>
+                                    <input type="text" id="bldGlobalTitle" value="Rina & Dimas" oninput="renderBuilderLivePreview()" class="w-full border border-slate-200 p-2 rounded-xl font-bold bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Link Musik Latar MP3 (Opsional)</label>
+                                    <input type="url" id="bldGlobalMusic" placeholder="https://.../lagu-romantis.mp3" oninput="renderBuilderLivePreview()" class="w-full border border-slate-200 p-2 rounded-xl font-mono text-[11px] bg-white">
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Warna Utama (Accent)</label>
+                                        <input type="color" id="bldCustomAccentColor" value="#b4833e" onchange="renderBuilderLivePreview()" class="w-full h-9 rounded-xl border border-slate-200 cursor-pointer">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Warna Latar Halaman</label>
+                                        <input type="color" id="bldCustomBgColor" value="#fdfbf7" onchange="renderBuilderLivePreview()" class="w-full h-9 rounded-xl border border-slate-200 cursor-pointer">
+                                    </div>
+                                </div>
+                                <label class="flex items-center gap-2 text-[11px] font-bold text-slate-700 cursor-pointer pt-1">
+                                    <input type="checkbox" id="bldEnableGuestParam" checked onchange="renderBuilderLivePreview()" class="rounded text-amber-600">
+                                    <span>Dukung Nama Tamu Otomatis (?to=NamaTamu)</span>
+                                </label>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Custom CSS Tambahan (Ala WordPress)</label>
+                                    <textarea id="bldCustomCss" rows="4" placeholder="/* Contoh: h1 { letter-spacing: 2px; } */" oninput="renderBuilderLivePreview()" class="w-full border border-slate-200 p-2 rounded-xl font-mono text-[11px] bg-slate-50"></textarea>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
                 </div>
             </div>
 
-        </main>
+    <!-- MODAL TEMPLATE PRESET UNDANGAN -->
+    <div id="modalTemplatePreset" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                <div>
+                    <h3 class="font-black text-sm text-slate-900">📑 Pilih Template Siap Pakai</h3>
+                    <p class="text-[10px] text-slate-500">Pilih starter template lengkap dengan susunan blok, shape dekoratif & plugin aktif</p>
+                </div>
+                <button onclick="tutupModalTemplatePreset()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div class="border border-slate-200 rounded-2xl p-4 bg-white hover:border-amber-500 transition space-y-2">
+                    <div class="text-2xl">💍</div>
+                    <h4 class="font-black text-slate-900">Pernikahan Royal Gold</h4>
+                    <p class="text-[10px] text-slate-500">Lengkap dengan Ayat Suci, Profil Mempelai, Galeri, Amplop Digital, RSVP & Kelopak Bunga.</p>
+                    <button type="button" onclick="muatStarterTemplate('wedding_gold')" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 rounded-xl">Gunakan Template</button>
+                </div>
+                <div class="border border-slate-200 rounded-2xl p-4 bg-white hover:border-emerald-500 transition space-y-2">
+                    <div class="text-2xl">🌿</div>
+                    <h4 class="font-black text-slate-900">Botanical Minimalist</h4>
+                    <p class="text-[10px] text-slate-500">Nuansa Sage Green modern dengan bingkai kubah Arch, Love Story Timeline & Peta Lokasi.</p>
+                    <button type="button" onclick="muatStarterTemplate('wedding_sage')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-xl">Gunakan Template</button>
+                </div>
+                <div class="border border-slate-200 rounded-2xl p-4 bg-white hover:border-indigo-500 transition space-y-2">
+                    <div class="text-2xl">🌙</div>
+                    <h4 class="font-black text-slate-900">Khitanan / Aqiqah / Syukuran</h4>
+                    <p class="text-[10px] text-slate-500">Format acara keluarga & syukuran dengan Doa Anak Sholeh, Jadwal Acara & RSVP.</p>
+                    <button type="button" onclick="muatStarterTemplate('khitan_event')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-xl">Gunakan Template</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- MODAL KONFIGURASI GITHUB API -->
@@ -533,6 +664,16 @@
         });
 
         function switchAdminMenu(menu) {
+            const mainEl = document.getElementById('adminMainContainer');
+            if (mainEl) {
+                if (menu === 'builder') {
+                    mainEl.classList.remove('max-w-7xl');
+                    mainEl.classList.add('max-w-[1600px]');
+                } else {
+                    mainEl.classList.remove('max-w-[1600px]');
+                    mainEl.classList.add('max-w-7xl');
+                }
+            }
             const viewManager = document.getElementById('viewManagerWrapper');
             const viewBuilder = document.getElementById('viewBuilderWrapper');
             const tabManager = document.getElementById('tabBtnManager');
@@ -1611,63 +1752,220 @@ Terima kasih.`
         }
 
         /* =========================================================
-           8. STUDIO DRAG & DROP BUILDER UNDANGAN DIGITAL
+           8. KAYUNA VISUAL STUDIO PRO (WORDPRESS BLOCKS + CANVA SHAPES + PLUGINS)
            ========================================================= */
         const BUILDER_COMPONENT_CATALOG = [
-            { type: "cover", icon: "💌", label: "Sampul / Cover Pembuka", desc: "Judul undangan, nama tamu & tombol buka" },
-            { type: "quote", icon: "📖", label: "Ayat Suci / Kutipan Cinta", desc: "Doa & kutipan pembuka acara" },
-            { type: "couple", icon: "💍", label: "Profil Mempelai", desc: "Foto, nama lengkap & nama orang tua" },
-            { type: "countdown", icon: "⏳", label: "Hitung Mundur Acara", desc: "Timer otomatis menuju hari H" },
-            { type: "event", icon: "📅", label: "Jadwal & Lokasi Acara", desc: "Waktu Akad/Resepsi & tombol Google Maps" },
-            { type: "gallery", icon: "🖼️", label: "Galeri Foto Prewedding", desc: "Grid foto momen bahagia" },
-            { type: "gift", icon: "🎁", label: "Amplop Digital / Kado", desc: "Nomor rekening & salin otomatis" },
+            { type: "cover", icon: "💌", label: "Sampul / Hero Cover", desc: "Judul utama, nama tamu & tombol buka" },
+            { type: "quote", icon: "📖", label: "Ayat Suci / Kutipan", desc: "Doa pembuka & kutipan romantis" },
+            { type: "couple", icon: "💍", label: "Profil Mempelai / Tokoh", desc: "Foto bingkai Canva, nama & orang tua" },
+            { type: "lovestory", icon: "🕰️", label: "Kisah Cinta (Timeline)", desc: "Perjalanan pertemuan hingga lamaran" },
+            { type: "countdown", icon: "⏳", label: "Hitung Mundur Acara", desc: "Timer real-time menuju hari H" },
+            { type: "event", icon: "📅", label: "Jadwal & Lokasi Maps", desc: "Waktu Akad/Resepsi & tombol peta" },
+            { type: "gallery", icon: "🖼️", label: "Galeri Foto", desc: "Grid foto momen bahagia" },
+            { type: "video", icon: "🎬", label: "Video Prewedding", desc: "Embed YouTube / video momen" },
+            { type: "gift", icon: "🎁", label: "Amplop Digital / Kado", desc: "Rekening bank & tombol salin instan" },
             { type: "rsvp", icon: "✍️", label: "Buku Tamu & Ucapan", desc: "Form konfirmasi kehadiran & doa" },
-            { type: "closing", icon: "✨", label: "Penutup & Terima Kasih", desc: "Salam penutup dari kedua mempelai" }
+            { type: "closing", icon: "✨", label: "Penutup & Watermark", desc: "Salam penutup & tanda tangan" }
+        ];
+
+        const CANVA_SHAPE_PRESETS = [
+            { id: "circle", name: "Lingkaran", svg: '<circle cx="50" cy="50" r="45"/>' },
+            { id: "blob1", name: "Organic Blob", svg: '<path d="M44.7,-76.4C58.8,-69.2,71.8,-59.1,79.6,-45.8C87.4,-32.6,90,-16.3,88.5,-0.9C87,14.6,81.4,29.2,73.1,42.2C64.8,55.2,53.8,66.6,40.4,73.8C27,81,11.2,84,-3.8,89.8C-18.8,95.6,-37.6,104.2,-51.4,97.4C-65.2,90.6,-74,68.4,-80.3,49.3C-86.6,30.2,-90.4,14.1,-89.1,-1.3C-87.8,-16.7,-81.4,-31.4,-71.8,-43.3C-62.2,-55.2,-49.4,-64.3,-35.8,-71.7C-22.2,-79.1,-7.8,-84.8,4.1,-91.9C16,-99,30.6,-83.6,44.7,-76.4Z" transform="translate(50 50) scale(0.48)"/>' },
+            { id: "arch", name: "Kubah Arch", svg: '<path d="M15,95 L15,45 A35,35 0 0,1 85,45 L85,95 Z"/>' },
+            { id: "heart", name: "Hati Cinta", svg: '<path d="M50 88 C20 65 5 48 5 30 A22 22 0 0 1 50 22 A22 22 0 0 1 95 30 C95 48 80 65 50 88 Z"/>' },
+            { id: "star", name: "Bintang Kilau", svg: '<polygon points="50,5 61,38 95,38 67,58 78,92 50,71 22,92 33,58 5,38 39,38"/>' },
+            { id: "sparkle", name: "Ornamen 4 Sisi", svg: '<path d="M50 4 Q54 46 96 50 Q54 54 50 96 Q46 54 4 50 Q46 46 50 4 Z"/>' },
+            { id: "wave_top", name: "Gelombang Atas", svg: '<path d="M0,0 L100,0 L100,55 Q75,85 50,55 T0,55 Z"/>' },
+            { id: "wave_bot", name: "Gelombang Bawah", svg: '<path d="M0,45 Q25,15 50,45 T100,45 L100,100 L0,100 Z"/>' },
+            { id: "ring", name: "Cincin Ganda", svg: '<circle cx="42" cy="50" r="28" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="62" cy="50" r="28" fill="none" stroke="currentColor" stroke-width="6"/>' },
+            { id: "leaf", name: "Daun Floral", svg: '<path d="M50,5 C80,25 85,65 50,95 C15,65 20,25 50,5 Z"/>' },
+            { id: "diamond", name: "Berlian", svg: '<polygon points="50,5 95,50 50,95 5,50"/>' },
+            { id: "hexagon", name: "Segi Enam", svg: '<polygon points="50,5 92,28 92,72 50,95 8,72 8,28"/>' }
+        ];
+
+        const STUDIO_PLUGINS_CATALOG = [
+            { id: "floating_music", icon: "🎵", name: "Floating Music Player", desc: "Tombol piringan hitam berputar di pojok untuk play/pause lagu latar.", enabled: true },
+            { id: "falling_petals", icon: "🌸", name: "Efek Kelopak Bunga Jatuh", desc: "Animasi partikel kelopak bunga / cahaya lembut melayang di layar.", enabled: true },
+            { id: "whatsapp_share", icon: "💬", name: "Tombol Bagikan ke WhatsApp", desc: "Memudahkan tamu membagikan tautan undangan langsung ke WA.", enabled: true },
+            { id: "save_calendar", icon: "📆", name: "Add to Google Calendar", desc: "Tombol pengingat otomatis ke kalender HP tamu undangan.", enabled: true },
+            { id: "qr_checkin", icon: "📲", name: "QR Code Tamu Digital", desc: "Menampilkan kartu QR Code khusus berdasarkan nama tamu (?to=).", enabled: false },
+            { id: "bottom_navbar", icon: "🧭", name: "Menu Navigasi Bawah (App Bar)", desc: "Navigasi cepat melayang di bagian bawah layar HP.", enabled: true },
+            { id: "scroll_reveal", icon: "✨", name: "Animasi Muncul Saat Scroll", desc: "Setiap bagian muncul halus (fade-up) saat digulir tamu.", enabled: true },
+            { id: "live_protocol", icon: "🛡️", name: "Banner Adab & Info Acara", desc: "Catatan sopan santun, dresscode, atau panduan parkir tamu.", enabled: false }
         ];
 
         let builderBlocks = [];
         let selectedBlockId = null;
+        let selectedShapeId = null;
         let draggedBlockIndex = null;
+        let studioHistoryStack = [];
+        let studioRedoStack = [];
+        let coupleFrameStyle = "circle";
+
+        function pushStudioHistory() {
+            const snapshot = JSON.stringify({
+                blocks: builderBlocks,
+                plugins: STUDIO_PLUGINS_CATALOG.map(p => ({ id: p.id, enabled: p.enabled })),
+                frame: coupleFrameStyle
+            });
+            if (studioHistoryStack.length === 0 || studioHistoryStack[studioHistoryStack.length - 1] !== snapshot) {
+                studioHistoryStack.push(snapshot);
+                if (studioHistoryStack.length > 30) studioHistoryStack.shift();
+                studioRedoStack = [];
+            }
+        }
+
+        function undoBuilderState() {
+            if (studioHistoryStack.length <= 1) return;
+            const current = studioHistoryStack.pop();
+            studioRedoStack.push(current);
+            const prev = JSON.parse(studioHistoryStack[studioHistoryStack.length - 1]);
+            restoreStudioSnapshot(prev);
+        }
+
+        function redoBuilderState() {
+            if (studioRedoStack.length === 0) return;
+            const next = JSON.parse(studioRedoStack.pop());
+            studioHistoryStack.push(JSON.stringify(next));
+            restoreStudioSnapshot(next);
+        }
+
+        function restoreStudioSnapshot(snap) {
+            builderBlocks = snap.blocks || [];
+            coupleFrameStyle = snap.frame || "circle";
+            (snap.plugins || []).forEach(sp => {
+                const found = STUDIO_PLUGINS_CATALOG.find(p => p.id === sp.id);
+                if (found) found.enabled = sp.enabled;
+            });
+            if (!builderBlocks.some(b => b.id === selectedBlockId)) {
+                selectedBlockId = builderBlocks.length > 0 ? builderBlocks[0].id : null;
+            }
+            renderStudioPluginsList();
+            renderBuilderCanvasList();
+            renderBuilderBlockEditor();
+            renderShapeInspector();
+            renderBuilderLivePreview();
+        }
+
+        window.addEventListener("message", (event) => {
+            const msg = event.data;
+            if (!msg || typeof msg !== "object") return;
+            if (msg.type === "STUDIO_SELECT_BLOCK") {
+                selectedBlockId = msg.blockId;
+                selectedShapeId = null;
+                switchRightStudioTab("block");
+                renderBuilderCanvasList();
+                renderBuilderBlockEditor();
+            } else if (msg.type === "STUDIO_SELECT_SHAPE") {
+                selectedBlockId = msg.blockId;
+                selectedShapeId = msg.shapeId;
+                switchRightStudioTab("shape");
+                renderBuilderCanvasList();
+                renderShapeInspector();
+            } else if (msg.type === "STUDIO_MOVE_SHAPE") {
+                const blk = builderBlocks.find(b => b.id === msg.blockId);
+                if (blk && Array.isArray(blk.shapes)) {
+                    const shp = blk.shapes.find(s => s.id === msg.shapeId);
+                    if (shp) {
+                        shp.x = Math.round(msg.x);
+                        shp.y = Math.round(msg.y);
+                        selectedBlockId = blk.id;
+                        selectedShapeId = shp.id;
+                        switchRightStudioTab("shape");
+                        renderShapeInspector();
+                        pushStudioHistory();
+                    }
+                }
+            }
+        });
+
+        function switchLeftStudioTab(tab) {
+            const tabs = ["widgets", "shapes", "plugins", "layers"];
+            tabs.forEach(t => {
+                const btn = document.getElementById("leftTab" + t.charAt(0).toUpperCase() + t.slice(1));
+                const pane = document.getElementById("leftPane" + t.charAt(0).toUpperCase() + t.slice(1));
+                if (btn) btn.className = t === tab ? "py-2 rounded-xl studio-tab-active transition flex flex-col items-center gap-0.5" : "py-2 rounded-xl text-slate-600 hover:text-slate-900 transition flex flex-col items-center gap-0.5";
+                if (pane) pane.classList.toggle("hidden", t !== tab);
+            });
+        }
+
+        function switchRightStudioTab(tab) {
+            const tabs = ["block", "shape", "global"];
+            tabs.forEach(t => {
+                const btn = document.getElementById("rightTab" + t.charAt(0).toUpperCase() + t.slice(1));
+                const pane = document.getElementById("rightPane" + t.charAt(0).toUpperCase() + t.slice(1));
+                if (btn) btn.className = t === tab ? "py-2 rounded-xl studio-tab-active transition" : "py-2 rounded-xl text-slate-600 hover:text-slate-900 transition";
+                if (pane) pane.classList.toggle("hidden", t !== tab);
+            });
+        }
 
         function createDefaultBlockData(type) {
-            const id = "blk_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+            const id = "blk_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+            const baseStyle = {
+                paddingY: 48,
+                bgColor: "",
+                textColor: "",
+                textAlign: "center",
+                shapes: []
+            };
             switch (type) {
                 case "cover":
                     return {
-                        id, type,
+                        id, type, ...baseStyle,
                         subtitle: "THE WEDDING OF",
                         title: "Rina & Dimas",
                         dateText: "Sabtu, 20 Desember 2026",
                         buttonText: "Buka Undangan",
-                        bgImage: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80"
+                        bgImage: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80",
+                        shapes: [
+                            { id: "shp_init_1", preset: "sparkle", color: "#f59e0b", opacity: 0.45, size: 54, x: 12, y: 14, rotate: 15, zIndex: 1 },
+                            { id: "shp_init_2", preset: "sparkle", color: "#f59e0b", opacity: 0.4, size: 42, x: 82, y: 76, rotate: -20, zIndex: 1 }
+                        ]
                     };
                 case "quote":
                     return {
-                        id, type,
+                        id, type, ...baseStyle,
                         arabic: "وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُمْ مِنْ أَنْفُسِكُمْ أَزْوَاجًا لِتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُمْ مَوَدَّةً وَرَحْمَةً",
                         text: "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu isteri-isteri dari jenismu sendiri, supaya kamu cenderung dan merasa tenteram kepadanya.",
-                        source: "QS. Ar-Rum: 21"
+                        source: "QS. Ar-Rum: 21",
+                        shapes: [
+                            { id: "shp_init_3", preset: "blob1", color: "#d97706", opacity: 0.12, size: 150, x: 5, y: 10, rotate: 0, zIndex: 0 }
+                        ]
                     };
                 case "couple":
                     return {
-                        id, type,
+                        id, type, ...baseStyle,
                         heading: "Mempelai Berbahagia",
                         brideName: "Rina Amelia, S.Kom",
                         brideParents: "Putri dari Bpk. Hendra Wijaya & Ibu Siti Aminah",
                         bridePhoto: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80",
                         groomName: "Dimas Pratama, S.T",
                         groomParents: "Putra dari Bpk. Ahmad Fauzi & Ibu Ratna Dewi",
-                        groomPhoto: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80"
+                        groomPhoto: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80",
+                        shapes: [
+                            { id: "shp_init_4", preset: "ring", color: "#b4833e", opacity: 0.35, size: 70, x: 42, y: 6, rotate: 0, zIndex: 1 }
+                        ]
+                    };
+                case "lovestory":
+                    return {
+                        id, type, ...baseStyle,
+                        heading: "Kisah Cinta Kami",
+                        story1Year: "2022 • Pertama Bertemu",
+                        story1Text: "Pertemuan pertama kami di kampus menjadi awal perkenalan sederhana yang penuh kesan.",
+                        story2Year: "2024 • Menjalin Komitmen",
+                        story2Text: "Setelah saling mengenal keluarga masing-masing, kami mantap melangkah ke jenjang lebih serius.",
+                        story3Year: "2026 • Lamaran & Pernikahan",
+                        story3Text: "Atas restu kedua orang tua, kami mengikat janji suci untuk membangun keluarga sakinah."
                     };
                 case "countdown":
                     return {
-                        id, type,
+                        id, type, ...baseStyle,
                         heading: "Menuju Hari Bahagia",
                         targetIso: "2026-12-20T09:00"
                     };
                 case "event":
                     return {
-                        id, type,
+                        id, type, ...baseStyle,
                         heading: "Rangkaian Acara",
                         event1Title: "Akad Nikah",
                         event1Time: "Sabtu, 20 Desember 2026 • 08.00 - 10.00 WIB",
@@ -1679,16 +1977,23 @@ Terima kasih.`
                     };
                 case "gallery":
                     return {
-                        id, type,
+                        id, type, ...baseStyle,
                         heading: "Galeri Momen Bahagia",
                         photo1: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=600&q=80",
                         photo2: "https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=600&q=80",
                         photo3: "https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=600&q=80",
                         photo4: "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=600&q=80"
                     };
+                case "video":
+                    return {
+                        id, type, ...baseStyle,
+                        heading: "Video Prewedding",
+                        youtubeUrl: "https://www.youtube.com/watch?v=ysz5S6PUM-U",
+                        caption: "Momen kebersamaan sebelum hari bahagia kami."
+                    };
                 case "gift":
                     return {
-                        id, type,
+                        id, type, ...baseStyle,
                         heading: "Tanda Kasih & Amplop Digital",
                         subtitle: "Doa restu Anda merupakan karunia yang sangat berarti bagi kami. Namun jika memberi adalah ungkapan tanda kasih, Anda dapat memberi kado secara cashless.",
                         bankName: "Bank BCA",
@@ -1697,14 +2002,14 @@ Terima kasih.`
                     };
                 case "rsvp":
                     return {
-                        id, type,
+                        id, type, ...baseStyle,
                         heading: "Konfirmasi Kehadiran & Ucapan",
                         subtitle: "Kirimkan doa terbaik dan konfirmasi kehadiran Anda untuk kedua mempelai."
                     };
                 case "closing":
                 default:
                     return {
-                        id, type: "closing",
+                        id, type: "closing", ...baseStyle,
                         message: "Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir untuk memberikan doa restu.",
                         coupleSignature: "Rina & Dimas",
                         footerBrand: "Digital Invitation by Kayuna Studio"
@@ -1713,7 +2018,6 @@ Terima kasih.`
         }
 
         function initBuilderStudio() {
-            // Render palet komponen di sisi kiri
             const paletteEl = document.getElementById('builderPaletteList');
             paletteEl.innerHTML = "";
             BUILDER_COMPONENT_CATALOG.forEach(item => {
@@ -1722,13 +2026,13 @@ Terima kasih.`
                 div.ondragstart = (e) => {
                     e.dataTransfer.setData("text/new-block-type", item.type);
                 };
-                div.className = "bg-white hover:bg-amber-50/70 border border-slate-200 hover:border-amber-300 rounded-2xl p-2.5 flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing transition shadow-sm";
+                div.className = "bg-white hover:bg-amber-50/80 border border-slate-200 hover:border-amber-400 rounded-xl p-2 flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing transition shadow-sm";
                 div.innerHTML = `
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="text-lg flex-shrink-0">${item.icon}</span>
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-base flex-shrink-0">${item.icon}</span>
                         <div class="min-w-0">
-                            <div class="text-xs font-bold text-slate-800 truncate">${item.label}</div>
-                            <div class="text-[10px] text-slate-400 truncate">${item.desc}</div>
+                            <div class="text-[11px] font-bold text-slate-800 truncate">${item.label}</div>
+                            <div class="text-[9px] text-slate-400 truncate">${item.desc}</div>
                         </div>
                     </div>
                     <button type="button" onclick="tambahBlokBuilder('${item.type}')" class="bg-slate-900 hover:bg-amber-600 text-white font-black text-xs w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 transition">+</button>
@@ -1736,7 +2040,22 @@ Terima kasih.`
                 paletteEl.appendChild(div);
             });
 
-            // Isi susunan awal default
+            const shapeGal = document.getElementById('canvaShapeGallery');
+            shapeGal.innerHTML = "";
+            CANVA_SHAPE_PRESETS.forEach(shp => {
+                const btn = document.createElement('button');
+                btn.type = "button";
+                btn.onclick = () => tambahShapeKeBlokAktif(shp.id);
+                btn.className = "shape-thumb bg-white border border-slate-200 hover:border-indigo-400 rounded-xl p-2 flex flex-col items-center justify-center gap-1 transition";
+                btn.innerHTML = `
+                    <svg viewBox="0 0 100 100" class="w-8 h-8 text-indigo-600 fill-current">${shp.svg}</svg>
+                    <span class="text-[9px] font-bold text-slate-600 truncate w-full text-center">${shp.name}</span>
+                `;
+                shapeGal.appendChild(btn);
+            });
+
+            renderStudioPluginsList();
+
             builderBlocks = [
                 createDefaultBlockData("cover"),
                 createDefaultBlockData("quote"),
@@ -1749,8 +2068,56 @@ Terima kasih.`
                 createDefaultBlockData("closing")
             ];
             selectedBlockId = builderBlocks[0].id;
+            selectedShapeId = builderBlocks[0].shapes[0].id;
+            pushStudioHistory();
             renderBuilderCanvasList();
             renderBuilderBlockEditor();
+            renderShapeInspector();
+            renderBuilderLivePreview();
+        }
+
+        function renderStudioPluginsList() {
+            const listEl = document.getElementById('studioPluginsList');
+            if (!listEl) return;
+            listEl.innerHTML = "";
+            let activeCount = 0;
+
+            STUDIO_PLUGINS_CATALOG.forEach(plg => {
+                if (plg.enabled) activeCount++;
+                const card = document.createElement('div');
+                card.className = `p-2.5 rounded-xl border transition ${plg.enabled ? 'bg-indigo-50/50 border-indigo-200' : 'bg-white border-slate-200'}`;
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-start gap-2">
+                            <span class="text-base mt-0.5">${plg.icon}</span>
+                            <div>
+                                <div class="text-[11px] font-black text-slate-800">${plg.name}</div>
+                                <p class="text-[9px] text-slate-500 leading-snug mt-0.5">${plg.desc}</p>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer flex-shrink-0 mt-0.5">
+                            <input type="checkbox" ${plg.enabled ? 'checked' : ''} onchange="toggleStudioPlugin('${plg.id}', this.checked)" class="sr-only peer">
+                            <div class="w-8 h-4 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </label>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+            document.getElementById('lblActivePluginCount').innerText = `${activeCount} Aktif`;
+        }
+
+        function toggleStudioPlugin(pluginId, isEnabled) {
+            const plg = STUDIO_PLUGINS_CATALOG.find(p => p.id === pluginId);
+            if (!plg) return;
+            plg.enabled = isEnabled;
+            renderStudioPluginsList();
+            pushStudioHistory();
+            renderBuilderLivePreview();
+        }
+
+        function setCoupleFrameShape(shapeName) {
+            coupleFrameStyle = shapeName;
+            pushStudioHistory();
             renderBuilderLivePreview();
         }
 
@@ -1758,9 +2125,33 @@ Terima kasih.`
             const newBlock = createDefaultBlockData(type);
             builderBlocks.push(newBlock);
             selectedBlockId = newBlock.id;
+            selectedShapeId = null;
+            pushStudioHistory();
             renderBuilderCanvasList();
             renderBuilderBlockEditor();
             renderBuilderLivePreview();
+        }
+
+        function duplicateSelectedBlock() {
+            const idx = builderBlocks.findIndex(b => b.id === selectedBlockId);
+            if (idx === -1) return;
+            const clone = JSON.parse(JSON.stringify(builderBlocks[idx]));
+            clone.id = "blk_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+            if (Array.isArray(clone.shapes)) {
+                clone.shapes.forEach((s, i) => s.id = "shp_" + Date.now() + "_" + i);
+            }
+            builderBlocks.splice(idx + 1, 0, clone);
+            selectedBlockId = clone.id;
+            pushStudioHistory();
+            renderBuilderCanvasList();
+            renderBuilderBlockEditor();
+            renderBuilderLivePreview();
+        }
+
+        function deleteSelectedBlock() {
+            const idx = builderBlocks.findIndex(b => b.id === selectedBlockId);
+            if (idx === -1) return;
+            hapusBlokBuilder(idx);
         }
 
         function handleCanvasDragOver(e) {
@@ -1781,17 +2172,18 @@ Terima kasih.`
             zone.innerHTML = "";
 
             if (builderBlocks.length === 0) {
-                zone.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 italic">Seret komponen dari panel kiri ke sini untuk mulai menyusun undangan.</div>`;
+                zone.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 italic">Seret komponen dari tab Blok WP ke sini.</div>`;
                 return;
             }
 
             builderBlocks.forEach((blk, idx) => {
                 const meta = BUILDER_COMPONENT_CATALOG.find(c => c.type === blk.type) || { icon: "📄", label: blk.type };
                 const isSelected = blk.id === selectedBlockId;
+                const shapeCount = (blk.shapes || []).length;
 
                 const row = document.createElement('div');
                 row.draggable = true;
-                row.className = `p-2.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition ${isSelected ? 'bg-amber-50 border-amber-400 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'}`;
+                row.className = `p-2 rounded-xl border flex items-center justify-between gap-1.5 cursor-pointer transition ${isSelected ? 'bg-amber-50 border-amber-400 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'}`;
 
                 row.ondragstart = (e) => {
                     draggedBlockIndex = idx;
@@ -1806,9 +2198,7 @@ Terima kasih.`
                     e.preventDefault();
                     row.classList.add('builder-drop-target');
                 };
-                row.ondragleave = () => {
-                    row.classList.remove('builder-drop-target');
-                };
+                row.ondragleave = () => row.classList.remove('builder-drop-target');
                 row.ondrop = (e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -1819,6 +2209,7 @@ Terima kasih.`
                         const created = createDefaultBlockData(newType);
                         builderBlocks.splice(idx, 0, created);
                         selectedBlockId = created.id;
+                        pushStudioHistory();
                         renderBuilderCanvasList();
                         renderBuilderBlockEditor();
                         renderBuilderLivePreview();
@@ -1828,6 +2219,7 @@ Terima kasih.`
                     if (draggedBlockIndex !== null && draggedBlockIndex !== idx) {
                         const [moved] = builderBlocks.splice(draggedBlockIndex, 1);
                         builderBlocks.splice(idx, 0, moved);
+                        pushStudioHistory();
                         renderBuilderCanvasList();
                         renderBuilderLivePreview();
                     }
@@ -1835,20 +2227,23 @@ Terima kasih.`
 
                 row.onclick = () => {
                     selectedBlockId = blk.id;
+                    switchRightStudioTab("block");
                     renderBuilderCanvasList();
                     renderBuilderBlockEditor();
+                    renderShapeInspector();
                 };
 
                 row.innerHTML = `
-                    <div class="flex items-center gap-2 min-w-0">
+                    <div class="flex items-center gap-1.5 min-w-0">
                         <span class="text-slate-400 cursor-grab select-none font-bold">⠿</span>
                         <span>${meta.icon}</span>
-                        <span class="text-xs font-bold text-slate-800 truncate">${meta.label}</span>
+                        <span class="text-[11px] font-bold text-slate-800 truncate">${meta.label}</span>
+                        ${shapeCount > 0 ? `<span class="text-[9px] bg-indigo-100 text-indigo-700 px-1.5 rounded-full font-bold">${shapeCount}🔷</span>` : ""}
                     </div>
-                    <div class="flex items-center gap-1 flex-shrink-0" onclick="event.stopPropagation()">
-                        <button type="button" onclick="geserBlokBuilder(${idx}, -1)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600" title="Naik">↑</button>
-                        <button type="button" onclick="geserBlokBuilder(${idx}, 1)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600" title="Turun">↓</button>
-                        <button type="button" onclick="hapusBlokBuilder(${idx})" class="text-[10px] px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600" title="Hapus">✕</button>
+                    <div class="flex items-center gap-0.5 flex-shrink-0" onclick="event.stopPropagation()">
+                        <button type="button" onclick="geserBlokBuilder(${idx}, -1)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600">↑</button>
+                        <button type="button" onclick="geserBlokBuilder(${idx}, 1)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600">↓</button>
+                        <button type="button" onclick="hapusBlokBuilder(${idx})" class="text-[10px] px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600">✕</button>
                     </div>
                 `;
                 zone.appendChild(row);
@@ -1860,6 +2255,7 @@ Terima kasih.`
             if (targetIdx < 0 || targetIdx >= builderBlocks.length) return;
             const [item] = builderBlocks.splice(index, 1);
             builderBlocks.splice(targetIdx, 0, item);
+            pushStudioHistory();
             renderBuilderCanvasList();
             renderBuilderLivePreview();
         }
@@ -1867,9 +2263,187 @@ Terima kasih.`
         function hapusBlokBuilder(index) {
             builderBlocks.splice(index, 1);
             selectedBlockId = builderBlocks.length > 0 ? builderBlocks[0].id : null;
+            selectedShapeId = null;
+            pushStudioHistory();
             renderBuilderCanvasList();
             renderBuilderBlockEditor();
+            renderShapeInspector();
             renderBuilderLivePreview();
+        }
+
+        /* =========================================================
+           CANVA SHAPE ENGINE (TAMBAH, EDIT UKURAN, POSISI, ROTASI, WARNA)
+           ========================================================= */
+        function tambahShapeKeBlokAktif(presetId) {
+            if (builderBlocks.length === 0) {
+                tambahBlokBuilder("cover");
+            }
+            const blk = builderBlocks.find(b => b.id === selectedBlockId) || builderBlocks[0];
+            if (!Array.isArray(blk.shapes)) blk.shapes = [];
+
+            const accent = document.getElementById('bldCustomAccentColor')?.value || "#b4833e";
+            const newShape = {
+                id: "shp_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+                preset: presetId,
+                color: accent,
+                opacity: 0.45,
+                size: 80,
+                x: 35,
+                y: 25,
+                rotate: 0,
+                zIndex: 1
+            };
+            blk.shapes.push(newShape);
+            selectedBlockId = blk.id;
+            selectedShapeId = newShape.id;
+
+            switchRightStudioTab("shape");
+            pushStudioHistory();
+            renderBuilderCanvasList();
+            renderShapeInspector();
+            renderBuilderLivePreview();
+        }
+
+        function updateSelectedShapeProp(key, val) {
+            const blk = builderBlocks.find(b => b.id === selectedBlockId);
+            if (!blk || !Array.isArray(blk.shapes)) return;
+            const shp = blk.shapes.find(s => s.id === selectedShapeId);
+            if (!shp) return;
+
+            shp[key] = val;
+            renderShapeInspector(false);
+            renderBuilderLivePreview();
+        }
+
+        function hapusShapeTerpilih() {
+            const blk = builderBlocks.find(b => b.id === selectedBlockId);
+            if (!blk || !Array.isArray(blk.shapes)) return;
+            blk.shapes = blk.shapes.filter(s => s.id !== selectedShapeId);
+            selectedShapeId = blk.shapes.length > 0 ? blk.shapes[0].id : null;
+            pushStudioHistory();
+            renderBuilderCanvasList();
+            renderShapeInspector();
+            renderBuilderLivePreview();
+        }
+
+        function duplikatShapeTerpilih() {
+            const blk = builderBlocks.find(b => b.id === selectedBlockId);
+            if (!blk || !Array.isArray(blk.shapes)) return;
+            const shp = blk.shapes.find(s => s.id === selectedShapeId);
+            if (!shp) return;
+            const copy = { ...shp, id: "shp_" + Date.now(), x: Math.min(85, shp.x + 8), y: Math.min(85, shp.y + 8) };
+            blk.shapes.push(copy);
+            selectedShapeId = copy.id;
+            pushStudioHistory();
+            renderBuilderCanvasList();
+            renderShapeInspector();
+            renderBuilderLivePreview();
+        }
+
+        function renderShapeInspector(fullRebuild = true) {
+            const box = document.getElementById('shapeInspectorContainer');
+            if (!box) return;
+            const blk = builderBlocks.find(b => b.id === selectedBlockId);
+            if (!blk) {
+                box.innerHTML = `<p class="text-slate-400 italic text-[11px] py-4 text-center">Pilih salah satu bagian undangan terlebih dahulu.</p>`;
+                return;
+            }
+
+            const shapes = blk.shapes || [];
+            if (shapes.length === 0) {
+                box.innerHTML = `
+                    <div class="text-center py-6 space-y-2">
+                        <p class="text-slate-400 italic text-[11px]">Bagian ini belum memiliki shape dekorasi.</p>
+                        <button type="button" onclick="switchLeftStudioTab('shapes')" class="bg-indigo-600 text-white font-bold text-xs px-3.5 py-2 rounded-xl">+ Pilih Shape Canva</button>
+                    </div>`;
+                return;
+            }
+
+            if (!shapes.some(s => s.id === selectedShapeId)) {
+                selectedShapeId = shapes[0].id;
+            }
+            const shp = shapes.find(s => s.id === selectedShapeId);
+
+            if (!fullRebuild) return;
+
+            let selectorChips = `<div class="flex flex-wrap gap-1 mb-2">`;
+            shapes.forEach((s, i) => {
+                const pMeta = CANVA_SHAPE_PRESETS.find(p => p.id === s.preset) || { name: s.preset };
+                const active = s.id === selectedShapeId;
+                selectorChips += `<button type="button" onclick="selectedShapeId='${s.id}';renderShapeInspector();" class="text-[10px] font-bold px-2 py-1 rounded-lg border ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200'}">#${i + 1} ${pMeta.name}</button>`;
+            });
+            selectorChips += `</div>`;
+
+            box.innerHTML = `
+                ${selectorChips}
+                <div class="bg-slate-50 border border-slate-200 p-3 rounded-2xl space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-black text-slate-600 uppercase">Properti Shape Aktif</span>
+                        <div class="flex gap-1">
+                            <button type="button" onclick="duplikatShapeTerpilih()" class="text-[10px] font-bold bg-white border border-slate-200 px-2 py-0.5 rounded-lg">📋 Copy</button>
+                            <button type="button" onclick="hapusShapeTerpilih()" class="text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200 px-2 py-0.5 rounded-lg">🗑️ Hapus</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Bentuk Shape</label>
+                            <select onchange="updateSelectedShapeProp('preset', this.value);renderShapeInspector();" class="w-full border border-slate-200 p-1.5 rounded-xl bg-white font-bold">
+                                ${CANVA_SHAPE_PRESETS.map(p => `<option value="${p.id}" ${p.id === shp.preset ? 'selected' : ''}>${p.name}</option>`).join("")}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Warna Shape</label>
+                            <input type="color" value="${shp.color}" oninput="updateSelectedShapeProp('color', this.value)" class="w-full h-8 rounded-xl border border-slate-200 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-0.5">
+                            <span>Ukuran (Scale)</span><span>${shp.size}px</span>
+                        </div>
+                        <input type="range" min="20" max="360" value="${shp.size}" oninput="updateSelectedShapeProp('size', parseInt(this.value));this.previousElementSibling.lastElementChild.innerText=this.value+'px'" class="w-full accent-indigo-600">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-0.5">
+                                <span>Posisi X (%)</span><span>${shp.x}%</span>
+                            </div>
+                            <input type="range" min="-20" max="100" value="${shp.x}" oninput="updateSelectedShapeProp('x', parseInt(this.value));this.previousElementSibling.lastElementChild.innerText=this.value+'%'" class="w-full accent-indigo-600">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-0.5">
+                                <span>Posisi Y (%)</span><span>${shp.y}%</span>
+                            </div>
+                            <input type="range" min="-20" max="100" value="${shp.y}" oninput="updateSelectedShapeProp('y', parseInt(this.value));this.previousElementSibling.lastElementChild.innerText=this.value+'%'" class="w-full accent-indigo-600">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-0.5">
+                                <span>Rotasi (°)</span><span>${shp.rotate}°</span>
+                            </div>
+                            <input type="range" min="-180" max="180" value="${shp.rotate}" oninput="updateSelectedShapeProp('rotate', parseInt(this.value));this.previousElementSibling.lastElementChild.innerText=this.value+'°'" class="w-full accent-indigo-600">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-0.5">
+                                <span>Transparansi</span><span>${Math.round(shp.opacity * 100)}%</span>
+                            </div>
+                            <input type="range" min="5" max="100" value="${Math.round(shp.opacity * 100)}" oninput="updateSelectedShapeProp('opacity', parseInt(this.value)/100);this.previousElementSibling.lastElementChild.innerText=this.value+'%'" class="w-full accent-indigo-600">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Urutan Layer (Z-Index)</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="updateSelectedShapeProp('zIndex', 0)" class="py-1.5 rounded-xl border text-[10px] font-bold ${shp.zIndex === 0 ? 'bg-slate-900 text-white' : 'bg-white text-slate-700'}">⬇️ Di Belakang Teks</button>
+                            <button type="button" onclick="updateSelectedShapeProp('zIndex', 2)" class="py-1.5 rounded-xl border text-[10px] font-bold ${shp.zIndex > 0 ? 'bg-slate-900 text-white' : 'bg-white text-slate-700'}">⬆️ Di Depan Teks</button>
+                        </div>
+                    </div>
+                </div>
+            `;
         }
 
         function updateSelectedBlockProp(key, val) {
@@ -1906,18 +2480,18 @@ Terima kasih.`
             const blk = builderBlocks.find(b => b.id === selectedBlockId);
 
             if (!blk) {
-                titleEl.innerText = "✏️ Edit Konten Bagian";
-                form.innerHTML = `<p class="text-slate-400 italic text-[11px] py-4 text-center">Pilih salah satu bagian di atas untuk mengedit.</p>`;
+                titleEl.innerText = "✏️ Edit Bagian Terpilih";
+                form.innerHTML = `<p class="text-slate-400 italic text-[11px] py-4 text-center">Klik salah satu bagian di kanvas atau di tab Susunan untuk mengedit.</p>`;
                 return;
             }
 
             const meta = BUILDER_COMPONENT_CATALOG.find(c => c.type === blk.type) || { icon: "✏️", label: blk.type };
-            titleEl.innerText = `${meta.icon} Edit: ${meta.label}`;
+            titleEl.innerText = `${meta.icon} ${meta.label}`;
 
             let html = "";
             if (blk.type === "cover") {
                 html += createFieldInput("Subjudul Atas", "subtitle", blk.subtitle);
-                html += createFieldInput("Nama Pasangan", "title", blk.title);
+                html += createFieldInput("Nama Pasangan / Acara", "title", blk.title);
                 html += createFieldInput("Teks Tanggal", "dateText", blk.dateText);
                 html += createFieldInput("Teks Tombol Buka", "buttonText", blk.buttonText);
                 html += createFieldInput("URL Gambar Background", "bgImage", blk.bgImage);
@@ -1928,11 +2502,19 @@ Terima kasih.`
             } else if (blk.type === "couple") {
                 html += createFieldInput("Judul Bagian", "heading", blk.heading);
                 html += createFieldInput("Nama Mempelai Wanita", "brideName", blk.brideName);
-                html += createFieldInput("Orang Tua Mempelai Wanita", "brideParents", blk.brideParents);
+                html += createFieldInput("Orang Tua Wanita", "brideParents", blk.brideParents);
                 html += createFieldInput("URL Foto Wanita", "bridePhoto", blk.bridePhoto);
                 html += createFieldInput("Nama Mempelai Pria", "groomName", blk.groomName);
-                html += createFieldInput("Orang Tua Mempelai Pria", "groomParents", blk.groomParents);
+                html += createFieldInput("Orang Tua Pria", "groomParents", blk.groomParents);
                 html += createFieldInput("URL Foto Pria", "groomPhoto", blk.groomPhoto);
+            } else if (blk.type === "lovestory") {
+                html += createFieldInput("Judul Timeline", "heading", blk.heading);
+                html += createFieldInput("Momen 1 (Judul)", "story1Year", blk.story1Year);
+                html += createFieldInput("Momen 1 (Cerita)", "story1Text", blk.story1Text, true);
+                html += createFieldInput("Momen 2 (Judul)", "story2Year", blk.story2Year);
+                html += createFieldInput("Momen 2 (Cerita)", "story2Text", blk.story2Text, true);
+                html += createFieldInput("Momen 3 (Judul)", "story3Year", blk.story3Year);
+                html += createFieldInput("Momen 3 (Cerita)", "story3Text", blk.story3Text, true);
             } else if (blk.type === "countdown") {
                 html += createFieldInput("Judul Hitung Mundur", "heading", blk.heading);
                 html += createFieldInput("Waktu Target (YYYY-MM-DDTHH:MM)", "targetIso", blk.targetIso);
@@ -1951,6 +2533,10 @@ Terima kasih.`
                 html += createFieldInput("URL Foto 2", "photo2", blk.photo2);
                 html += createFieldInput("URL Foto 3", "photo3", blk.photo3);
                 html += createFieldInput("URL Foto 4", "photo4", blk.photo4);
+            } else if (blk.type === "video") {
+                html += createFieldInput("Judul Video", "heading", blk.heading);
+                html += createFieldInput("Link YouTube", "youtubeUrl", blk.youtubeUrl);
+                html += createFieldInput("Keterangan Video", "caption", blk.caption);
             } else if (blk.type === "gift") {
                 html += createFieldInput("Judul Amplop Digital", "heading", blk.heading);
                 html += createFieldInput("Keterangan", "subtitle", blk.subtitle, true);
@@ -1965,131 +2551,276 @@ Terima kasih.`
                 html += createFieldInput("Nama Pasangan", "coupleSignature", blk.coupleSignature);
                 html += createFieldInput("Watermark Studio", "footerBrand", blk.footerBrand);
             }
+
+            html += `
+                <div class="border-t border-slate-200 pt-2.5 mt-2 space-y-2">
+                    <span class="block text-[10px] font-black text-indigo-700 uppercase">🎨 Gaya & Tata Letak Seksi (Elementor)</span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-1">Jarak Atas/Bawah (px)</label>
+                            <input type="number" min="0" max="140" value="${blk.paddingY ?? 48}" oninput="updateSelectedBlockProp('paddingY', parseInt(this.value)||0)" class="w-full border border-slate-200 p-1.5 rounded-xl bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-1">Perataan Teks</label>
+                            <select onchange="updateSelectedBlockProp('textAlign', this.value)" class="w-full border border-slate-200 p-1.5 rounded-xl bg-white font-bold">
+                                <option value="center" ${(blk.textAlign || 'center') === 'center' ? 'selected' : ''}>Rata Tengah</option>
+                                <option value="left" ${blk.textAlign === 'left' ? 'selected' : ''}>Rata Kiri</option>
+                                <option value="right" ${blk.textAlign === 'right' ? 'selected' : ''}>Rata Kanan</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-1">Warna Latar Seksi</label>
+                            <div class="flex gap-1">
+                                <input type="color" value="${blk.bgColor || '#ffffff'}" oninput="updateSelectedBlockProp('bgColor', this.value)" class="w-full h-8 rounded-lg border border-slate-200 cursor-pointer">
+                                <button type="button" onclick="updateSelectedBlockProp('bgColor', '')" class="text-[10px] px-2 bg-slate-100 rounded-lg font-bold" title="Reset Transparan">↺</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 mb-1">Warna Teks Khusus</label>
+                            <div class="flex gap-1">
+                                <input type="color" value="${blk.textColor || '#1e293b'}" oninput="updateSelectedBlockProp('textColor', this.value)" class="w-full h-8 rounded-lg border border-slate-200 cursor-pointer">
+                                <button type="button" onclick="updateSelectedBlockProp('textColor', '')" class="text-[10px] px-2 bg-slate-100 rounded-lg font-bold" title="Reset Default">↺</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
             form.innerHTML = html;
         }
 
-        function generateCompleteHtmlFromBuilder() {
+        function applyThemePresetAndRefresh() {
+            const themeKey = document.getElementById('builderThemePreset').value;
+            const themes = {
+                gold: { bg: "#fdfbf7", accent: "#b4833e" },
+                sage: { bg: "#f4f7f4", accent: "#4d7c5b" },
+                rose: { bg: "#fdf6f7", accent: "#b85d6f" },
+                midnight: { bg: "#0f172a", accent: "#eab308" },
+                terracotta: { bg: "#fdf8f5", accent: "#c2593f" },
+                lavender: { bg: "#f7f5fc", accent: "#7c5cbf" }
+            };
+            const t = themes[themeKey] || themes.gold;
+            document.getElementById('bldCustomAccentColor').value = t.accent;
+            document.getElementById('bldCustomBgColor').value = t.bg;
+            renderBuilderLivePreview();
+        }
+
+        function getCoupleFrameCss() {
+            switch (coupleFrameStyle) {
+                case "arch": return "border-radius: 999px 999px 16px 16px; width: 130px; height: 165px;";
+                case "rounded": return "border-radius: 24px; width: 135px; height: 135px;";
+                case "oval": return "border-radius: 50%; width: 120px; height: 155px;";
+                case "diamond": return "clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); width: 145px; height: 145px; border: none !important;";
+                case "hexagon": return "clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%); width: 145px; height: 145px; border: none !important;";
+                case "circle":
+                default: return "border-radius: 999px; width: 130px; height: 130px;";
+            }
+        }
+
+        function renderShapesOverlayHtml(blk, isEditorMode) {
+            if (!Array.isArray(blk.shapes) || blk.shapes.length === 0) return "";
+            return blk.shapes.map(shp => {
+                const preset = CANVA_SHAPE_PRESETS.find(p => p.id === shp.preset) || CANVA_SHAPE_PRESETS[0];
+                const isSelected = isEditorMode && shp.id === selectedShapeId;
+                const editorAttrs = isEditorMode
+                    ? `data-shape-id="${shp.id}" data-block-id="${blk.id}" class="studio-shape-item" style="position:absolute;left:${shp.x}%;top:${shp.y}%;width:${shp.size}px;height:${shp.size}px;color:${shp.color};opacity:${shp.opacity};transform:rotate(${shp.rotate}deg);z-index:${shp.zIndex};cursor:move;${isSelected ? 'outline:2px dashed #4f46e5;outline-offset:3px;' : ''}"`
+                    : `style="position:absolute;left:${shp.x}%;top:${shp.y}%;width:${shp.size}px;height:${shp.size}px;color:${shp.color};opacity:${shp.opacity};transform:rotate(${shp.rotate}deg);z-index:${shp.zIndex};pointer-events:none;"`;
+
+                return `<div ${editorAttrs}><svg viewBox="0 0 100 100" style="width:100%;height:100%;fill:currentColor;overflow:visible;">${preset.svg}</svg></div>`;
+            }).join("");
+        }
+
+        function extractYoutubeEmbedUrl(url) {
+            if (!url) return "";
+            const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{6,})/);
+            return m ? `https://www.youtube.com/embed/${m[1]}` : url;
+        }
+
+        function generateCompleteHtmlFromBuilder(isEditorMode = false) {
             const themeKey = document.getElementById('builderThemePreset').value;
             const fontKey = document.getElementById('builderFontPreset').value;
             const globalTitle = document.getElementById('bldGlobalTitle').value.trim() || "Undangan Digital";
             const musicUrl = document.getElementById('bldGlobalMusic').value.trim();
             const enableGuest = document.getElementById('bldEnableGuestParam').checked;
+            const customAccent = document.getElementById('bldCustomAccentColor')?.value;
+            const customBg = document.getElementById('bldCustomBgColor')?.value;
+            const customCss = document.getElementById('bldCustomCss')?.value || "";
 
             const themes = {
                 gold: { bg: "#fdfbf7", card: "#ffffff", text: "#2c241b", accent: "#b4833e", soft: "#f5efe6" },
                 sage: { bg: "#f4f7f4", card: "#ffffff", text: "#1f2d24", accent: "#4d7c5b", soft: "#e6efe8" },
                 rose: { bg: "#fdf6f7", card: "#ffffff", text: "#382226", accent: "#b85d6f", soft: "#f8e8eb" },
-                midnight: { bg: "#0f172a", card: "#1e293b", text: "#f8fafc", accent: "#eab308", soft: "#334155" }
+                midnight: { bg: "#0f172a", card: "#1e293b", text: "#f8fafc", accent: "#eab308", soft: "#334155" },
+                terracotta: { bg: "#fdf8f5", card: "#ffffff", text: "#3b231d", accent: "#c2593f", soft: "#f7eae3" },
+                lavender: { bg: "#f7f5fc", card: "#ffffff", text: "#281e3b", accent: "#7c5cbf", soft: "#ece6f8" }
             };
-            const t = themes[themeKey] || themes.gold;
+            const baseTheme = themes[themeKey] || themes.gold;
+            const t = {
+                ...baseTheme,
+                bg: customBg || baseTheme.bg,
+                accent: customAccent || baseTheme.accent
+            };
+
             const fontImport = fontKey === "serif"
                 ? "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+                : fontKey === "script"
+                ? "https://fonts.googleapis.com/css2?family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
                 : "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap";
-            const headingFont = fontKey === "serif" ? "'Cormorant Garamond', Georgia, serif" : "'Plus Jakarta Sans', sans-serif";
+            const headingFont = fontKey === "serif"
+                ? "'Cormorant Garamond', Georgia, serif"
+                : fontKey === "script"
+                ? "'Great Vibes', cursive"
+                : "'Plus Jakarta Sans', sans-serif";
 
+            const isPluginActive = (id) => {
+                const p = STUDIO_PLUGINS_CATALOG.find(item => item.id === id);
+                return p ? p.enabled : false;
+            };
+
+            const frameCss = getCoupleFrameCss();
             let sectionsHtml = "";
+
             builderBlocks.forEach(blk => {
+                const padY = blk.paddingY !== undefined ? blk.paddingY : 48;
+                const align = blk.textAlign || "center";
+                const secBg = blk.bgColor ? `background:${blk.bgColor};` : "";
+                const secTxt = blk.textColor ? `color:${blk.textColor};` : "";
+                const isSelectedBlock = isEditorMode && blk.id === selectedBlockId;
+                const editorOutline = isSelectedBlock ? "outline:2px solid #f59e0b;outline-offset:-2px;" : "";
+                const shapesHtml = renderShapesOverlayHtml(blk, isEditorMode);
+                const revealClass = isPluginActive("scroll_reveal") ? "reveal-sec" : "";
+
+                const wrapStart = `<section data-block-id="${blk.id}" class="studio-section ${revealClass}" style="position:relative;overflow:hidden;padding:${padY}px 1.25rem;text-align:${align};${secBg}${secTxt}${editorOutline}">
+                    ${shapesHtml}
+                    <div style="position:relative;z-index:1;max-width:740px;margin:0 auto;">`;
+                const wrapEnd = `</div></section>`;
+
                 if (blk.type === "cover") {
                     sectionsHtml += `
-                    <section id="coverHero" style="position:relative;min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:2rem;color:#fff;background:linear-gradient(rgba(15,23,42,0.58),rgba(15,23,42,0.72)),url('${blk.bgImage}') center/cover no-repeat;">
-                        <p style="letter-spacing:0.25em;font-size:0.75rem;text-transform:uppercase;opacity:0.9;margin-bottom:0.75rem;">${blk.subtitle}</p>
-                        <h1 style="font-family:${headingFont};font-size:3rem;line-height:1.1;margin:0.25rem 0 0.75rem;font-weight:700;">${blk.title}</h1>
-                        <p style="font-size:0.95rem;opacity:0.95;margin-bottom:2rem;">${blk.dateText}</p>
-                        ${enableGuest ? `<div style="background:rgba(255,255,255,0.14);backdrop-filter:blur(8px);padding:0.85rem 1.5rem;border-radius:1rem;border:1px solid rgba(255,255,255,0.25);margin-bottom:1.75rem;">
-                            <span style="font-size:0.72rem;display:block;opacity:0.85;">Kepada Yth. Bapak/Ibu/Saudara/i:</span>
-                            <strong id="guestNameDisplay" style="font-size:1.05rem;display:block;margin-top:0.2rem;">Tamu Undangan</strong>
-                        </div>` : ""}
-                        <button onclick="bukaUndanganSekarang()" style="background:${t.accent};color:#fff;border:none;padding:0.9rem 2rem;border-radius:999px;font-weight:700;font-size:0.85rem;cursor:pointer;box-shadow:0 10px 25px rgba(0,0,0,0.25);">
-                            💌 ${blk.buttonText}
-                        </button>
+                    <section id="coverHero" data-block-id="${blk.id}" class="studio-section" style="position:relative;overflow:hidden;min-height:92vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:${align};padding:2rem;color:#fff;background:linear-gradient(rgba(15,23,42,0.55),rgba(15,23,42,0.72)),url('${blk.bgImage}') center/cover no-repeat;${editorOutline}">
+                        ${shapesHtml}
+                        <div style="position:relative;z-index:1;max-width:640px;">
+                            <p style="letter-spacing:0.25em;font-size:0.75rem;text-transform:uppercase;opacity:0.9;margin-bottom:0.75rem;">${blk.subtitle}</p>
+                            <h1 style="font-family:${headingFont};font-size:${fontKey === 'script' ? '3.6rem' : '2.9rem'};line-height:1.12;margin:0.25rem 0 0.75rem;font-weight:700;">${blk.title}</h1>
+                            <p style="font-size:0.95rem;opacity:0.95;margin-bottom:1.75rem;">${blk.dateText}</p>
+                            ${enableGuest ? `<div style="background:rgba(255,255,255,0.15);backdrop-filter:blur(8px);padding:0.85rem 1.5rem;border-radius:1rem;border:1px solid rgba(255,255,255,0.25);margin-bottom:1.75rem;display:inline-block;">
+                                <span style="font-size:0.72rem;display:block;opacity:0.85;">Kepada Yth. Bapak/Ibu/Saudara/i:</span>
+                                <strong id="guestNameDisplay" style="font-size:1.05rem;display:block;margin-top:0.2rem;">Tamu Undangan</strong>
+                            </div><br>` : ""}
+                            <button onclick="bukaUndanganSekarang()" style="background:${t.accent};color:#fff;border:none;padding:0.9rem 2rem;border-radius:999px;font-weight:700;font-size:0.85rem;cursor:pointer;box-shadow:0 10px 25px rgba(0,0,0,0.25);">
+                                💌 ${blk.buttonText}
+                            </button>
+                        </div>
                     </section>`;
                 } else if (blk.type === "quote") {
-                    sectionsHtml += `
-                    <section style="padding:3.5rem 1.5rem;text-align:center;max-width:680px;margin:0 auto;">
-                        <div style="background:${t.card};padding:2rem;border-radius:1.5rem;box-shadow:0 10px 30px rgba(0,0,0,0.04);border:1px solid rgba(148,163,184,0.2);">
+                    sectionsHtml += `${wrapStart}
+                        <div style="background:${t.card};color:${blk.textColor || t.text};padding:2rem;border-radius:1.5rem;box-shadow:0 10px 30px rgba(0,0,0,0.04);border:1px solid rgba(148,163,184,0.2);">
                             ${blk.arabic ? `<p style="font-size:1.35rem;line-height:2;margin-bottom:1rem;color:${t.accent};">${blk.arabic}</p>` : ""}
                             <p style="font-style:italic;font-size:0.92rem;line-height:1.75;opacity:0.9;">"${blk.text}"</p>
                             <p style="margin-top:0.9rem;font-weight:700;font-size:0.8rem;color:${t.accent};">— ${blk.source}</p>
                         </div>
-                    </section>`;
+                    ${wrapEnd}`;
                 } else if (blk.type === "couple") {
-                    sectionsHtml += `
-                    <section style="padding:3rem 1.5rem;text-align:center;max-width:760px;margin:0 auto;">
-                        <h2 style="font-family:${headingFont};font-size:2rem;color:${t.accent};margin-bottom:2rem;">${blk.heading}</h2>
-                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.5rem;">
-                            <div style="background:${t.card};padding:1.75rem;border-radius:1.5rem;border:1px solid rgba(148,163,184,0.2);">
-                                <img src="${blk.bridePhoto}" alt="${blk.brideName}" style="width:120px;height:120px;object-fit:cover;border-radius:999px;margin:0 auto 1rem;border:3px solid ${t.accent};">
-                                <h3 style="font-family:${headingFont};font-size:1.45rem;margin:0 0 0.4rem;">${blk.brideName}</h3>
+                    sectionsHtml += `${wrapStart}
+                        <h2 style="font-family:${headingFont};font-size:2.1rem;color:${t.accent};margin-bottom:1.75rem;">${blk.heading}</h2>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.25rem;">
+                            <div style="background:${t.card};color:${blk.textColor || t.text};padding:1.75rem;border-radius:1.5rem;border:1px solid rgba(148,163,184,0.2);">
+                                <img src="${blk.bridePhoto}" alt="${blk.brideName}" style="${frameCss}object-fit:cover;margin:0 auto 1rem;border:3px solid ${t.accent};display:block;">
+                                <h3 style="font-family:${headingFont};font-size:1.5rem;margin:0 0 0.4rem;">${blk.brideName}</h3>
                                 <p style="font-size:0.8rem;opacity:0.8;line-height:1.5;">${blk.brideParents}</p>
                             </div>
-                            <div style="background:${t.card};padding:1.75rem;border-radius:1.5rem;border:1px solid rgba(148,163,184,0.2);">
-                                <img src="${blk.groomPhoto}" alt="${blk.groomName}" style="width:120px;height:120px;object-fit:cover;border-radius:999px;margin:0 auto 1rem;border:3px solid ${t.accent};">
-                                <h3 style="font-family:${headingFont};font-size:1.45rem;margin:0 0 0.4rem;">${blk.groomName}</h3>
+                            <div style="background:${t.card};color:${blk.textColor || t.text};padding:1.75rem;border-radius:1.5rem;border:1px solid rgba(148,163,184,0.2);">
+                                <img src="${blk.groomPhoto}" alt="${blk.groomName}" style="${frameCss}object-fit:cover;margin:0 auto 1rem;border:3px solid ${t.accent};display:block;">
+                                <h3 style="font-family:${headingFont};font-size:1.5rem;margin:0 0 0.4rem;">${blk.groomName}</h3>
                                 <p style="font-size:0.8rem;opacity:0.8;line-height:1.5;">${blk.groomParents}</p>
                             </div>
                         </div>
-                    </section>`;
-                } else if (blk.type === "countdown") {
-                    sectionsHtml += `
-                    <section style="padding:2.5rem 1.5rem;text-align:center;max-width:680px;margin:0 auto;">
-                        <div style="background:${t.soft};padding:2rem 1.25rem;border-radius:1.5rem;">
-                            <h2 style="font-family:${headingFont};font-size:1.75rem;color:${t.accent};margin-bottom:1.25rem;">${blk.heading}</h2>
-                            <div id="countdownBox" data-target="${blk.targetIso}" style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.6rem;max-width:420px;margin:0 auto;">
-                                <div style="background:${t.card};padding:0.85rem 0.4rem;border-radius:1rem;"><strong id="cdDays" style="font-size:1.4rem;color:${t.accent};display:block;">00</strong><span style="font-size:0.7rem;">Hari</span></div>
-                                <div style="background:${t.card};padding:0.85rem 0.4rem;border-radius:1rem;"><strong id="cdHours" style="font-size:1.4rem;color:${t.accent};display:block;">00</strong><span style="font-size:0.7rem;">Jam</span></div>
-                                <div style="background:${t.card};padding:0.85rem 0.4rem;border-radius:1rem;"><strong id="cdMins" style="font-size:1.4rem;color:${t.accent};display:block;">00</strong><span style="font-size:0.7rem;">Menit</span></div>
-                                <div style="background:${t.card};padding:0.85rem 0.4rem;border-radius:1rem;"><strong id="cdSecs" style="font-size:1.4rem;color:${t.accent};display:block;">00</strong><span style="font-size:0.7rem;">Detik</span></div>
-                            </div>
+                    ${wrapEnd}`;
+                } else if (blk.type === "lovestory") {
+                    const stories = [
+                        { y: blk.story1Year, t: blk.story1Text },
+                        { y: blk.story2Year, t: blk.story2Text },
+                        { y: blk.story3Year, t: blk.story3Text }
+                    ].filter(s => s.y || s.t);
+                    sectionsHtml += `${wrapStart}
+                        <h2 style="font-family:${headingFont};font-size:2.1rem;color:${t.accent};margin-bottom:1.5rem;">${blk.heading}</h2>
+                        <div style="display:flex;flex-direction:column;gap:0.9rem;text-align:left;">
+                            ${stories.map(s => `<div style="background:${t.card};color:${blk.textColor || t.text};padding:1.25rem 1.5rem;border-radius:1.25rem;border-left:4px solid ${t.accent};box-shadow:0 4px 15px rgba(0,0,0,0.03);">
+                                <strong style="color:${t.accent};font-size:0.85rem;display:block;margin-bottom:0.25rem;">${s.y}</strong>
+                                <p style="font-size:0.82rem;opacity:0.85;line-height:1.6;">${s.t}</p>
+                            </div>`).join("")}
                         </div>
-                    </section>`;
+                    ${wrapEnd}`;
+                } else if (blk.type === "countdown") {
+                    sectionsHtml += `${wrapStart}
+                        <div style="background:${t.soft};padding:2rem 1.25rem;border-radius:1.5rem;">
+                            <h2 style="font-family:${headingFont};font-size:1.85rem;color:${t.accent};margin-bottom:1.25rem;">${blk.heading}</h2>
+                            <div id="countdownBox" data-target="${blk.targetIso}" style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.6rem;max-width:420px;margin:0 auto;">
+                                <div style="background:${t.card};color:${t.text};padding:0.85rem 0.4rem;border-radius:1rem;"><strong id="cdDays" style="font-size:1.4rem;color:${t.accent};display:block;">00</strong><span style="font-size:0.7rem;">Hari</span></div>
+                                <div style="background:${t.card};color:${t.text};padding:0.85rem 0.4rem;border-radius:1rem;"><strong id="cdHours" style="font-size:1.4rem;color:${t.accent};display:block;">00</strong><span style="font-size:0.7rem;">Jam</span></div>
+                                <div style="background:${t.card};color:${t.text};padding:0.85rem 0.4rem;border-radius:1rem;"><strong id="cdMins" style="font-size:1.4rem;color:${t.accent};display:block;">00</strong><span style="font-size:0.7rem;">Menit</span></div>
+                                <div style="background:${t.card};color:${t.text};padding:0.85rem 0.4rem;border-radius:1rem;"><strong id="cdSecs" style="font-size:1.4rem;color:${t.accent};display:block;">00</strong><span style="font-size:0.7rem;">Detik</span></div>
+                            </div>
+                            ${isPluginActive("save_calendar") ? `<div style="margin-top:1.25rem;">
+                                <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(globalTitle)}" target="_blank" style="display:inline-block;background:${t.accent};color:#fff;text-decoration:none;padding:0.6rem 1.3rem;border-radius:999px;font-size:0.75rem;font-weight:700;">📆 Simpan ke Google Calendar</a>
+                            </div>` : ""}
+                        </div>
+                    ${wrapEnd}`;
                 } else if (blk.type === "event") {
-                    sectionsHtml += `
-                    <section style="padding:3rem 1.5rem;text-align:center;max-width:720px;margin:0 auto;">
-                        <h2 style="font-family:${headingFont};font-size:2rem;color:${t.accent};margin-bottom:1.5rem;">${blk.heading}</h2>
-                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-bottom:1.5rem;">
-                            <div style="background:${t.card};padding:1.5rem;border-radius:1.25rem;border:1px solid rgba(148,163,184,0.2);">
-                                <h3 style="font-family:${headingFont};font-size:1.35rem;color:${t.accent};margin-bottom:0.4rem;">${blk.event1Title}</h3>
+                    sectionsHtml += `${wrapStart}
+                        <h2 style="font-family:${headingFont};font-size:2.1rem;color:${t.accent};margin-bottom:1.5rem;">${blk.heading}</h2>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;margin-bottom:1.25rem;">
+                            <div style="background:${t.card};color:${blk.textColor || t.text};padding:1.5rem;border-radius:1.25rem;border:1px solid rgba(148,163,184,0.2);">
+                                <h3 style="font-family:${headingFont};font-size:1.4rem;color:${t.accent};margin-bottom:0.4rem;">${blk.event1Title}</h3>
                                 <p style="font-size:0.85rem;font-weight:600;">${blk.event1Time}</p>
                             </div>
-                            <div style="background:${t.card};padding:1.5rem;border-radius:1.25rem;border:1px solid rgba(148,163,184,0.2);">
-                                <h3 style="font-family:${headingFont};font-size:1.35rem;color:${t.accent};margin-bottom:0.4rem;">${blk.event2Title}</h3>
+                            <div style="background:${t.card};color:${blk.textColor || t.text};padding:1.5rem;border-radius:1.25rem;border:1px solid rgba(148,163,184,0.2);">
+                                <h3 style="font-family:${headingFont};font-size:1.4rem;color:${t.accent};margin-bottom:0.4rem;">${blk.event2Title}</h3>
                                 <p style="font-size:0.85rem;font-weight:600;">${blk.event2Time}</p>
                             </div>
                         </div>
-                        <div style="background:${t.card};padding:1.5rem;border-radius:1.25rem;border:1px solid rgba(148,163,184,0.2);">
+                        <div style="background:${t.card};color:${blk.textColor || t.text};padding:1.5rem;border-radius:1.25rem;border:1px solid rgba(148,163,184,0.2);">
                             <strong style="font-size:1rem;display:block;margin-bottom:0.3rem;">📍 ${blk.venueName}</strong>
                             <p style="font-size:0.82rem;opacity:0.8;margin-bottom:1.1rem;">${blk.venueAddress}</p>
                             <a href="${blk.mapsUrl}" target="_blank" style="display:inline-block;background:${t.accent};color:#fff;text-decoration:none;padding:0.7rem 1.5rem;border-radius:999px;font-size:0.8rem;font-weight:700;">Buka Google Maps</a>
                         </div>
-                    </section>`;
+                    ${wrapEnd}`;
                 } else if (blk.type === "gallery") {
                     const photos = [blk.photo1, blk.photo2, blk.photo3, blk.photo4].filter(Boolean);
-                    sectionsHtml += `
-                    <section style="padding:3rem 1.5rem;text-align:center;max-width:760px;margin:0 auto;">
-                        <h2 style="font-family:${headingFont};font-size:2rem;color:${t.accent};margin-bottom:1.5rem;">${blk.heading}</h2>
+                    sectionsHtml += `${wrapStart}
+                        <h2 style="font-family:${headingFont};font-size:2.1rem;color:${t.accent};margin-bottom:1.5rem;">${blk.heading}</h2>
                         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0.75rem;">
-                            ${photos.map(p => `<img src="${p}" style="width:100%;height:200px;object-fit:cover;border-radius:1rem;">`).join("")}
+                            ${photos.map(p => `<img src="${p}" style="width:100%;height:190px;object-fit:cover;border-radius:1rem;">`).join("")}
                         </div>
-                    </section>`;
+                    ${wrapEnd}`;
+                } else if (blk.type === "video") {
+                    const embedUrl = extractYoutubeEmbedUrl(blk.youtubeUrl);
+                    sectionsHtml += `${wrapStart}
+                        <h2 style="font-family:${headingFont};font-size:2.1rem;color:${t.accent};margin-bottom:1rem;">${blk.heading}</h2>
+                        <div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:1.25rem;box-shadow:0 10px 25px rgba(0,0,0,0.1);">
+                            <iframe src="${embedUrl}" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allowfullscreen></iframe>
+                        </div>
+                        ${blk.caption ? `<p style="font-size:0.8rem;opacity:0.8;margin-top:0.75rem;">${blk.caption}</p>` : ""}
+                    ${wrapEnd}`;
                 } else if (blk.type === "gift") {
-                    sectionsHtml += `
-                    <section style="padding:3rem 1.5rem;text-align:center;max-width:640px;margin:0 auto;">
-                        <div style="background:${t.card};padding:2rem 1.5rem;border-radius:1.5rem;border:1px solid rgba(148,163,184,0.2);">
-                            <h2 style="font-family:${headingFont};font-size:1.85rem;color:${t.accent};margin-bottom:0.6rem;">${blk.heading}</h2>
+                    sectionsHtml += `${wrapStart}
+                        <div style="background:${t.card};color:${blk.textColor || t.text};padding:2rem 1.5rem;border-radius:1.5rem;border:1px solid rgba(148,163,184,0.2);">
+                            <h2 style="font-family:${headingFont};font-size:1.95rem;color:${t.accent};margin-bottom:0.6rem;">${blk.heading}</h2>
                             <p style="font-size:0.82rem;opacity:0.8;line-height:1.6;margin-bottom:1.25rem;">${blk.subtitle}</p>
-                            <div style="background:${t.soft};padding:1.25rem;border-radius:1rem;">
+                            <div style="background:${t.soft};color:${t.text};padding:1.25rem;border-radius:1rem;">
                                 <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;color:${t.accent};">${blk.bankName}</span>
                                 <strong style="display:block;font-size:1.3rem;letter-spacing:0.05em;margin:0.35rem 0;">${blk.accountNumber}</strong>
                                 <span style="font-size:0.8rem;display:block;margin-bottom:0.85rem;">a.n. ${blk.accountHolder}</span>
                                 <button onclick="navigator.clipboard.writeText('${blk.accountNumber}');this.innerText='✓ Tersalin!';" style="background:${t.accent};color:#fff;border:none;padding:0.55rem 1.25rem;border-radius:999px;font-size:0.75rem;font-weight:700;cursor:pointer;">Salin Nomor Rekening</button>
                             </div>
                         </div>
-                    </section>`;
+                    ${wrapEnd}`;
                 } else if (blk.type === "rsvp") {
-                    sectionsHtml += `
-                    <section style="padding:3rem 1.5rem;max-width:640px;margin:0 auto;">
-                        <div style="background:${t.card};padding:2rem 1.5rem;border-radius:1.5rem;border:1px solid rgba(148,163,184,0.2);">
-                            <h2 style="font-family:${headingFont};font-size:1.85rem;color:${t.accent};text-align:center;margin-bottom:0.5rem;">${blk.heading}</h2>
+                    sectionsHtml += `${wrapStart}
+                        <div style="background:${t.card};color:${blk.textColor || t.text};padding:2rem 1.5rem;border-radius:1.5rem;border:1px solid rgba(148,163,184,0.2);text-align:left;">
+                            <h2 style="font-family:${headingFont};font-size:1.95rem;color:${t.accent};text-align:center;margin-bottom:0.5rem;">${blk.heading}</h2>
                             <p style="font-size:0.82rem;opacity:0.8;text-align:center;margin-bottom:1.25rem;">${blk.subtitle}</p>
                             <form onsubmit="event.preventDefault();kirimUcapanTamu();" style="display:flex;flex-direction:column;gap:0.75rem;">
                                 <input id="rsvpNama" type="text" placeholder="Nama Anda" required style="padding:0.75rem;border-radius:0.75rem;border:1px solid #cbd5e1;font-size:0.85rem;">
@@ -2103,44 +2834,160 @@ Terima kasih.`
                             </form>
                             <div id="rsvpList" style="margin-top:1.25rem;display:flex;flex-direction:column;gap:0.6rem;"></div>
                         </div>
-                    </section>`;
+                    ${wrapEnd}`;
                 } else if (blk.type === "closing") {
-                    sectionsHtml += `
-                    <footer style="padding:3.5rem 1.5rem 4rem;text-align:center;background:${t.soft};margin-top:2rem;">
+                    sectionsHtml += `${wrapStart}
+                        ${isPluginActive("live_protocol") ? `<div style="background:${t.card};color:${t.text};padding:1rem;border-radius:1rem;margin-bottom:1.5rem;font-size:0.78rem;border:1px dashed ${t.accent};">
+                            🛡️ <strong>Info Kehadiran:</strong> Mohon hadir tepat waktu sesuai jadwal sesi yang tertera & mengenakan busana sopan/rapi.
+                        </div>` : ""}
+                        ${isPluginActive("qr_checkin") ? `<div style="background:${t.card};color:${t.text};padding:1.25rem;border-radius:1rem;margin-bottom:1.5rem;display:inline-block;border:1px solid rgba(148,163,184,0.25);">
+                            <div style="font-size:0.7rem;font-weight:700;color:${t.accent};margin-bottom:0.4rem;">📲 E-TICKET CHECK-IN TAMU</div>
+                            <img id="qrTamuImg" src="https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=TamuUndangan" style="margin:0 auto;border-radius:0.5rem;">
+                        </div>` : ""}
                         <p style="max-width:540px;margin:0 auto 1.25rem;font-size:0.85rem;line-height:1.7;">${blk.message}</p>
-                        <h3 style="font-family:${headingFont};font-size:2rem;color:${t.accent};margin-bottom:1.5rem;">${blk.coupleSignature}</h3>
+                        <h3 style="font-family:${headingFont};font-size:2.1rem;color:${t.accent};margin-bottom:1.25rem;">${blk.coupleSignature}</h3>
+                        ${isPluginActive("whatsapp_share") ? `<div style="margin-bottom:1.25rem;">
+                            <button onclick="bagikanKeWhatsApp()" style="background:#16a34a;color:#fff;border:none;padding:0.65rem 1.35rem;border-radius:999px;font-size:0.78rem;font-weight:700;cursor:pointer;">💬 Bagikan Undangan via WhatsApp</button>
+                        </div>` : ""}
                         <p style="font-size:0.72rem;opacity:0.65;">${blk.footerBrand}</p>
-                    </footer>`;
+                    ${wrapEnd}`;
                 }
             });
+
+            const floatingMusicHtml = isPluginActive("floating_music")
+                ? `<button id="btnMusicFloat" onclick="toggleBgMusic()" title="Putar / Jeda Musik" style="position:fixed;bottom:${isPluginActive('bottom_navbar') ? '64px' : '20px'};right:18px;z-index:999;width:44px;height:44px;border-radius:999px;background:${t.accent};color:#fff;border:2px solid #fff;box-shadow:0 8px 20px rgba(0,0,0,0.25);cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;">🎵</button>`
+                : "";
+
+            const bottomNavHtml = isPluginActive("bottom_navbar")
+                ? `<nav style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:998;background:rgba(15,23,42,0.88);backdrop-filter:blur(10px);padding:0.45rem 1rem;border-radius:999px;display:flex;gap:1rem;box-shadow:0 10px 25px rgba(0,0,0,0.3);">
+                    <a href="#coverHero" style="color:#fff;text-decoration:none;font-size:0.72rem;font-weight:700;">💌 Sampul</a>
+                    <a href="javascript:void(0)" onclick="window.scrollTo({top:window.innerHeight,behavior:'smooth'})" style="color:#fff;text-decoration:none;font-size:0.72rem;font-weight:700;">💍 Acara</a>
+                    <a href="javascript:void(0)" onclick="window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})" style="color:#fff;text-decoration:none;font-size:0.72rem;font-weight:700;">✍️ Ucapan</a>
+                </nav>`
+                : "";
+
+            const petalsHtml = isPluginActive("falling_petals")
+                ? `<div id="petalLayer" style="position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden;"></div>`
+                : "";
+
+            const editorBridgeScript = isEditorMode ? `
+                <script>
+                    document.querySelectorAll('.studio-section').forEach(sec => {
+                        sec.addEventListener('click', (e) => {
+                            if (e.target.closest('.studio-shape-item')) return;
+                            const bid = sec.getAttribute('data-block-id');
+                            if (bid) window.parent.postMessage({ type: 'STUDIO_SELECT_BLOCK', blockId: bid }, '*');
+                        });
+                    });
+
+                    let activeDragShape = null;
+                    let startMouseX = 0, startMouseY = 0, origLeftPct = 0, origTopPct = 0;
+
+                    document.querySelectorAll('.studio-shape-item').forEach(el => {
+                        el.addEventListener('mousedown', (e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            activeDragShape = el;
+                            startMouseX = e.clientX;
+                            startMouseY = e.clientY;
+                            origLeftPct = parseFloat(el.style.left) || 0;
+                            origTopPct = parseFloat(el.style.top) || 0;
+                            window.parent.postMessage({
+                                type: 'STUDIO_SELECT_SHAPE',
+                                blockId: el.getAttribute('data-block-id'),
+                                shapeId: el.getAttribute('data-shape-id')
+                            }, '*');
+                        });
+                    });
+
+                    window.addEventListener('mousemove', (e) => {
+                        if (!activeDragShape) return;
+                        const parentSec = activeDragShape.closest('.studio-section');
+                        if (!parentSec) return;
+                        const rect = parentSec.getBoundingClientRect();
+                        const dxPct = ((e.clientX - startMouseX) / rect.width) * 100;
+                        const dyPct = ((e.clientY - startMouseY) / rect.height) * 100;
+                        const newX = Math.max(-20, Math.min(100, origLeftPct + dxPct));
+                        const newY = Math.max(-20, Math.min(100, origTopPct + dyPct));
+                        activeDragShape.style.left = newX + '%';
+                        activeDragShape.style.top = newY + '%';
+                    });
+
+                    window.addEventListener('mouseup', () => {
+                        if (!activeDragShape) return;
+                        window.parent.postMessage({
+                            type: 'STUDIO_MOVE_SHAPE',
+                            blockId: activeDragShape.getAttribute('data-block-id'),
+                            shapeId: activeDragShape.getAttribute('data-shape-id'),
+                            x: parseFloat(activeDragShape.style.left) || 0,
+                            y: parseFloat(activeDragShape.style.top) || 0
+                        }, '*');
+                        activeDragShape = null;
+                    });
+                <\/script>
+            ` : "";
 
             return `<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Undangan Pernikahan — ${globalTitle}</title>
+    <title>Undangan Digital — ${globalTitle}</title>
     <link rel="stylesheet" href="${fontImport}">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         html { scroll-behavior: smooth; }
         body { font-family: 'Plus Jakarta Sans', sans-serif; background: ${t.bg}; color: ${t.text}; overflow-x: hidden; }
+        @keyframes spinSlow { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .music-spinning { animation: spinSlow 6s linear infinite; }
+        @keyframes petalFall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 0.9; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+        .petal-dot { position: absolute; top: -20px; border-radius: 50% 0 50% 0; animation: petalFall linear infinite; }
+        .reveal-sec { opacity: 0; transform: translateY(22px); transition: all 0.75s ease; }
+        .reveal-sec.visible { opacity: 1; transform: translateY(0); }
+        ${customCss}
     </style>
 </head>
 <body>
     ${musicUrl ? `<audio id="bgMusic" loop src="${musicUrl}"></audio>` : ""}
+    ${petalsHtml}
     ${sectionsHtml}
+    ${floatingMusicHtml}
+    ${bottomNavHtml}
     <script>
         (function() {
             const params = new URLSearchParams(window.location.search);
             const to = params.get('to');
             const el = document.getElementById('guestNameDisplay');
             if (to && el) el.innerText = to;
+            const qr = document.getElementById('qrTamuImg');
+            if (to && qr) qr.src = "https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=" + encodeURIComponent(to);
         })();
         function bukaUndanganSekarang() {
             const music = document.getElementById('bgMusic');
-            if (music) music.play().catch(() => {});
-            window.scrollBy({ top: window.innerHeight * 0.9, behavior: 'smooth' });
+            const btn = document.getElementById('btnMusicFloat');
+            if (music) {
+                music.play().then(() => { if (btn) btn.classList.add('music-spinning'); }).catch(() => {});
+            }
+            window.scrollBy({ top: window.innerHeight * 0.88, behavior: 'smooth' });
+        }
+        function toggleBgMusic() {
+            const music = document.getElementById('bgMusic');
+            const btn = document.getElementById('btnMusicFloat');
+            if (!music) return;
+            if (music.paused) {
+                music.play().catch(() => {});
+                if (btn) btn.classList.add('music-spinning');
+            } else {
+                music.pause();
+                if (btn) btn.classList.remove('music-spinning');
+            }
+        }
+        function bagikanKeWhatsApp() {
+            const text = encodeURIComponent("Halo, silakan buka undangan digital kami di tautan berikut: " + window.location.href);
+            window.open("https://wa.me/?text=" + text, "_blank");
         }
         (function() {
             const box = document.getElementById('countdownBox');
@@ -2159,6 +3006,25 @@ Terima kasih.`
                 if (document.getElementById('cdSecs')) document.getElementById('cdSecs').innerText = String(s).padStart(2, '0');
             }, 1000);
         })();
+        (function() {
+            const layer = document.getElementById('petalLayer');
+            if (!layer) return;
+            for (let i = 0; i < 16; i++) {
+                const p = document.createElement('div');
+                p.className = 'petal-dot';
+                const sz = 8 + Math.random() * 10;
+                p.style.cssText = "left:" + (Math.random() * 100) + "%;width:" + sz + "px;height:" + sz + "px;background:${t.accent};opacity:0.35;animation-duration:" + (7 + Math.random() * 8) + "s;animation-delay:" + (Math.random() * 5) + "s;";
+                layer.appendChild(p);
+            }
+        })();
+        (function() {
+            const secs = document.querySelectorAll('.reveal-sec');
+            if (!secs.length) return;
+            const obs = new IntersectionObserver(entries => {
+                entries.forEach(en => { if (en.isIntersecting) en.target.classList.add('visible'); });
+            }, { threshold: 0.1 });
+            secs.forEach(s => obs.observe(s));
+        })();
         function kirimUcapanTamu() {
             const nama = document.getElementById('rsvpNama').value;
             const hadir = document.getElementById('rsvpHadir').value;
@@ -2171,23 +3037,96 @@ Terima kasih.`
             document.getElementById('rsvpPesan').value = "";
         }
     <\/script>
+    ${editorBridgeScript}
 </body>
 </html>`;
         }
 
         function renderBuilderLivePreview() {
-            const html = generateCompleteHtmlFromBuilder();
+            const html = generateCompleteHtmlFromBuilder(true);
             const iframe = document.getElementById('builderLiveIframe');
             if (iframe) iframe.srcdoc = html;
         }
 
         function setBuilderPreviewWidth(mode) {
             const iframe = document.getElementById('builderLiveIframe');
-            iframe.style.maxWidth = mode === 'mobile' ? "380px" : "100%";
+            const btnM = document.getElementById('btnPrevMobile');
+            const btnD = document.getElementById('btnPrevDesktop');
+            if (mode === 'mobile') {
+                iframe.style.maxWidth = "390px";
+                btnM.className = "text-[10px] font-bold bg-slate-900 text-white px-2.5 py-1 rounded-lg";
+                btnD.className = "text-[10px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg";
+            } else {
+                iframe.style.maxWidth = "100%";
+                btnD.className = "text-[10px] font-bold bg-slate-900 text-white px-2.5 py-1 rounded-lg";
+                btnM.className = "text-[10px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg";
+            }
+        }
+
+        function bukaModalTemplatePreset() {
+            document.getElementById('modalTemplatePreset').classList.remove('hidden');
+        }
+
+        function tutupModalTemplatePreset() {
+            document.getElementById('modalTemplatePreset').classList.add('hidden');
+        }
+
+        function muatStarterTemplate(presetName) {
+            if (presetName === 'wedding_sage') {
+                document.getElementById('builderThemePreset').value = 'sage';
+                applyThemePresetAndRefresh();
+                coupleFrameStyle = 'arch';
+                builderBlocks = [
+                    createDefaultBlockData("cover"),
+                    createDefaultBlockData("quote"),
+                    createDefaultBlockData("couple"),
+                    createDefaultBlockData("lovestory"),
+                    createDefaultBlockData("event"),
+                    createDefaultBlockData("gallery"),
+                    createDefaultBlockData("rsvp"),
+                    createDefaultBlockData("closing")
+                ];
+            } else if (presetName === 'khitan_event') {
+                document.getElementById('builderThemePreset').value = 'midnight';
+                applyThemePresetAndRefresh();
+                coupleFrameStyle = 'rounded';
+                document.getElementById('bldGlobalTitle').value = "Walimatul Khitan — Muhammad Rayyan";
+                const cov = createDefaultBlockData("cover");
+                cov.subtitle = "WALIMATUL KHITAN";
+                cov.title = "Muhammad Rayyan";
+                cov.dateText = "Minggu, 27 Desember 2026";
+                const evt = createDefaultBlockData("event");
+                evt.event1Title = "Acara Syukuran & Doa";
+                evt.event2Title = "Ramah Tamah Tamu";
+                builderBlocks = [cov, createDefaultBlockData("countdown"), evt, createDefaultBlockData("gift"), createDefaultBlockData("rsvp"), createDefaultBlockData("closing")];
+            } else {
+                document.getElementById('builderThemePreset').value = 'gold';
+                applyThemePresetAndRefresh();
+                coupleFrameStyle = 'circle';
+                builderBlocks = [
+                    createDefaultBlockData("cover"),
+                    createDefaultBlockData("quote"),
+                    createDefaultBlockData("couple"),
+                    createDefaultBlockData("countdown"),
+                    createDefaultBlockData("event"),
+                    createDefaultBlockData("gallery"),
+                    createDefaultBlockData("gift"),
+                    createDefaultBlockData("rsvp"),
+                    createDefaultBlockData("closing")
+                ];
+            }
+            selectedBlockId = builderBlocks[0].id;
+            selectedShapeId = (builderBlocks[0].shapes && builderBlocks[0].shapes[0]) ? builderBlocks[0].shapes[0].id : null;
+            pushStudioHistory();
+            tutupModalTemplatePreset();
+            renderBuilderCanvasList();
+            renderBuilderBlockEditor();
+            renderShapeInspector();
+            renderBuilderLivePreview();
         }
 
         function downloadHtmlHasilBuilder() {
-            const html = generateCompleteHtmlFromBuilder();
+            const html = generateCompleteHtmlFromBuilder(false);
             const title = document.getElementById('bldGlobalTitle').value.trim() || "undangan";
             const slug = buatSlugDariTeks(title) || "undangan-digital";
             const blob = new Blob([html], { type: "text/html;charset=utf-8" });
@@ -2200,10 +3139,9 @@ Terima kasih.`
         }
 
         function kirimHasilBuilderKeUploadGithub() {
-            const html = generateCompleteHtmlFromBuilder();
+            const html = generateCompleteHtmlFromBuilder(false);
             const title = document.getElementById('bldGlobalTitle').value.trim() || "Undangan Baru";
 
-            // Pindahkan ke tab Kelola & Upload GitHub dan isi otomatis formnya
             switchAdminMenu('manager');
             resetFormUndangan();
 
