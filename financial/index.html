@@ -265,7 +265,7 @@
                                             <th class="p-2.5">Keterangan / Pos</th>
                                             <th class="p-2.5 text-right w-24 text-emerald-600">Debit (+)</th>
                                             <th class="p-2.5 text-right w-24 text-rose-600">Kredit (-)</th>
-                                            <th class="p-2.5 text-right w-28 bg-slate-100/40" title="Saldo kumulatif khusus untuk pos tabungan/PIC bersangkutan saat transaksi terjadi">Saldo Pos</th>
+                                            <th class="p-2.5 text-right w-28 bg-slate-100/40" title="Saldo kumulatif khusus untuk pos tabungan bersangkutan saat transaksi terjadi">Saldo Pos</th>
                                             <th class="p-2.5 text-center w-20 no-print">Aksi</th>
                                         </tr>
                                     </thead>
@@ -343,7 +343,7 @@
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <div class="flex justify-between items-center mb-1">
-                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Pos Tabungan / PIC</label>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">Pos Tabungan</label>
                                     <button type="button" onclick="bukaModalKelolaPic()" class="text-[10px] font-bold text-blue-600 hover:underline">+ Custom</button>
                                 </div>
                                 <select id="txPic" required class="w-full border border-slate-200/80 p-3 text-xs font-bold rounded-2xl bg-white/70 focus:outline-none text-slate-800">
@@ -644,7 +644,7 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-500 uppercase tracking-wider mb-1">Pos Tabungan / PIC</label>
+                        <label class="block font-bold text-slate-500 uppercase tracking-wider mb-1">Pos Tabungan</label>
                         <select id="astPic" required class="w-full border border-slate-200/80 p-2.5 font-bold rounded-2xl bg-white/70 focus:outline-none">
                             <!-- Populated dynamically -->
                         </select>
@@ -757,7 +757,7 @@
     <div id="picModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center hidden p-4 no-print">
         <div class="glass-card rounded-3xl max-w-md w-full p-6 shadow-2xl relative flex flex-col max-h-[85vh]">
             <div class="flex justify-between items-center border-b border-slate-200/60 pb-3 mb-3">
-                <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2"><span>🏦</span> Kelola & Rename Pos Tabungan / PIC</h3>
+                <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2"><span>🏦</span> Kelola & Rename Pos Tabungan</h3>
                 <button onclick="tutupModalKelolaPic()" class="text-slate-400 hover:text-slate-600 text-xl font-bold px-2">&times;</button>
             </div>
 
@@ -1336,7 +1336,7 @@
         /* --- FUNGSI PINDAH SALDO / TRANSFER PIC --- */
         function bukaModalTransferPic() {
             if (daftarPicLengkap.length < 2) {
-                alert("Minimal harus ada 2 pos tabungan / PIC untuk memindahkan saldo. Silakan tambah pos baru terlebih dahulu di menu Transaksi (+ Custom).");
+                alert("Minimal harus ada 2 pos tabungan untuk memindahkan saldo. Silakan tambah pos baru terlebih dahulu di menu Transaksi (+ Custom).");
                 return;
             }
             document.getElementById('trfTanggal').value = new Date().toISOString().split('T')[0];
@@ -1536,7 +1536,7 @@
             if (!namaBaru) return;
 
             if (daftarPicLengkap.some(p => p.id.toLowerCase() === namaBaru.toLowerCase())) {
-                alert("Nama pos tabungan / PIC tersebut sudah ada.");
+                alert("Nama pos tabungan tersebut sudah ada.");
                 return;
             }
 
