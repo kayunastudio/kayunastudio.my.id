@@ -272,7 +272,7 @@
 
     <!-- FOOTER ATRIBUSI LAYANAN KAYUNA STUDIO -->
     <footer class="studio-footer">
-        <p>System Developed &amp; Maintained by</p>
+        <p>System Developed & Maintained by</p>
         <div class="studio-links">
             <a href="https://kayunastudio.my.id" target="_blank">
                 <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.53c-.26-.81-1-1.4-1.9-1.4h-1v-3c0-.55-.45-1-1-1h-6v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.4z"/></svg>
@@ -291,30 +291,40 @@
 </div>
 
 <script>
-    // DETEKSI OTOMATIS DIREKTORI SEBELUM /tamu UNTUK NAMA PASANGAN
+    // DETEKSI OTOMATIS DIREKTORI SEBELUM /tamu & SEMBUNYIKAN SLUG /invitation
     function dapatkanDeteksiMempelaiOtomatis() {
-        let origin = window.location.origin;
+        const origin = window.location.origin;
         let pathname = window.location.pathname;
 
-        // Bersihkan nama file html dari path
-        pathname = pathname.replace(/\/index_[0-9a-zA-Z]*\.html\$/, '')
-                           .replace(/\/index\.html\$/, '')
-                           .replace(/\/\$/, '');
+        // Bersihkan nama file .html di akhir path
+        pathname = pathname.replace(/\/[^\/]+\.html$/i, '');
 
-        // Ambil path direktori persis sebelum subfolder /tamu
-        if (pathname.endsWith('/tamu')) {
-            pathname = pathname.substring(0, pathname.lastIndexOf('/tamu'));
+        // Pecah path menjadi segmen direktori
+        let segments = pathname.split('/').filter(Boolean);
+
+        // Hapus segmen '/invitation' (termasuk typo '/invitiation') jika ada di belakang
+        while (segments.length > 0 && /^invit(i)?ation$/i.test(segments[segments.length - 1])) {
+            segments.pop();
         }
 
-        let segments = pathname.split('/').filter(Boolean);
-        let rawFolder = segments.length > 0 ? segments[segments.length - 1] : "nazwa_fadilah_nur_fatma-muhammad_iqbal_alrasyid";
+        // Ambil segmen tepat sebelum '/tamu'
+        const tamuIdx = segments.findIndex(seg => seg.toLowerCase() === 'tamu');
+        if (tamuIdx !== -1) {
+            segments = segments.slice(0, tamuIdx);
+        }
 
-        let baseUrl = origin + (pathname.startsWith('/') ? pathname : '/' + pathname);
+        const slugMempelai = segments.length > 0
+            ? segments[segments.length - 1]
+            : "nazwa_fadilah_nur_fatma-muhammad_iqbal_alrasyid";
 
-        // Format nama pasangan:
+        // Susun path bersih tanpa /tamu dan tanpa /invitation
+        const cleanPath = segments.length > 0 ? '/' + segments.join('/') : '/' + slugMempelai;
+        const baseUrl = origin + cleanPath;
+
+        // Format nama pasangan dari slug mempelai sebelum /tamu:
         // 1. Ubah tanda hubung (-) menjadi ' & '
         // 2. Ubah garis bawah (_) menjadi ' ' (spasi)
-        let namaFormatted = rawFolder
+        const namaFormatted = slugMempelai
             .replace(/-/g, ' & ')
             .replace(/_/g, ' ')
             .split(' ')
@@ -322,7 +332,9 @@
             .join(' ');
 
         return {
+            slugMempelai: slugMempelai,
             namaPasangan: namaFormatted || "Nazwa Fadilah & Muhammad Iqbal Alrasyid",
+            cleanPath: cleanPath,
             linkUndangan: baseUrl
         };
     }
@@ -330,6 +342,15 @@
     const dataLokasi = dapatkanDeteksiMempelaiOtomatis();
     const NAMA_PASANGAN = dataLokasi.namaPasangan;
     const LINK_UNDANGAN_UTAMA = dataLokasi.linkUndangan;
+
+    // Sembunyikan slug /invitation atau /tamu dari address bar browser
+    if (window.history && window.history.replaceState && window.location.pathname !== dataLokasi.cleanPath) {
+        try {
+            window.history.replaceState(null, '', dataLokasi.cleanPath + window.location.search + window.location.hash);
+        } catch (e) {
+            // Abaikan jika dijalankan langsung lewat protokol file:// lokal
+        }
+    }
 
     let daftarTamuList = [];
 
@@ -340,11 +361,11 @@
     };
 
     function simpanKeDatabaseLokal() {
-        localStorage.setItem('kayuna_guest_db_' + NAMA_PASANGAN.replace(/\s+/g, '_'), JSON.stringify(daftarTamuList));
+        localStorage.setItem('kayuna_guest_db_' + dataLokasi.slugMempelai, JSON.stringify(daftarTamuList));
     }
 
     function muatDataTamu() {
-        const dataTersimpan = localStorage.getItem('kayuna_guest_db_' + NAMA_PASANGAN.replace(/\s+/g, '_'));
+        const dataTersimpan = localStorage.getItem('kayuna_guest_db_' + dataLokasi.slugMempelai);
         if (dataTersimpan) {
             daftarTamuList = JSON.parse(dataTersimpan);
             tampilkanData(daftarTamuList);
