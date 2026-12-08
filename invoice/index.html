@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
@@ -31,6 +32,15 @@
         ::-webkit-scrollbar-track { background: #F5EBE0; }
         ::-webkit-scrollbar-thumb { background: #D5C3B3; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #92400E; }
+
+        /* Memastikan canvas/img QRCode tampil tajam saat di-render maupun di-print */
+        #pdf-qris-dynamic-canvas img,
+        #pdf-qris-dynamic-canvas canvas {
+            width: 84px !important;
+            height: 84px !important;
+            display: block !important;
+            margin: 0 auto !important;
+        }
 
         /* CSS Cetak Khusus agar Ekspor PDF Berfungsi Sempurna */
         @media print {
@@ -117,6 +127,7 @@
 
                     <button onclick="switchMenuTab('qris')" id="nav-qris" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-amber-200/80 hover:bg-amber-900/40 hover:text-white transition">
                         <span>📱</span> Pengaturan QRIS Dinamis
+                        <span id="badgeQrisStatus" class="ml-auto bg-amber-500/20 text-amber-300 text-[9px] px-1.5 py-0.5 rounded">Auto</span>
                     </button>
                 </nav>
 
@@ -152,7 +163,7 @@
             <header class="no-print bg-white border-b border-stone-200 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-10 shadow-sm">
                 <div>
                     <h2 id="pageTitle" class="text-base sm:text-lg font-extrabold text-stone-800">Editor Dokumen & Live Preview</h2>
-                    <p id="pageSubtitle" class="text-xs text-stone-400">Terhubung ke Supabase. Mendukung alur otomatis DP → Pelunasan & QRIS Dinamis.</p>
+                    <p id="pageSubtitle" class="text-xs text-stone-400">Terhubung ke Supabase. QRIS Dinamis otomatis memperbarui QR Code sesuai nominal DP atau Pelunasan.</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button onclick="bersihkanKertasInvoice(true)" class="bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5 border border-stone-200">
@@ -427,8 +438,8 @@
                                 <div class="border-r border-stone-200 px-3 text-center flex flex-col items-center justify-start">
                                     <h4 id="pdf-qris-title" class="font-bold text-stone-900 uppercase text-[9px] tracking-wider mb-1.5">Scan QRIS Pembayaran:</h4>
                                     <div id="pdf-qris-container" class="w-24 h-24 bg-white border border-stone-200 p-1.5 rounded-lg shadow-sm flex items-center justify-center overflow-hidden">
-                                        <img id="pdf-qris-static-img" src="https://raw.githubusercontent.com/kayunastudio/QRIS/main/qris.JPG" class="w-full h-full object-contain" alt="QRIS">
-                                        <div id="pdf-qris-dynamic-canvas" class="hidden"></div>
+                                        <img id="pdf-qris-static-img" crossorigin="anonymous" src="https://raw.githubusercontent.com/kayunastudio/QRIS/main/qris.JPG" class="w-full h-full object-contain" alt="QRIS">
+                                        <div id="pdf-qris-dynamic-canvas" class="hidden w-full h-full flex items-center justify-center"></div>
                                     </div>
                                     <span id="pdf-qris-amount-badge" class="mt-1 text-[9px] font-extrabold text-[#78350F] bg-amber-50 px-2 py-0.5 rounded border border-amber-200 hidden">
                                         Rp 0
@@ -533,34 +544,58 @@
 
             <!-- TAB 3: PENGATURAN QRIS DINAMIS -->
             <div id="tab-qris" class="hidden flex-1 p-6 max-w-3xl mx-auto w-full space-y-6 no-print">
-                <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-4">
-                    <div class="flex items-start gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-amber-100 text-[#78350F] flex items-center justify-center text-xl shrink-0">📱</div>
-                        <div>
-                            <h3 class="text-base font-extrabold text-stone-900">QRIS Dinamis Otomatis (DP & Pelunasan)</h3>
-                            <p class="text-xs text-stone-500 mt-1 leading-relaxed">
-                                Pengaturan QRIS tersimpan di Supabase Cloud sehingga aktif di semua perangkat Anda. Setiap kali Anda memilih <strong>Invoice DP</strong> atau <strong>Invoice Pelunasan</strong>, QR code pada invoice akan otomatis menyisipkan nominal tagihan masing-masing secara akurat.
-                            </p>
+                <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-amber-100 text-[#78350F] flex items-center justify-center text-xl shrink-0">📱</div>
+                            <div>
+                                <h3 class="text-base font-extrabold text-stone-900">QRIS Dinamis Otomatis (DP & Pelunasan)</h3>
+                                <p class="text-xs text-stone-500 mt-1 leading-relaxed">
+                                    Sistem akan otomatis menyisipkan nominal tagihan <strong>DP</strong> maupun <strong>Pelunasan</strong> ke dalam kode QRIS Anda setiap kali nominal berubah.
+                                </p>
+                            </div>
                         </div>
+                        <span id="qrisEngineBadge" class="bg-stone-100 text-stone-600 text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0">
+                            Memeriksa QRIS...
+                        </span>
                     </div>
 
-                    <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl text-xs text-amber-900 space-y-1.5">
-                        <p class="font-bold">Cara Mendapatkan String Payload QRIS Statis Anda:</p>
-                        <ol class="list-decimal list-inside space-y-1 text-amber-800">
-                            <li>Scan gambar QRIS statis Kayuna Studio menggunakan aplikasi scanner biasa / Google Lens.</li>
-                            <li>Salin teks panjang yang muncul (diawali <code class="bg-white px-1 rounded font-mono">000201010211...</code>).</li>
-                            <li>Tempelkan (Paste) ke kolom di bawah ini lalu klik <strong>Simpan Pengaturan QRIS</strong>.</li>
-                        </ol>
+                    <!-- OPSI 1: UPLOAD GAMBAR QRIS UNTUK AUTO-DECODE -->
+                    <div class="bg-emerald-50/70 border border-emerald-200 p-4 rounded-xl space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-emerald-900">⚡ Cara Cepat: Upload / Scan Gambar QRIS Anda</span>
+                            <button type="button" onclick="bacaOtomatisDariGambarBawaan(true)" class="bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg transition shadow-sm">
+                                🔄 Deteksi Ulang QRIS Bawaan
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-emerald-800">
+                            Unggah gambar QRIS statis (JPG/PNG) Kayuna Studio dari perangkat Anda, sistem akan otomatis membaca kode payload di dalamnya tanpa perlu mengetik manual:
+                        </p>
+                        <input type="file" id="uploadQrisFile" accept="image/*" onchange="ekstrakPayloadDariFileGambar(event)" class="block w-full text-xs text-stone-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800 cursor-pointer">
                     </div>
 
+                    <!-- OPSI 2: INPUT / EDIT MANUAL PAYLOAD -->
                     <div>
-                        <label class="block text-xs font-bold text-stone-700 mb-1.5">Payload String QRIS Statis Kayuna Studio:</label>
-                        <textarea id="inputQrisPayload" rows="4" placeholder="Contoh: 00020101021126610014COM.GO-JEK.WWW0118936009143..." class="w-full border border-stone-300 p-3 rounded-xl text-xs font-mono bg-stone-50 focus:outline-none focus:border-[#78350F]"></textarea>
+                        <label class="block text-xs font-bold text-stone-700 mb-1.5">Payload String QRIS Statis Kayuna Studio (EMVCo):</label>
+                        <textarea id="inputQrisPayload" rows="3" placeholder="00020101021126610014COM.GO-JEK.WWW0118936009143..." class="w-full border border-stone-300 p-3 rounded-xl text-xs font-mono bg-stone-50 focus:outline-none focus:border-[#78350F]"></textarea>
+                    </div>
+
+                    <!-- LIVE SIMULASI TESTER QRIS -->
+                    <div class="bg-stone-50 p-4 rounded-xl border border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <p class="text-xs font-extrabold text-stone-800">Simulasi Hasil QRIS Dinamis (Contoh Nominal Rp 150.000):</p>
+                            <p id="qrisPreviewStatusText" class="text-[11px] text-stone-500">Belum ada payload QRIS aktif.</p>
+                        </div>
+                        <div class="bg-white p-2 rounded-xl border border-stone-200 shadow-sm shrink-0">
+                            <div id="qrisTestPreviewBox" class="w-24 h-24 flex items-center justify-center text-[10px] text-stone-400 text-center">
+                                Preview QR
+                            </div>
+                        </div>
                     </div>
 
                     <div class="flex items-center justify-between pt-2">
                         <button type="button" onclick="hapusPayloadQris()" class="text-xs text-rose-600 font-bold hover:underline">
-                            Reset ke Gambar QRIS Statis
+                            Reset Payload QRIS
                         </button>
                         <button type="button" onclick="simpanPayloadQris()" class="bg-[#78350F] hover:bg-[#451A03] text-white font-bold px-5 py-2.5 rounded-xl text-xs shadow-md transition">
                             💾 Simpan & Sinkron QRIS ke Cloud
@@ -580,6 +615,7 @@
         const SUPABASE_URL = "https://qhuijciuvgobuvilknlu.supabase.co";
         const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFodWlqY2l1dmdvYnV2aWxrbmx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2MTUwMTQsImV4cCI6MjEwMTE5MTAxNH0.giHriDXp3Ks0VIMIh1I2Axgf4RQ-zpXTQanfz1CcCi0";
         const LEGACY_SHEETDB_URL = "https://sheetdb.io/api/v1/3sfyowqw8czq0";
+        const DEFAULT_QRIS_IMAGE_URL = "https://raw.githubusercontent.com/kayunastudio/QRIS/main/qris.JPG";
 
         // Inisialisasi Supabase Client
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -613,12 +649,16 @@
             activeBtn.classList.remove('text-amber-200/80', 'hover:bg-amber-900/40');
 
             const titles = {
-                'editor': ['Editor Dokumen & Live Preview', 'Terhubung ke Supabase. Mendukung alur otomatis DP → Pelunasan & QRIS Dinamis.'],
+                'editor': ['Editor Dokumen & Live Preview', 'Terhubung ke Supabase. QRIS Dinamis otomatis memperbarui QR Code sesuai nominal DP atau Pelunasan.'],
                 'database': ['Repositori Database & Laporan Bulanan', 'Filter berdasarkan bulan/tahun, urutkan tanggal, dan pantau pembayaran klien.'],
                 'qris': ['Konfigurasi QRIS Dinamis Cloud', 'Atur payload QRIS agar nominal tagihan DP maupun Pelunasan terisi otomatis saat di-scan.']
             };
             document.getElementById('pageTitle').innerText = titles[tabName][0];
             document.getElementById('pageSubtitle').innerText = titles[tabName][1];
+
+            if (tabName === 'qris') {
+                perbaruiSimulasiQrisTab();
+            }
         }
 
         /* --- LOGIKA PIN --- */
@@ -654,7 +694,7 @@
                 }
             });
 
-            // Muat pengaturan QRIS & data dari Supabase + Migrasi Otomatis data lama
+            // Muat pengaturan QRIS (termasuk auto-decode gambar QRIS GitHub jika belum tersimpan) & data Supabase
             await muatPengaturanQrisCloud();
             await sinkronDanMigrasiSupabase(false);
         }
@@ -683,7 +723,6 @@
 
         async function sinkronDanMigrasiSupabase(forceCheckLegacy = false) {
             try {
-                // 1. Ambil data eksisting dari tabel Supabase `kayuna_invoices`
                 const { data: sbData, error: sbError } = await supabaseClient
                     .from('kayuna_invoices')
                     .select('*')
@@ -720,7 +759,6 @@
                     existingMap.set(invObj.noInvoice, invObj);
                 });
 
-                // 2. Migrasi Otomatis data lama dari SheetDB (Spreadsheet) jika belum ada di Supabase
                 const sudahPernahMigrasi = localStorage.getItem("kayuna_supabase_migrated_v1");
                 if (!sudahPernahMigrasi || forceCheckLegacy || existingMap.size === 0) {
                     try {
@@ -793,7 +831,6 @@
                 isiOpsiFilterBulan();
                 terapkanFilterDanSortDatabase();
 
-                // Update nomor otomatis jika masih kosong
                 if (!currentInvoiceData && document.getElementById('custNama').value === "") {
                     const tglSkrg = document.getElementById('invTgl').value;
                     const autoNo = generateAutoInvoiceNumber(tglSkrg);
@@ -842,7 +879,6 @@
 
         function evaluasiInputRumusDP(inputEl) {
             const val = inputEl.value.trim();
-            // Jika user menulis persentase murni seperti "50%", biarkan tetap "50%" atau konversi saat rekap
             if (val.endsWith('%')) return;
             if (val.startsWith('=') || /[+\-*/]/.test(val)) {
                 inputEl.value = hitungEkspresiMatematika(val);
@@ -880,16 +916,13 @@
         }
 
         function konversiDpKePelunasanOtomatis() {
-            // Mengubah invoice DP yang sedang dibuka menjadi Invoice Pelunasan dengan data klien, item, dan nominal DP tetap utuh
             const hariIni = new Date().toISOString().split('T')[0];
             const tglInvSebelumnya = document.getElementById('invTgl').value || hariIni;
 
-            // Jika tanggal bayar DP belum diisi, otomatis isi dengan tanggal invoice DP sebelumnya
             if (!document.getElementById('invDpTgl').value) {
                 document.getElementById('invDpTgl').value = tglInvSebelumnya;
             }
 
-            // Buat nomor invoice baru untuk pelunasan hari ini
             const noBaru = generateAutoInvoiceNumber(hariIni);
             document.getElementById('invNo').value = noBaru;
             document.getElementById('pdf-inv-no').innerText = noBaru;
@@ -899,27 +932,126 @@
             dateObj.setDate(dateObj.getDate() + 2);
             document.getElementById('invTempo').value = dateObj.toISOString().split('T')[0];
 
-            // Status pelunasan awal = Belum Lunas
             document.getElementById('invStatus').value = "Belum Lunas";
             perbaruiStatusStempelLive("Belum Lunas");
 
-            // Pindahkan radio button ke PELUNASAN
             document.querySelector('input[name="jenisTagihan"][value="PELUNASAN"]').checked = true;
             ubahJenisTagihan('PELUNASAN');
             currentInvoiceData = null;
 
-            tampilkanToast("⚡ Dialihkan ke Invoice Pelunasan! Nominal DP otomatis dikurangkan & QRIS menyesuaikan sisa tagihan.");
+            tampilkanToast("⚡ Dialihkan ke Invoice Pelunasan! Nominal DP otomatis dikurangkan & QRIS diperbarui ke sisa tagihan.");
         }
 
         /* =========================================================================
-           QRIS DINAMIS CLOUD (TERSINKRON KE SUPABASE & OTOMATIS NOMINAL DP/PELUNASAN)
+           QRIS DINAMIS ENGINE (AUTO-DECODE GAMBAR + EMVCo TAG 54 + CRC16)
            ========================================================================= */
+        function perbaruiBadgeStatusQris(aktif) {
+            const badgeSide = document.getElementById('badgeQrisStatus');
+            const badgeTab = document.getElementById('qrisEngineBadge');
+            if (aktif) {
+                badgeSide.innerText = "Dinamis";
+                badgeSide.className = "ml-auto bg-emerald-500/20 text-emerald-300 text-[9px] px-1.5 py-0.5 rounded font-bold";
+                if (badgeTab) {
+                    badgeTab.innerText = "✅ QRIS Dinamis Aktif";
+                    badgeTab.className = "bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0";
+                }
+            } else {
+                badgeSide.innerText = "Statis";
+                badgeSide.className = "ml-auto bg-amber-500/20 text-amber-300 text-[9px] px-1.5 py-0.5 rounded";
+                if (badgeTab) {
+                    badgeTab.innerText = "⚠️ QRIS Statis (Belum Decode)";
+                    badgeTab.className = "bg-amber-100 text-amber-800 text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0";
+                }
+            }
+        }
+
+        function decodeQrDariImageElement(imgElement) {
+            try {
+                if (typeof jsQR === 'undefined') return null;
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                const w = imgElement.naturalWidth || imgElement.width;
+                const h = imgElement.naturalHeight || imgElement.height;
+                if (!w || !h) return null;
+                canvas.width = w;
+                canvas.height = h;
+                ctx.drawImage(imgElement, 0, 0, w, h);
+                const imageData = ctx.getImageData(0, 0, w, h);
+                const code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: "attemptBoth" });
+                if (code && code.data && code.data.startsWith("000201")) {
+                    return code.data.trim();
+                }
+            } catch (err) {
+                console.warn("Gagal decode gambar QR:", err);
+            }
+            return null;
+        }
+
+        function bacaOtomatisDariGambarBawaan(showNotif = false) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.crossOrigin = "Anonymous";
+                img.onload = async () => {
+                    const decoded = decodeQrDariImageElement(img);
+                    if (decoded) {
+                        qrisPayloadCloud = decoded;
+                        localStorage.setItem("kayuna_qris_payload", decoded);
+                        document.getElementById('inputQrisPayload').value = decoded;
+                        perbaruiBadgeStatusQris(true);
+                        perbaruiSimulasiQrisTab();
+                        rekapTotalSeketika();
+
+                        // Simpan otomatis ke Supabase agar semua perangkat langsung aktif
+                        await supabaseClient
+                            .from('kayuna_settings')
+                            .upsert({ setting_key: 'qris_static_payload', setting_value: decoded }, { onConflict: 'setting_key' });
+
+                        if (showNotif) tampilkanToast("✅ Berhasil membaca payload QRIS dari gambar bawaan & menyimpannya ke Cloud!");
+                        resolve(decoded);
+                    } else {
+                        if (showNotif) tampilkanToast("⚠️ Tidak dapat membaca kode QR otomatis dari URL. Silakan upload gambar QRIS Anda di bawah.", true);
+                        resolve(null);
+                    }
+                };
+                img.onerror = () => {
+                    if (showNotif) tampilkanToast("⚠️ Gagal memuat gambar QRIS bawaan.", true);
+                    resolve(null);
+                };
+                img.src = DEFAULT_QRIS_IMAGE_URL + "?t=" + Date.now();
+            });
+        }
+
+        function ekstrakPayloadDariFileGambar(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = async function() {
+                    const decoded = decodeQrDariImageElement(img);
+                    if (decoded) {
+                        qrisPayloadCloud = decoded;
+                        localStorage.setItem("kayuna_qris_payload", decoded);
+                        document.getElementById('inputQrisPayload').value = decoded;
+                        perbaruiBadgeStatusQris(true);
+                        perbaruiSimulasiQrisTab();
+                        rekapTotalSeketika();
+                        await simpanPayloadQris();
+                    } else {
+                        alert("Gambar tidak terbaca sebagai kode QRIS yang valid. Pastikan gambar jelas dan tidak terpotong.");
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
         async function muatPengaturanQrisCloud() {
-            // Cek localStorage dulu untuk kecepatan render
             const localPayload = localStorage.getItem("kayuna_qris_payload");
-            if (localPayload) {
+            if (localPayload && localPayload.startsWith("000201")) {
                 qrisPayloadCloud = localPayload;
                 document.getElementById('inputQrisPayload').value = localPayload;
+                perbaruiBadgeStatusQris(true);
             }
 
             try {
@@ -929,14 +1061,21 @@
                     .eq('setting_key', 'qris_static_payload')
                     .maybeSingle();
 
-                if (!error && data && data.setting_value) {
+                if (!error && data && data.setting_value && data.setting_value.startsWith("000201")) {
                     qrisPayloadCloud = data.setting_value;
                     localStorage.setItem("kayuna_qris_payload", qrisPayloadCloud);
                     document.getElementById('inputQrisPayload').value = qrisPayloadCloud;
+                    perbaruiBadgeStatusQris(true);
                     rekapTotalSeketika();
+                    return;
                 }
             } catch (e) {
-                console.warn("Menggunakan fallback QRIS lokal:", e);
+                console.warn("Cek Supabase QRIS:", e);
+            }
+
+            // Jika belum ada di localStorage maupun Supabase, otomatis baca dari gambar QRIS bawaan!
+            if (!qrisPayloadCloud) {
+                await bacaOtomatisDariGambarBawaan(false);
             }
         }
 
@@ -949,15 +1088,17 @@
 
             qrisPayloadCloud = payload;
             localStorage.setItem("kayuna_qris_payload", payload);
+            perbaruiBadgeStatusQris(true);
+            perbaruiSimulasiQrisTab();
 
             const { error } = await supabaseClient
                 .from('kayuna_settings')
                 .upsert({ setting_key: 'qris_static_payload', setting_value: payload }, { onConflict: 'setting_key' });
 
             if (error) {
-                tampilkanToast("⚠️ Tersimpan di browser lokal (jalankan SQL kayuna_settings agar tersinkron ke semua perangkat).", true);
+                tampilkanToast("⚠️ QRIS Dinamis aktif di browser ini (jalankan SQL kayuna_settings agar sinkron antar perangkat).", true);
             } else {
-                tampilkanToast("✅ Payload QRIS Dinamis berhasil disimpan ke Supabase Cloud!");
+                tampilkanToast("✅ Payload QRIS Dinamis berhasil disimpan & disinkronkan ke Supabase!");
             }
             rekapTotalSeketika();
         }
@@ -966,14 +1107,62 @@
             qrisPayloadCloud = "";
             localStorage.removeItem("kayuna_qris_payload");
             document.getElementById('inputQrisPayload').value = "";
+            perbaruiBadgeStatusQris(false);
+            perbaruiSimulasiQrisTab();
 
             await supabaseClient
                 .from('kayuna_settings')
                 .delete()
                 .eq('setting_key', 'qris_static_payload');
 
-            tampilkanToast("QRIS dikembalikan ke gambar statis bawaan.");
+            tampilkanToast("Payload QRIS direset.");
             rekapTotalSeketika();
+        }
+
+        function perbaruiSimulasiQrisTab() {
+            const box = document.getElementById('qrisTestPreviewBox');
+            const statusTxt = document.getElementById('qrisPreviewStatusText');
+            const activePayload = qrisPayloadCloud || document.getElementById('inputQrisPayload').value.trim();
+            if (!box) return;
+
+            if (activePayload && activePayload.startsWith("000201")) {
+                const contohDinamis = buatQrisDinamis(activePayload, 150000);
+                if (contohDinamis) {
+                    box.innerHTML = "";
+                    new QRCode(box, {
+                        text: contohDinamis,
+                        width: 84,
+                        height: 84,
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                    statusTxt.innerHTML = `<span class="text-emerald-700 font-bold">✅ Aktif!</span> Scan QR di samping di aplikasi M-Banking/E-Wallet akan otomatis memunculkan nominal <strong>Rp 150.000</strong>.`;
+                    return;
+                }
+            }
+            box.innerHTML = "Belum Aktif";
+            statusTxt.innerText = "Upload gambar QRIS atau tempel payload EMVCo di atas untuk mengaktifkan QRIS Dinamis.";
+        }
+
+        /* Parse TLV (Tag-Length-Value) Standar EMVCo / QRIS Indonesia */
+        function parseEmvcoTlv(qrisString) {
+            let tags = [];
+            let idx = 0;
+            while (idx + 4 <= qrisString.length) {
+                const tag = qrisString.substring(idx, idx + 2);
+                const lenStr = qrisString.substring(idx + 2, idx + 4);
+                const len = parseInt(lenStr, 10);
+                if (isNaN(len) || idx + 4 + len > qrisString.length) {
+                    return null;
+                }
+                const val = qrisString.substring(idx + 4, idx + 4 + len);
+                tags.push({ tag, len, val });
+                idx += 4 + len;
+            }
+            return tags;
+        }
+
+        function buildEmvcoTlv(tags) {
+            return tags.map(t => t.tag + String(t.val.length).padStart(2, '0') + t.val).join('');
         }
 
         function hitungCRC16(str) {
@@ -992,33 +1181,59 @@
         }
 
         function buatQrisDinamis(staticQris, nominal) {
-            if (!staticQris || nominal <= 0) return null;
+            if (!staticQris || !staticQris.startsWith("000201") || nominal <= 0) return null;
+
+            const nominalStr = String(Math.round(nominal));
+            const parsedTags = parseEmvcoTlv(staticQris);
+
+            // Jika struktur TLV valid, bangun ulang secara presisi sesuai standar Bank Indonesia
+            if (parsedTags && parsedTags.length > 3) {
+                // Hapus tag 63 (CRC lama) dan tag 54 (Nominal lama jika ada)
+                let filtered = parsedTags.filter(t => t.tag !== '63' && t.tag !== '54');
+
+                // Ubah Tag 01 (Point of Initiation Method) dari '11' (Statis) menjadi '12' (Dinamis)
+                let hasTag01 = false;
+                filtered = filtered.map(t => {
+                    if (t.tag === '01') {
+                        hasTag01 = true;
+                        return { tag: '01', len: 2, val: '12' };
+                    }
+                    return t;
+                });
+                if (!hasTag01) {
+                    filtered.splice(1, 0, { tag: '01', len: 2, val: '12' });
+                }
+
+                // Sisipkan Tag 54 (Transaction Amount) tepat sebelum Tag 58 (Country Code)
+                const tag54Obj = { tag: '54', len: nominalStr.length, val: nominalStr };
+                const idx58 = filtered.findIndex(t => t.tag === '58');
+                if (idx58 !== -1) {
+                    filtered.splice(idx58, 0, tag54Obj);
+                } else {
+                    filtered.push(tag54Obj);
+                }
+
+                const rawWithoutCrc = buildEmvcoTlv(filtered) + "6304";
+                const crc = hitungCRC16(rawWithoutCrc);
+                return rawWithoutCrc + crc;
+            }
+
+            // Fallback string manipulation jika ada karakter non-standar
             let qrisBase = staticQris;
             const idx6304 = qrisBase.lastIndexOf("6304");
             if (idx6304 !== -1) {
                 qrisBase = qrisBase.substring(0, idx6304);
             }
-            // Ubah Point of Initiation Method dari Statis (010211) ke Dinamis (010212)
             qrisBase = qrisBase.replace("010211", "010212");
-
-            // Hapus Tag 54 lama jika sudah ada di payload
             qrisBase = qrisBase.replace(/54\d{2}\d+(?=5802ID)/, "");
-
-            // Sisipkan Tag 54 (Transaction Amount) sebelum Tag 58 (Country Code '5802ID')
-            const nominalStr = String(Math.round(nominal));
             const tag54 = "54" + String(nominalStr.length).padStart(2, '0') + nominalStr;
-
             const idx58 = qrisBase.indexOf("5802ID");
-            let qrisWithAmount = "";
-            if (idx58 !== -1) {
-                qrisWithAmount = qrisBase.substring(0, idx58) + tag54 + qrisBase.substring(idx58);
-            } else {
-                qrisWithAmount = qrisBase + tag54;
-            }
+            const qrisWithAmount = idx58 !== -1
+                ? qrisBase.substring(0, idx58) + tag54 + qrisBase.substring(idx58)
+                : qrisBase + tag54;
 
             const rawForCrc = qrisWithAmount + "6304";
-            const crc = hitungCRC16(rawForCrc);
-            return rawForCrc + crc;
+            return rawForCrc + hitungCRC16(rawForCrc);
         }
 
         function renderQrisPadaInvoice(nominalTagihan) {
@@ -1028,7 +1243,7 @@
             const amountBadge = document.getElementById('pdf-qris-amount-badge');
             const titleQris = document.getElementById('pdf-qris-title');
 
-            if (activePayload && nominalTagihan > 0) {
+            if (activePayload && activePayload.startsWith("000201") && nominalTagihan > 0) {
                 const dynamicPayload = buatQrisDinamis(activePayload, nominalTagihan);
                 if (dynamicPayload) {
                     staticImg.classList.add('hidden');
@@ -1038,9 +1253,13 @@
                         text: dynamicPayload,
                         width: 84,
                         height: 84,
+                        colorDark: "#000000",
+                        colorLight: "#ffffff",
                         correctLevel: QRCode.CorrectLevel.M
                     });
-                    const labelJenis = currentJenisTagihan === 'DP' ? 'QRIS DP:' : (currentJenisTagihan === 'PELUNASAN' ? 'QRIS Pelunasan:' : 'QRIS Dinamis:');
+                    const labelJenis = currentJenisTagihan === 'DP'
+                        ? 'Scan QRIS DP:'
+                        : (currentJenisTagihan === 'PELUNASAN' ? 'Scan QRIS Pelunasan:' : 'Scan QRIS Dinamis:');
                     titleQris.innerText = labelJenis;
                     amountBadge.innerText = "Rp " + nominalTagihan.toLocaleString('id-ID');
                     amountBadge.classList.remove('hidden');
@@ -1095,7 +1314,8 @@
                 `DESCRIPTION:${ev.desc}`,
                 "END:VEVENT",
                 "END:VCALENDAR"
-            ].join("\r\n");
+            ].join("
+");
 
             const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
             const link = document.createElement('a');
@@ -1427,7 +1647,6 @@
                 return matchKategori && matchText && matchBulan;
             });
 
-            // Sorting berdasarkan tanggal / nominal
             hasil.sort((a, b) => {
                 if (sortMode === 'tgl_desc') {
                     return (b.tanggal || "").localeCompare(a.tanggal || "");
@@ -1464,7 +1683,6 @@
                 }
             });
 
-            // Statistik keseluruhan untuk sidebar
             let allLunas = 0, allBelum = 0;
             listDatabaseInvoice.forEach(inv => {
                 const nom = parseFloat(inv.total) || 0;
