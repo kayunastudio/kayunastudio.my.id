@@ -187,10 +187,11 @@
                                 <div class="flex items-center border border-slate-200 rounded-xl bg-slate-50 overflow-hidden focus-within:ring-2 focus-within:ring-amber-500/30">
                                     <span id="lblFolderPrefix" class="px-2.5 py-2.5 text-[10px] font-mono text-slate-500 bg-slate-100 border-r border-slate-200 select-none">invitation/</span>
                                     <input type="text" id="inputSlug" oninput="bersihkanSlugManual()" placeholder="rina-dan-dimas" required class="w-full p-2.5 font-mono font-bold text-indigo-700 bg-white focus:outline-none">
-                                    <span class="px-2.5 py-2.5 text-[10px] font-mono text-slate-500 bg-slate-100 border-l border-slate-200 select-none">.html</span>
+                                    <span class="px-2.5 py-2.5 text-[10px] font-mono text-slate-500 bg-slate-100 border-l border-slate-200 select-none">/index.html</span>
                                 </div>
-                                <div class="mt-1 text-[10px] text-slate-500 truncate font-mono bg-slate-100/80 px-2.5 py-1 rounded-lg" id="previewFullLink">
-                                    Link: -
+                                <div class="mt-1 text-[10px] text-slate-500 font-mono bg-slate-100/80 px-2.5 py-1.5 rounded-lg space-y-0.5 break-all" id="previewFullLink">
+                                    <div>Undangan: -</div>
+                                    <div>Generator Tamu: -</div>
                                 </div>
                             </div>
 
@@ -567,7 +568,7 @@
 
                 <div>
                     <label class="block font-bold text-slate-600 mb-1">Base URL Website Publik (Opsional)</label>
-                    <input type="url" id="ghBaseUrl" placeholder="https://www.kayunastudio.my.id/undangan.html" class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white">
+                    <input type="url" id="ghBaseUrl" placeholder="http://kayunastudio.my.id" class="w-full border border-slate-200 p-2.5 font-mono rounded-xl bg-white">
                 </div>
 
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
@@ -736,7 +737,7 @@
 
         function buildGithubFilePath(slug) {
             const folder = getActiveGithubFolder();
-            return folder ? `${folder}/${slug}.html` : `${slug}.html`;
+            return folder ? `${folder}/${slug}/index.html` : `${slug}/index.html`;
         }
 
         function updateLabelGithubHeader() {
@@ -866,8 +867,14 @@
                         ? blob.path.slice(folderPath.length + 1)
                         : blob.path;
 
-                    // Hilangkan .html dan ubah subfolder (jika ada) menjadi slug bersih
-                    const rawSlugName = relativePath.replace(/\.(html|htm)$/i, "").replace(/\//g, "-");
+                    // Abaikan file di dalam subfolder tamu/ agar tidak dianggap undangan terpisah
+                    if (/(^|\/)tamu\/index\.html?$/i.test(relativePath)) continue;
+
+                    // Ambil nama folder slug dari {slug}/index.html atau nama file {slug}.html
+                    const rawSlugName = relativePath
+                        .replace(/\/index\.(html|htm)$/i, "")
+                        .replace(/\.(html|htm)$/i, "")
+                        .replace(/\//g, "-");
                     const slug = buatSlugDariTeks(rawSlugName);
                     if (!slug) continue;
 
@@ -1200,22 +1207,35 @@ File baru ditambahkan ke dashboard: ${baruTerdeteksi}`);
             if (cfg && cfg.baseUrl && cfg.baseUrl.trim() !== "") {
                 return cfg.baseUrl.trim().replace(/\/$/, "");
             }
-            return window.location.origin + window.location.pathname;
+            return "http://kayunastudio.my.id";
         }
 
-        function buildFullInvitationUrl(slug) {
+        function buildFullInvitationUrl(slug, githubPath = "") {
             const base = getBaseUrlUndangan();
-            const separator = base.includes('?') ? '&' : '?';
-            return `${base}${separator}u=${encodeURIComponent(slug)}`;
+            const folder = getActiveGithubFolder();
+            const cleanSlug = String(slug || "").replace(/^\/+|\/+$/g, "");
+            if (githubPath) {
+                const cleanPath = githubPath.replace(/^\/+/, "");
+                return `${base}/${cleanPath}`;
+            }
+            return folder ? `${base}/${folder}/${cleanSlug}/index.html` : `${base}/${cleanSlug}/index.html`;
+        }
+
+        function buildGuestGeneratorUrl(slug, githubPath = "") {
+            const invUrl = buildFullInvitationUrl(slug, githubPath);
+            if (invUrl.endsWith("/index.html")) {
+                return invUrl.replace(/\/index\.html$/, "/tamu/index.html");
+            }
+            return invUrl.replace(/\.html?$/i, "") + "/tamu/index.html";
         }
 
         function buatSlugDariTeks(teks) {
             return String(teks || "")
                 .toLowerCase()
                 .normalize("NFD")
-                .replace(/[̀-ͯ]/g, "")
+                .replace(/[\u0300-\u036f]/g, "")
                 .replace(/&/g, " dan ")
-                .replace(/[^a-z0-9\s-]/g, "")
+                .replace(/[^a-z0-9\s_-]/g, "")
                 .trim()
                 .replace(/\s+/g, "-")
                 .replace(/-+/g, "-");
@@ -1247,13 +1267,14 @@ File baru ditambahkan ke dashboard: ${baruTerdeteksi}`);
         }
 
         function updatePreviewLinkText() {
-            const slug = document.getElementById('inputSlug').value.trim();
+            const slug = document.getElementById('inputSlug').value.trim() || "nama_mempelai";
             const lbl = document.getElementById('previewFullLink');
-            if (slug) {
-                lbl.innerText = `Link: ${buildFullInvitationUrl(slug)}`;
-            } else {
-                lbl.innerText = `Link: ${getBaseUrlUndangan()}?u=slug-klien`;
-            }
+            const invUrl = buildFullInvitationUrl(slug);
+            const tamuUrl = buildGuestGeneratorUrl(slug);
+            lbl.innerHTML = `
+                <div>💌 <span class="text-slate-700 font-bold">Undangan:</span> ${invUrl}</div>
+                <div>📝 <span class="text-indigo-700 font-bold">Generator Tamu:</span> ${tamuUrl}</div>
+            `;
         }
 
         function setupDragAndDropUpload() {
@@ -1395,13 +1416,17 @@ File baru ditambahkan ke dashboard: ${baruTerdeteksi}`);
                 if (error) {
                     alert("File masuk ke GitHub, namun gagal menyimpan metadata ke Supabase: " + error.message);
                 } else {
-                    const linkJadi = buildFullInvitationUrl(slug);
+                    const linkJadi = buildFullInvitationUrl(slug, targetPath);
+                    const linkGeneratorTamu = buildGuestGeneratorUrl(slug, targetPath);
                     resetFormUndangan();
                     await muatDaftarUndangan();
                     alert(`Berhasil! File tersimpan di GitHub (${targetPath}) & aktif s.d ${expired_date}.
 
-Link Klien:
-${linkJadi}`);
+💌 Link Undangan Digital:
+${linkJadi}
+
+📝 Link Generator Tamu:
+${linkGeneratorTamu}`);
                 }
             } catch (err) {
                 alert("⚠️ " + err.message);
@@ -1499,7 +1524,8 @@ ${linkJadi}`);
             }
 
             list.forEach(item => {
-                const fullUrl = buildFullInvitationUrl(item.slug);
+                const fullUrl = buildFullInvitationUrl(item.slug, item.github_path || "");
+                const guestGenUrl = buildGuestGeneratorUrl(item.slug, item.github_path || "");
                 const expired = isUndanganExpired(item.expired_date);
                 const isActive = !expired && item.status === 'active';
                 const sewaBadge = hitungSisaHariLabel(item.expired_date);
@@ -1519,7 +1545,7 @@ ${linkJadi}`);
                                 </span>
                             </div>
                             <div class="flex items-center gap-3 text-[10px] text-slate-500 font-mono mt-1.5 flex-wrap">
-                                <span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700">🐙 ${item.github_path || `invitation/${item.slug}.html`}</span>
+                                <span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700">🐙 ${item.github_path || `invitation/${item.slug}/index.html`}</span>
                                 <span>📅 Acara: ${item.event_date || '-'}</span>
                                 <span>👁️ ${item.views_count || 0} views</span>
                             </div>
@@ -1541,20 +1567,41 @@ ${linkJadi}`);
                         </div>
                     </div>
 
-                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-                        <a href="${fullUrl}" target="_blank" class="text-[11px] font-mono text-indigo-600 hover:underline truncate px-1">
-                            ${fullUrl}
-                        </a>
-                        <div class="flex items-center gap-1.5 flex-shrink-0">
-                            <button onclick="salinLinkUndangan('${fullUrl}', this)" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] px-3 py-1.5 rounded-lg transition">
-                                📋 Copy Link
-                            </button>
-                            <button onclick="kirimLinkKeWhatsApp('${item.client_name.replace(/'/g, "\'")}', '${item.client_phone || ''}', '${fullUrl}', '${item.expired_date || ''}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2.5 py-1.5 rounded-lg transition">
-                                💬 WA
-                            </button>
-                            <button onclick="toggleStatusAktif('${item.id}', '${item.status}')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-[10px] px-2.5 py-1.5 rounded-lg transition">
-                                ${item.status === 'active' ? 'Nonaktifkan' : 'Aktifkan'}
-                            </button>
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 space-y-2">
+                        <!-- BARIS 1: LINK UNDANGAN DIGITAL -->
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+                            <div class="min-w-0 px-1">
+                                <span class="text-[9px] font-black uppercase tracking-wider text-slate-400 block">💌 Link Undangan Digital</span>
+                                <a href="${fullUrl}" target="_blank" class="text-[11px] font-mono text-indigo-600 hover:underline truncate block">
+                                    ${fullUrl}
+                                </a>
+                            </div>
+                            <div class="flex items-center gap-1.5 flex-shrink-0">
+                                <button onclick="salinLinkUndangan('${fullUrl}', this, 'bg-slate-900')" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] px-3 py-1.5 rounded-lg transition">
+                                    📋 Copy Link Undangan
+                                </button>
+                                <button onclick="kirimLinkKeWhatsApp('${item.client_name.replace(/'/g, "\'")}', '${item.client_phone || ''}', '${fullUrl}', '${guestGenUrl}', '${item.expired_date || ''}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2.5 py-1.5 rounded-lg transition">
+                                    💬 WA
+                                </button>
+                                <button onclick="toggleStatusAktif('${item.id}', '${item.status}')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-[10px] px-2.5 py-1.5 rounded-lg transition">
+                                    ${item.status === 'active' ? 'Nonaktifkan' : 'Aktifkan'}
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- BARIS 2: LINK GENERATOR TAMU UNDANGAN -->
+                        <div class="border-t border-slate-200/70 pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+                            <div class="min-w-0 px-1">
+                                <span class="text-[9px] font-black uppercase tracking-wider text-amber-600 block">📝 Link Generator Nama Tamu</span>
+                                <a href="${guestGenUrl}" target="_blank" class="text-[11px] font-mono text-amber-700 hover:underline truncate block">
+                                    ${guestGenUrl}
+                                </a>
+                            </div>
+                            <div class="flex items-center gap-1.5 flex-shrink-0">
+                                <button onclick="salinLinkUndangan('${guestGenUrl}', this, 'bg-amber-600')" class="bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] px-3 py-1.5 rounded-lg transition">
+                                    📋 Copy Link Generator
+                                </button>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -1588,7 +1635,7 @@ ${linkJadi}`);
             document.getElementById('inputStatusPublish').value = data.status || "active";
 
             uploadedHtmlContent = data.html_content || "";
-            document.getElementById('lblNamaFileHtml').innerText = `📄 File GitHub: ${data.github_path || 'invitation/' + data.slug + '.html'}`;
+            document.getElementById('lblNamaFileHtml').innerText = `📄 File GitHub: ${data.github_path || 'invitation/' + data.slug + '/index.html'}`;
             document.getElementById('lblUkuranFileHtml').innerText = "Upload file .html baru jika ingin mengganti file di GitHub";
             document.getElementById('boxStatusHtmlReady').classList.remove('hidden');
             document.getElementById('lblHtmlCharCount').innerText = uploadedHtmlContent.length.toLocaleString('id-ID');
@@ -1721,19 +1768,21 @@ ${linkJadi}`);
             document.getElementById('adminPreviewIframe').srcdoc = "";
         }
 
-        function salinLinkUndangan(url, btnEl) {
+        function salinLinkUndangan(url, btnEl, baseBgClass = 'bg-slate-900') {
             navigator.clipboard.writeText(url).then(() => {
                 const orig = btnEl.innerText;
                 btnEl.innerText = "✓ Tersalin!";
-                btnEl.classList.replace('bg-slate-900', 'bg-emerald-600');
+                btnEl.classList.remove(baseBgClass);
+                btnEl.classList.add('bg-emerald-600');
                 setTimeout(() => {
                     btnEl.innerText = orig;
-                    btnEl.classList.replace('bg-emerald-600', 'bg-slate-900');
+                    btnEl.classList.remove('bg-emerald-600');
+                    btnEl.classList.add(baseBgClass);
                 }, 1800);
             });
         }
 
-        function kirimLinkKeWhatsApp(clientName, phone, url, expDate) {
+        function kirimLinkKeWhatsApp(clientName, phone, invUrl, guestGenUrl, expDate) {
             let cleanPhone = String(phone || "").replace(/[^0-9]/g, "");
             if (cleanPhone.startsWith("0")) cleanPhone = "62" + cleanPhone.substring(1);
 
@@ -1743,7 +1792,12 @@ Masa aktif undangan berlaku hingga: *${expDate}*` : "";
                 `Halo Kak *${clientName}*,
 
 Undangan digital Anda dari *Kayuna Studio* sudah aktif dan siap dibagikan!
-Link Undangan: ${url}${infoSewa}
+
+💌 *Link Undangan Digital:*
+${invUrl}
+
+📝 *Link Generator Nama Tamu:*
+${guestGenUrl}${infoSewa}
 
 Terima kasih.`
             );
