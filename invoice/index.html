@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>Kayuna Studio — Atelier Invoice & Supabase Finance System</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -11,7 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
-        #invoice-paper { width: 210mm; min-height: 297mm; box-sizing: border-box; }
+        #invoice-paper { width: 210mm; min-height: 297mm; box-sizing: border-box; transform-origin: top center; }
         .inv-editable-input { background: transparent; border: none; width: 100%; text-align: inherit; font-family: inherit; font-size: inherit; color: inherit; font-weight: inherit; }
         .inv-editable-input:focus { background: rgba(244, 234, 230, 0.5); outline: 1px dashed #A16207; }
         
@@ -33,20 +33,128 @@
         ::-webkit-scrollbar-thumb { background: #D5C3B3; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #92400E; }
 
-        /* Sembunyikan elemen canvas bawaan QRCode.js agar hanya 1 elemen <img> yang tampil */
-        #pdf-qris-dynamic-canvas canvas,
-        #qrisTestPreviewBox canvas {
-            display: none !important;
+        /* Perbaikan Tampilan QRCode di Desktop & Mobile (Android/iOS) */
+        #pdf-qris-dynamic-canvas,
+        #qrisTestPreviewBox {
+            position: relative;
         }
 
-        /* Memastikan img QRCode tampil tajam dengan quiet zone agar mudah di-scan kamera HP */
+        /* Pastikan img atau canvas QRCode tampil jelas tanpa tersembunyi di semua browser HP */
         #pdf-qris-dynamic-canvas img,
-        #qrisTestPreviewBox img {
+        #qrisTestPreviewBox img,
+        #pdf-qris-dynamic-canvas canvas,
+        #qrisTestPreviewBox canvas {
             width: 112px !important;
             height: 112px !important;
+            max-width: 100% !important;
+            max-height: 100% !important;
+            object-fit: contain !important;
             display: block !important;
             margin: 0 auto !important;
             image-rendering: pixelated;
+        }
+
+        /* Jika QRCode.js sudah merender tag <img>, sembunyikan <canvas> duplikatnya */
+        #pdf-qris-dynamic-canvas.has-img canvas,
+        #qrisTestPreviewBox.has-img canvas {
+            display: none !important;
+        }
+
+        /* =========================================================
+           FLOATING PIE MENU KHUSUS MOBILE (< 1024px)
+           ========================================================= */
+        .pie-menu-wrapper {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            z-index: 60;
+        }
+        .pie-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(28, 13, 4, 0.45);
+            backdrop-filter: blur(2px);
+            z-index: 55;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.28s ease;
+        }
+        .pie-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .pie-fab-main {
+            width: 58px;
+            height: 58px;
+            border-radius: 9999px;
+            background: linear-gradient(135deg, #78350F 0%, #B45309 100%);
+            color: #FFFBEB;
+            box-shadow: 0 10px 25px -4px rgba(120, 53, 15, 0.55), 0 0 0 4px rgba(255, 255, 255, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
+            position: relative;
+            z-index: 62;
+        }
+        .pie-fab-main.open {
+            transform: rotate(45deg);
+            background: #2A1205;
+        }
+        .pie-item {
+            position: absolute;
+            bottom: 6px;
+            right: 6px;
+            width: 46px;
+            height: 46px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+            transform: translate(0, 0) scale(0.3);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+            z-index: 61;
+        }
+        .pie-item-label {
+            position: absolute;
+            right: 54px;
+            background: #2A1205;
+            color: #FEF3C7;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 8px;
+            white-space: nowrap;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            pointer-events: none;
+        }
+        /* Posisi kipas radial (quarter-circle pie arc ke kiri & atas) */
+        .pie-menu-wrapper.open .pie-item-1 {
+            transform: translate(-118px, 4px) scale(1);
+            opacity: 1;
+            pointer-events: auto;
+            transition-delay: 0.02s;
+        }
+        .pie-menu-wrapper.open .pie-item-2 {
+            transform: translate(-106px, -54px) scale(1);
+            opacity: 1;
+            pointer-events: auto;
+            transition-delay: 0.06s;
+        }
+        .pie-menu-wrapper.open .pie-item-3 {
+            transform: translate(-66px, -102px) scale(1);
+            opacity: 1;
+            pointer-events: auto;
+            transition-delay: 0.10s;
+        }
+        .pie-menu-wrapper.open .pie-item-4 {
+            transform: translate(-8px, -124px) scale(1);
+            opacity: 1;
+            pointer-events: auto;
+            transition-delay: 0.14s;
         }
 
         /* CSS Cetak Khusus agar Ekspor PDF Berfungsi Sempurna */
@@ -57,27 +165,30 @@
                 margin: 0 !important;
                 padding: 0 !important;
             }
-            .no-print, #pin-overlay { display: none !important; }
+            .no-print, #pin-overlay, .pie-menu-wrapper, .pie-backdrop { display: none !important; }
             #mainDashboardWrapper { display: block !important; padding: 0 !important; margin: 0 !important; }
             #workspace-container { display: block !important; padding: 0 !important; margin: 0 !important; }
-            #preview-area { display: block !important; padding: 0 !important; background: white !important; overflow: visible !important; }
+            #tab-editor { display: block !important; }
+            #preview-area { display: block !important; padding: 0 !important; background: white !important; overflow: visible !important; height: auto !important; }
+            #invoice-scale-box { width: 100% !important; height: auto !important; transform: none !important; }
             #invoice-paper { 
                 margin: 0 !important; 
                 border: none !important; 
                 box-shadow: none !important; 
                 padding: 18mm 20mm !important; 
                 width: 100% !important; 
-                min-height: auto !important; 
+                min-height: auto !important;
+                transform: none !important;
             }
             .inv-editable-input { outline: none !important; }
         }
     </style>
 </head>
-<body class="bg-[#F8F5F0] text-stone-800 min-h-screen">
+<body class="bg-[#F8F5F0] text-stone-800 min-h-screen pb-20 lg:pb-0">
 
     <!-- OVERLAY MASUKKAN KODE PASSCODE PIN -->
     <div id="pin-overlay" class="no-print">
-        <div class="bg-white p-8 rounded-3xl shadow-2xl w-full max-w-sm border border-amber-100 text-center relative overflow-hidden">
+        <div class="bg-white p-7 sm:p-8 rounded-3xl shadow-2xl w-full max-w-sm border border-amber-100 text-center relative overflow-hidden">
             <div class="w-16 h-16 bg-gradient-to-tr from-[#5C2809] to-[#B45309] rounded-2xl flex items-center justify-center text-white font-extrabold mx-auto mb-5 text-2xl shadow-lg shadow-amber-950/30">
                 K
             </div>
@@ -86,7 +197,7 @@
 
             <form onsubmit="event.preventDefault(); verifikasiKodePass();" class="space-y-4">
                 <div>
-                    <input type="password" id="inputPinCode" maxlength="8" autofocus placeholder="••••" class="w-full border border-stone-200 p-3.5 text-center text-xl tracking-[0.5em] font-extrabold rounded-xl bg-stone-50 focus:outline-none focus:ring-2 focus:ring-[#78350F]/20 focus:border-[#78350F] transition">
+                    <input type="password" inputmode="numeric" id="inputPinCode" maxlength="8" autofocus placeholder="••••" class="w-full border border-stone-200 p-3.5 text-center text-xl tracking-[0.5em] font-extrabold rounded-xl bg-stone-50 focus:outline-none focus:ring-2 focus:ring-[#78350F]/20 focus:border-[#78350F] transition">
                 </div>
 
                 <div id="pinErrorMsg" class="hidden text-xs text-rose-600 font-semibold bg-rose-50 p-2.5 rounded-xl border border-rose-100">
@@ -103,8 +214,8 @@
     <!-- MAIN APP DASHBOARD WRAPPER -->
     <div id="mainDashboardWrapper" class="hidden flex flex-col lg:flex-row min-h-screen">
 
-        <!-- SIDEBAR NAVIGASI PROFESIONAL -->
-        <aside class="no-print w-full lg:w-64 bg-[#2A1205] text-amber-50 flex flex-col justify-between shrink-0 shadow-xl z-20">
+        <!-- SIDEBAR NAVIGASI DESKTOP (DISEMBUNYIKAN DI HP AGAR AREA LUAS, DIGANTI PIE MENU) -->
+        <aside class="no-print hidden lg:flex w-64 bg-[#2A1205] text-amber-50 flex-col justify-between shrink-0 shadow-xl z-20">
             <div>
                 <!-- Brand Header -->
                 <div class="p-6 border-b border-amber-900/40 flex items-center gap-3">
@@ -139,7 +250,7 @@
                 </nav>
 
                 <!-- Quick Ringkasan di Sidebar -->
-                <div class="p-4 mx-4 mt-4 rounded-2xl bg-amber-950/60 border border-amber-800/40 space-y-3 hidden lg:block">
+                <div class="p-4 mx-4 mt-4 rounded-2xl bg-amber-950/60 border border-amber-800/40 space-y-3">
                     <p class="text-[10px] font-bold uppercase tracking-wider text-amber-400/80">Ringkasan Keuangan</p>
                     <div>
                         <span class="text-[10px] text-amber-200/60 block">Total Terbayar (Lunas)</span>
@@ -166,33 +277,51 @@
         <!-- KONTEN UTAMA -->
         <div id="workspace-container" class="flex-1 flex flex-col min-w-0">
 
-            <!-- TOP BAR -->
-            <header class="no-print bg-white border-b border-stone-200 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-10 shadow-sm">
-                <div>
-                    <h2 id="pageTitle" class="text-base sm:text-lg font-extrabold text-stone-800">Editor Dokumen & Live Preview</h2>
-                    <p id="pageSubtitle" class="text-xs text-stone-400">Terhubung ke Supabase. QRIS Dinamis otomatis memperbarui QR Code sesuai nominal DP atau Pelunasan.</p>
+            <!-- TOP BAR RINGKAS & RESPONSIF -->
+            <header class="no-print bg-white border-b border-stone-200 px-3.5 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 sticky top-0 z-30 shadow-sm">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="lg:hidden w-8 h-8 rounded-lg bg-gradient-to-br from-[#5C2809] to-[#B45309] flex items-center justify-center font-extrabold text-white text-sm shrink-0">
+                        K
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <h2 id="pageTitle" class="text-sm sm:text-lg font-extrabold text-stone-800 truncate">Editor Invoice</h2>
+                            <span id="mobileQrisBadgeTop" class="lg:hidden bg-emerald-100 text-emerald-800 text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0">QRIS</span>
+                        </div>
+                        <p id="pageSubtitle" class="hidden sm:block text-xs text-stone-400 truncate">Terhubung ke Supabase. QRIS Dinamis otomatis memperbarui QR Code sesuai nominal DP atau Pelunasan.</p>
+                    </div>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button onclick="bersihkanKertasInvoice(true)" class="bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5 border border-stone-200">
-                        <span>✨</span> Invoice Baru
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button onclick="bersihkanKertasInvoice(true)" title="Buat Invoice Baru" class="bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold px-2.5 sm:px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1 border border-stone-200">
+                        <span>✨</span> <span class="hidden sm:inline">Invoice Baru</span><span class="sm:hidden">Baru</span>
                     </button>
-                    <button onclick="pemicuCetakPdfDinamis()" class="bg-[#78350F] hover:bg-[#451A03] text-white font-bold px-4 py-2 rounded-xl shadow-md transition text-xs flex items-center gap-2">
-                        <span>🖨️</span> Cetak / Ekspor PDF
+                    <button onclick="pemicuCetakPdfDinamis()" class="bg-[#78350F] hover:bg-[#451A03] text-white font-bold px-3 sm:px-4 py-2 rounded-xl shadow-md transition text-xs flex items-center gap-1.5">
+                        <span>🖨️</span> <span class="hidden sm:inline">Cetak / Ekspor PDF</span><span class="sm:hidden">PDF</span>
                     </button>
                 </div>
             </header>
 
+            <!-- SUB-SWITCHER KHUSUS MOBILE DI TAB EDITOR (FORMULIR VS PREVIEW INVOICE) -->
+            <div id="mobileEditorSwitcher" class="no-print xl:hidden bg-stone-100 border-b border-stone-200 px-3 py-2 flex items-center gap-2 sticky top-[49px] sm:top-[57px] z-20">
+                <button type="button" onclick="setMobileEditorView('form')" id="mobViewFormBtn" class="flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-[#78350F] text-white shadow-sm transition flex items-center justify-center gap-1.5">
+                    <span>✏️</span> Input Data
+                </button>
+                <button type="button" onclick="setMobileEditorView('preview')" id="mobViewPreviewBtn" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-white text-stone-600 border border-stone-200 transition flex items-center justify-center gap-1.5">
+                    <span>📄</span> Lihat Invoice & QRIS
+                </button>
+            </div>
+
             <!-- STATUS MIGRASI NOTIFIKASI -->
-            <div id="migrationToast" class="hidden no-print bg-emerald-600 text-white px-6 py-2.5 text-xs font-bold flex items-center justify-between">
+            <div id="migrationToast" class="hidden no-print bg-emerald-600 text-white px-4 sm:px-6 py-2.5 text-xs font-bold flex items-center justify-between gap-2">
                 <span id="migrationToastText">Menyinkronkan data lama ke Supabase...</span>
-                <button onclick="this.parentElement.classList.add('hidden')" class="text-white/80 hover:text-white">✕</button>
+                <button onclick="this.parentElement.classList.add('hidden')" class="text-white/80 hover:text-white shrink-0">✕</button>
             </div>
 
             <!-- TAB 1: EDITOR & PREVIEW -->
             <div id="tab-editor" class="flex-1 flex flex-col xl:flex-row">
                 
                 <!-- PANEL FORMULIR INPUT (KIRI) -->
-                <div class="no-print w-full xl:w-[460px] bg-white border-r border-stone-200 p-5 overflow-y-auto xl:h-[calc(100vh-65px)] shrink-0">
+                <div id="editor-form-pane" class="no-print w-full xl:w-[460px] bg-white border-r border-stone-200 p-4 sm:p-5 overflow-y-auto xl:h-[calc(100vh-65px)] shrink-0">
                     
                     <!-- BANNER OVERDUE -->
                     <div id="overdueBanner" class="hidden mb-4 bg-rose-50 border-l-4 border-rose-600 p-3.5 rounded-r-xl shadow-sm flex flex-col gap-2">
@@ -208,21 +337,21 @@
                         </button>
                     </div>
 
-                    <form id="invoiceForm" onsubmit="event.preventDefault(); prosesDataInvoice();" class="space-y-5">
+                    <form id="invoiceForm" onsubmit="event.preventDefault(); prosesDataInvoice();" class="space-y-4 sm:space-y-5">
                         
                         <!-- SECTION 1: KATEGORI INVOICE (DP / PELUNASAN / LUNAS) -->
-                        <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200/80 space-y-2.5">
-                            <div class="flex items-center justify-between">
+                        <div class="bg-amber-50/70 p-3.5 sm:p-4 rounded-2xl border border-amber-200/80 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
                                 <label class="block text-[11px] font-extrabold uppercase tracking-wider text-[#78350F]">Jenis Dokumen Tagihan</label>
                                 <button type="button" id="btnKonversiPelunasan" onclick="konversiDpKePelunasanOtomatis()" class="hidden bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg shadow-sm transition">
-                                    ⚡ Buat Tagihan Pelunasan
+                                    ⚡ Buat Pelunasan
                                 </button>
                             </div>
-                            <div class="grid grid-cols-3 gap-2">
+                            <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
                                 <label class="cursor-pointer">
                                     <input type="radio" name="jenisTagihan" value="DP" onchange="ubahJenisTagihan('DP')" class="peer hidden">
                                     <div class="text-center py-2 px-1 rounded-xl border border-amber-200 bg-white text-stone-600 text-[11px] font-bold peer-checked:bg-[#78350F] peer-checked:text-white peer-checked:border-[#78350F] transition shadow-sm">
-                                        💳 Invoice DP
+                                        💳 DP
                                     </div>
                                 </label>
                                 <label class="cursor-pointer">
@@ -234,21 +363,21 @@
                                 <label class="cursor-pointer">
                                     <input type="radio" name="jenisTagihan" value="LUNAS" checked onchange="ubahJenisTagihan('LUNAS')" class="peer hidden">
                                     <div class="text-center py-2 px-1 rounded-xl border border-amber-200 bg-white text-stone-600 text-[11px] font-bold peer-checked:bg-emerald-700 peer-checked:text-white peer-checked:border-emerald-700 transition shadow-sm">
-                                        ✅ Langsung Lunas
+                                        ✅ Lunas
                                     </div>
                                 </label>
                             </div>
                         </div>
 
                         <!-- SECTION 2: NOMOR & STATUS -->
-                        <div class="grid grid-cols-3 gap-2.5">
-                            <div class="col-span-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div class="sm:col-span-2">
                                 <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">No. Invoice</label>
-                                <input type="text" id="invNo" required oninput="document.getElementById('pdf-inv-no').innerText = this.value" placeholder="2608Des - 001" class="w-full border border-stone-300 p-2 text-xs rounded-xl focus:outline-none focus:border-[#78350F] bg-stone-50 font-bold text-[#78350F]">
+                                <input type="text" id="invNo" required oninput="document.getElementById('pdf-inv-no').innerText = this.value" placeholder="2608Des - 001" class="w-full border border-stone-300 p-2.5 sm:p-2 text-xs rounded-xl focus:outline-none focus:border-[#78350F] bg-stone-50 font-bold text-[#78350F]">
                             </div>
                             <div>
                                 <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">Status</label>
-                                <select id="invStatus" onchange="perbaruiStatusStempelLive(this.value)" class="w-full border border-stone-300 p-2 rounded-xl focus:outline-none focus:border-[#78350F] bg-stone-50 font-bold text-xs">
+                                <select id="invStatus" onchange="perbaruiStatusStempelLive(this.value)" class="w-full border border-stone-300 p-2.5 sm:p-2 rounded-xl focus:outline-none focus:border-[#78350F] bg-stone-50 font-bold text-xs">
                                     <option value="Belum Lunas">⏳ Belum Lunas</option>
                                     <option value="Lunas">✅ Lunas</option>
                                 </select>
@@ -258,10 +387,10 @@
                         <!-- SECTION 3: TANGGAL PESANAN, INVOICE, JATUH TEMPO & ADD CALENDAR -->
                         <div class="bg-stone-50 p-3.5 rounded-2xl border border-stone-200 space-y-3">
                             <div class="flex items-center justify-between">
-                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-stone-700">Penjadwalan & Tanggal</span>
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-stone-700">Penjadwalan</span>
                                 <div class="relative inline-block text-left">
                                     <button type="button" onclick="toggleCalendarMenu()" class="bg-white hover:bg-amber-50 text-[#78350F] border border-amber-300 font-bold px-2.5 py-1 rounded-lg text-[11px] flex items-center gap-1 shadow-sm transition">
-                                        📅 Add Calendar ▾
+                                        📅 Calendar ▾
                                     </button>
                                     <div id="calendarDropdown" class="hidden origin-top-right absolute right-0 mt-1.5 w-48 rounded-xl shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-30 overflow-hidden border border-stone-100">
                                         <button type="button" onclick="tambahKeGoogleCalendar()" class="w-full text-left px-3.5 py-2.5 text-xs text-stone-700 hover:bg-amber-50 flex items-center gap-2 font-medium border-b border-stone-100">
@@ -274,36 +403,36 @@
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-3 gap-2">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                 <div>
                                     <label class="block text-[10px] font-bold text-stone-500 mb-1">Tgl Pesanan</label>
-                                    <input type="date" id="invTglPesanan" onchange="rekapTotalSeketika()" class="w-full border border-stone-300 p-1.5 rounded-lg text-[11px] bg-white text-stone-700">
+                                    <input type="date" id="invTglPesanan" onchange="rekapTotalSeketika()" class="w-full border border-stone-300 p-2 sm:p-1.5 rounded-lg text-xs sm:text-[11px] bg-white text-stone-700">
                                 </div>
                                 <div>
                                     <label class="block text-[10px] font-bold text-stone-500 mb-1">Tgl Invoice</label>
-                                    <input type="date" id="invTgl" required onchange="penangananPerubahanTanggalInvoice(this.value)" class="w-full border border-stone-300 p-1.5 rounded-lg text-[11px] bg-white text-stone-700">
+                                    <input type="date" id="invTgl" required onchange="penangananPerubahanTanggalInvoice(this.value)" class="w-full border border-stone-300 p-2 sm:p-1.5 rounded-lg text-xs sm:text-[11px] bg-white text-stone-700">
                                 </div>
                                 <div>
                                     <label class="block text-[10px] font-bold text-rose-600 mb-1">Jatuh Tempo</label>
-                                    <input type="date" id="invTempo" required onchange="rekapTotalSeketika()" class="w-full border border-stone-300 p-1.5 rounded-lg text-[11px] bg-white text-stone-700">
+                                    <input type="date" id="invTempo" required onchange="rekapTotalSeketika()" class="w-full border border-stone-300 p-2 sm:p-1.5 rounded-lg text-xs sm:text-[11px] bg-white text-stone-700">
                                 </div>
                             </div>
                         </div>
 
                         <!-- SECTION 4: PENGATURAN UANG MUKA (DP) -->
                         <div id="boxPengaturanDP" class="bg-amber-50/40 p-3.5 rounded-2xl border border-amber-200/70 space-y-2.5">
-                            <div class="flex justify-between items-center">
-                                <span class="text-[11px] font-extrabold text-[#78350F] uppercase tracking-wider">Rincian Uang Muka (DP)</span>
-                                <span class="text-[10px] text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md font-semibold">Rumus / Persen (50%)</span>
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="text-[11px] font-extrabold text-[#78350F] uppercase tracking-wider">Uang Muka (DP)</span>
+                                <span class="text-[10px] text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md font-semibold">Rumus / 50%</span>
                             </div>
-                            <div class="grid grid-cols-2 gap-2">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <div>
                                     <label class="block text-[10px] font-bold text-stone-500 mb-0.5">Nominal DP (Rp / %)</label>
-                                    <input type="text" id="invDpNominal" placeholder="Contoh: 50% atau =500000" oninput="rekapTotalSeketika()" onblur="evaluasiInputRumusDP(this); rekapTotalSeketika();" class="w-full border border-stone-300 p-2 text-xs rounded-xl bg-white font-semibold focus:outline-none focus:border-[#78350F]">
+                                    <input type="text" id="invDpNominal" placeholder="Contoh: 50% atau =500000" oninput="rekapTotalSeketika()" onblur="evaluasiInputRumusDP(this); rekapTotalSeketika();" class="w-full border border-stone-300 p-2.5 sm:p-2 text-xs rounded-xl bg-white font-semibold focus:outline-none focus:border-[#78350F]">
                                 </div>
                                 <div>
                                     <label class="block text-[10px] font-bold text-stone-500 mb-0.5">Tanggal Bayar DP</label>
-                                    <input type="date" id="invDpTgl" onchange="rekapTotalSeketika()" class="w-full border border-stone-300 p-2 text-xs rounded-xl bg-white text-stone-700">
+                                    <input type="date" id="invDpTgl" onchange="rekapTotalSeketika()" class="w-full border border-stone-300 p-2.5 sm:p-2 text-xs rounded-xl bg-white text-stone-700">
                                 </div>
                             </div>
                         </div>
@@ -311,9 +440,9 @@
                         <!-- SECTION 5: DATA PELANGGAN -->
                         <div class="space-y-2">
                             <label class="block text-[11px] font-extrabold uppercase tracking-wider text-stone-700">Data Klien / Pelanggan</label>
-                            <input type="text" id="custNama" required oninput="document.getElementById('pdf-cust-nama').innerText = this.value || '-'" placeholder="Nama Klien / Perusahaan" class="w-full border border-stone-300 p-2 text-xs rounded-xl bg-white">
-                            <input type="text" id="custHp" required oninput="document.getElementById('pdf-cust-hp').innerText = this.value || '-'" placeholder="No. WhatsApp / Telepon" class="w-full border border-stone-300 p-2 text-xs rounded-xl bg-white">
-                            <textarea id="custAlamat" required oninput="document.getElementById('pdf-cust-alamat').innerText = this.value || '-'" placeholder="Alamat lengkap tujuan invoice..." rows="2" class="w-full border border-stone-300 p-2 text-xs rounded-xl bg-white"></textarea>
+                            <input type="text" id="custNama" required oninput="document.getElementById('pdf-cust-nama').innerText = this.value || '-'" placeholder="Nama Klien / Perusahaan" class="w-full border border-stone-300 p-2.5 sm:p-2 text-xs rounded-xl bg-white">
+                            <input type="tel" id="custHp" required oninput="document.getElementById('pdf-cust-hp').innerText = this.value || '-'" placeholder="No. WhatsApp / Telepon" class="w-full border border-stone-300 p-2.5 sm:p-2 text-xs rounded-xl bg-white">
+                            <textarea id="custAlamat" required oninput="document.getElementById('pdf-cust-alamat').innerText = this.value || '-'" placeholder="Alamat lengkap tujuan invoice..." rows="2" class="w-full border border-stone-300 p-2.5 sm:p-2 text-xs rounded-xl bg-white"></textarea>
                         </div>
 
                         <!-- SECTION 6: DAFTAR ITEM TRANSAKSI (SUPPORT RUMUS EXCEL) -->
@@ -321,9 +450,9 @@
                             <div class="flex justify-between items-center mb-2">
                                 <div>
                                     <label class="block text-[11px] font-extrabold uppercase tracking-wider text-stone-700">Item Pekerjaan / Jasa</label>
-                                    <span class="text-[10px] text-stone-400">Ketik <code class="bg-stone-100 px-1 rounded text-amber-800 font-bold">=12*250000</code> lalu Tab/Enter</span>
+                                    <span class="text-[10px] text-stone-400">Ketik <code class="bg-stone-100 px-1 rounded text-amber-800 font-bold">=12*250000</code> lalu keluar kolom</span>
                                 </div>
-                                <button type="button" onclick="tambahItemBaris()" class="bg-[#78350F] text-white text-[11px] px-2.5 py-1.5 rounded-lg font-bold hover:bg-[#451A03] transition shadow-sm">
+                                <button type="button" onclick="tambahItemBaris()" class="bg-[#78350F] text-white text-[11px] px-3 py-1.5 rounded-lg font-bold hover:bg-[#451A03] transition shadow-sm shrink-0">
                                     + Baris
                                 </button>
                             </div>
@@ -336,130 +465,137 @@
                             <input type="text" id="invTerbilang" readonly value="Nol Rupiah" class="w-full bg-transparent text-xs font-bold text-[#78350F] focus:outline-none">
                         </div>
 
-                        <button type="submit" id="btnSubmitInvoice" class="w-full bg-gradient-to-r from-[#78350F] to-[#92400E] hover:from-[#451A03] hover:to-[#78350F] text-white font-bold py-3.5 rounded-xl shadow-lg text-xs uppercase tracking-wider transition flex items-center justify-center gap-2">
-                            <span>☁️</span> Simpan ke Supabase
-                        </button>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2">
+                            <button type="submit" id="btnSubmitInvoice" class="w-full bg-gradient-to-r from-[#78350F] to-[#92400E] hover:from-[#451A03] hover:to-[#78350F] text-white font-bold py-3.5 rounded-xl shadow-lg text-xs uppercase tracking-wider transition flex items-center justify-center gap-2">
+                                <span>☁️</span> Simpan ke Supabase
+                            </button>
+                            <button type="button" onclick="setMobileEditorView('preview')" class="xl:hidden w-full bg-amber-100 hover:bg-amber-200 text-[#78350F] font-bold py-3 rounded-xl text-xs uppercase tracking-wider transition flex items-center justify-center gap-2 border border-amber-300">
+                                <span>👁️</span> Lihat Preview & QRIS
+                            </button>
+                        </div>
                     </form>
                 </div>
 
                 <!-- AREA LIVE PREVIEW KERTAS INVOICE (KANAN) -->
-                <div id="preview-area" class="flex-1 bg-stone-200/80 p-4 sm:p-8 overflow-auto flex justify-center items-start xl:h-[calc(100vh-65px)]">
-                    <div id="invoice-paper" class="bg-white p-[15mm] sm:p-[20mm] border border-stone-300 shadow-2xl relative flex flex-col justify-between text-black text-xs sm:text-sm leading-relaxed shrink-0">
-                        
-                        <!-- STEMPEL STATUS LUNAS -->
-                        <div id="pdf-stamp-lunas" class="absolute top-[48mm] right-[22mm] border-4 border-emerald-600 text-emerald-600 font-black text-xl tracking-[0.2em] px-4 py-1.5 rounded-md uppercase select-none -rotate-12 opacity-85 pointer-events-none hidden bg-white/60">
-                            LUNAS
-                        </div>
+                <div id="preview-area" class="hidden xl:flex flex-1 bg-stone-200/80 p-3 sm:p-8 overflow-auto justify-center items-start xl:h-[calc(100vh-65px)]">
+                    <div id="invoice-scale-box" class="flex justify-center">
+                        <div id="invoice-paper" class="bg-white p-[15mm] sm:p-[20mm] border border-stone-300 shadow-2xl relative flex flex-col justify-between text-black text-xs sm:text-sm leading-relaxed shrink-0">
+                            
+                            <!-- STEMPEL STATUS LUNAS -->
+                            <div id="pdf-stamp-lunas" class="absolute top-[48mm] right-[22mm] border-4 border-emerald-600 text-emerald-600 font-black text-xl tracking-[0.2em] px-4 py-1.5 rounded-md uppercase select-none -rotate-12 opacity-85 pointer-events-none hidden bg-white/60">
+                                LUNAS
+                            </div>
 
-                        <div>
-                            <!-- KOP SURAT -->
-                            <div class="flex justify-between items-start mb-8 border-b-2 border-[#78350F] pb-6">
-                                <div>
-                                    <h1 class="text-3xl font-extrabold text-[#78350F] tracking-tight">KAYUNA STUDIO</h1>
-                                    <p class="text-[10px] tracking-[0.25em] font-bold text-[#B45309] mt-0.5">BRAND DAN DESAIN ARSITEKTURAL STUDIO</p>
+                            <div>
+                                <!-- KOP SURAT -->
+                                <div class="flex justify-between items-start mb-8 border-b-2 border-[#78350F] pb-6">
+                                    <div>
+                                        <h1 class="text-3xl font-extrabold text-[#78350F] tracking-tight">KAYUNA STUDIO</h1>
+                                        <p class="text-[10px] tracking-[0.25em] font-bold text-[#B45309] mt-0.5">BRAND DAN DESAIN ARSITEKTURAL STUDIO</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <span id="pdf-badge-jenis" class="inline-block bg-[#78350F] text-white text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-md mb-1.5">
+                                            INVOICE PEMBAYARAN
+                                        </span>
+                                        <p class="text-xs font-semibold text-stone-700">No. Faktur: <span id="pdf-inv-no" class="text-black font-extrabold">-</span></p>
+                                    </div>
                                 </div>
-                                <div class="text-right">
-                                    <span id="pdf-badge-jenis" class="inline-block bg-[#78350F] text-white text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-md mb-1.5">
-                                        INVOICE PEMBAYARAN
-                                    </span>
-                                    <p class="text-xs font-semibold text-stone-700">No. Faktur: <span id="pdf-inv-no" class="text-black font-extrabold">-</span></p>
+
+                                <!-- INFO KLIEN & TANGGAL -->
+                                <div class="grid grid-cols-2 gap-6 mb-7 text-xs">
+                                    <div class="bg-[#FDFBF7] p-4 rounded-xl border border-[#E3D5CA]">
+                                        <h3 class="font-bold text-[#78350F] uppercase tracking-wider mb-1.5 text-[10px]">Ditujukan Kepada:</h3>
+                                        <p id="pdf-cust-nama" class="font-extrabold text-sm text-stone-900 mb-0.5">-</p>
+                                        <p id="pdf-cust-hp" class="text-stone-600 mb-2">-</p>
+                                        <p class="font-bold text-[10px] uppercase text-stone-400 mb-0.5">Alamat:</p>
+                                        <p id="pdf-cust-alamat" class="text-stone-700 leading-normal">-</p>
+                                    </div>
+                                    <div class="p-4 border border-[#E3D5CA] rounded-xl bg-[#FDFBF7] flex flex-col justify-center">
+                                        <div class="grid grid-cols-2 gap-y-2 text-[11px]">
+                                            <div class="font-bold text-stone-500 uppercase text-[10px]">Tanggal Pesanan</div>
+                                            <div id="pdf-inv-tgl-pesanan" class="text-stone-900 font-semibold">: -</div>
+                                            <div class="font-bold text-stone-500 uppercase text-[10px]">Tanggal Invoice</div>
+                                            <div id="pdf-inv-tgl" class="text-stone-900 font-semibold">: -</div>
+                                            <div class="font-bold text-stone-500 uppercase text-[10px]">Jatuh Tempo</div>
+                                            <div id="pdf-inv-tempo" class="text-rose-700 font-extrabold">: -</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- TABEL ITEM -->
+                                <table class="w-full text-xs text-left mb-6 border-collapse">
+                                    <thead>
+                                        <tr class="bg-[#78350F] text-white font-bold uppercase text-[10px] tracking-wider">
+                                            <th class="p-3 rounded-l-lg w-10 text-center">No</th>
+                                            <th class="p-3">Deskripsi Pekerjaan / Jasa</th>
+                                            <th class="p-3 text-center w-24">Volume</th>
+                                            <th class="p-3 text-right w-32">Harga Satuan</th>
+                                            <th class="p-3 text-right rounded-r-lg w-32">Total Biaya</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="pdf-table-body" class="divide-y divide-stone-200 text-stone-700"></tbody>
+                                </table>
+
+                                <!-- RINGKASAN TOTAL & TERBILANG -->
+                                <div class="flex justify-between items-start gap-4 mt-4 bg-[#F5EBE0]/50 p-4 rounded-xl border border-[#E3D5CA]">
+                                    <div class="max-w-[52%]">
+                                        <h4 class="text-[10px] font-bold uppercase text-stone-400 mb-1">Terbilang:</h4>
+                                        <p id="pdf-inv-terbilang" class="italic font-bold text-[#78350F] text-xs">"Nol Rupiah"</p>
+                                        <div id="pdf-dp-info-block" class="mt-2.5 text-[11px] text-stone-600 hidden">
+                                            * <span id="pdf-dp-note-text">Uang muka (DP) dibayarkan pada</span> <span id="pdf-dp-tgl-text" class="font-bold text-stone-800">-</span>
+                                        </div>
+                                    </div>
+                                    <div class="text-right min-w-[44%] space-y-1.5 text-xs text-stone-600">
+                                        <div class="flex justify-between">
+                                            <span>Total Nilai Proyek:</span>
+                                            <span id="pdf-subtotal-raw" class="font-bold text-stone-900">Rp. 0</span>
+                                        </div>
+                                        <div id="pdf-row-dp-nominal" class="flex justify-between text-amber-800 hidden">
+                                            <span id="pdf-label-dp-row">Uang Muka (DP):</span>
+                                            <span id="pdf-dp-raw" class="font-bold">Rp. 0</span>
+                                        </div>
+                                        <div class="flex justify-between text-base font-extrabold text-[#78350F] border-t border-[#D5C3B3] pt-2 mt-1">
+                                            <span id="pdf-label-grand-total" class="text-[11px] uppercase text-stone-600 font-extrabold self-center">Total Tagihan:</span>
+                                            <span id="pdf-inv-total">Rp. 0</span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
-                            <!-- INFO KLIEN & TANGGAL -->
-                            <div class="grid grid-cols-2 gap-6 mb-7 text-xs">
-                                <div class="bg-[#FDFBF7] p-4 rounded-xl border border-[#E3D5CA]">
-                                    <h3 class="font-bold text-[#78350F] uppercase tracking-wider mb-1.5 text-[10px]">Ditujukan Kepada:</h3>
-                                    <p id="pdf-cust-nama" class="font-extrabold text-sm text-stone-900 mb-0.5">-</p>
-                                    <p id="pdf-cust-hp" class="text-stone-600 mb-2">-</p>
-                                    <p class="font-bold text-[10px] uppercase text-stone-400 mb-0.5">Alamat:</p>
-                                    <p id="pdf-cust-alamat" class="text-stone-700 leading-normal">-</p>
-                                </div>
-                                <div class="p-4 border border-[#E3D5CA] rounded-xl bg-[#FDFBF7] flex flex-col justify-center">
-                                    <div class="grid grid-cols-2 gap-y-2 text-[11px]">
-                                        <div class="font-bold text-stone-500 uppercase text-[10px]">Tanggal Pesanan</div>
-                                        <div id="pdf-inv-tgl-pesanan" class="text-stone-900 font-semibold">: -</div>
-                                        <div class="font-bold text-stone-500 uppercase text-[10px]">Tanggal Invoice</div>
-                                        <div id="pdf-inv-tgl" class="text-stone-900 font-semibold">: -</div>
-                                        <div class="font-bold text-stone-500 uppercase text-[10px]">Jatuh Tempo</div>
-                                        <div id="pdf-inv-tempo" class="text-rose-700 font-extrabold">: -</div>
+                            <!-- FOOTER PEMBAYARAN & QRIS DINAMIS -->
+                            <div class="mt-10 border-t border-[#E3D5CA] pt-6">
+                                <div class="grid grid-cols-3 gap-5 text-xs text-stone-600 items-start">
+                                    
+                                    <!-- Rekening Bank -->
+                                    <div class="border-r border-stone-200 pr-4">
+                                        <h4 class="font-bold text-stone-900 uppercase text-[10px] tracking-wider mb-2">Transfer Rekening:</h4>
+                                        <div class="space-y-1.5 text-[11px]">
+                                            <div class="flex justify-between gap-1"><span class="text-stone-400">Bank</span><span class="font-bold text-stone-900">Seabank Indonesia</span></div>
+                                            <div class="flex justify-between gap-1"><span class="text-stone-400">No. Rek</span><span class="font-mono font-extrabold text-stone-900">901277201344</span></div>
+                                            <div class="flex justify-between gap-1"><span class="text-stone-400">A/N</span><span class="font-bold text-[#78350F]">Irfan Ripandi</span></div>
+                                        </div>
                                     </div>
-                                </div>
-                            </div>
+                                    
+                                    <!-- QRIS Dinamis / Statis -->
+                                    <div class="border-r border-stone-200 px-3 text-center flex flex-col items-center justify-start">
+                                        <h4 id="pdf-qris-title" class="font-bold text-stone-900 uppercase text-[9px] tracking-wider mb-1.5">Scan QRIS Pembayaran:</h4>
+                                        <div id="pdf-qris-container" class="w-32 h-32 bg-white border border-stone-300 p-2 rounded-xl shadow-sm flex items-center justify-center">
+                                            <img id="pdf-qris-static-img" src="https://raw.githubusercontent.com/kayunastudio/QRIS/main/qris.JPG" class="w-full h-full object-contain" alt="QRIS">
+                                            <div id="pdf-qris-dynamic-canvas" class="hidden w-full h-full flex items-center justify-center bg-white"></div>
+                                        </div>
+                                        <span id="pdf-qris-amount-badge" class="mt-1.5 text-[10px] font-extrabold text-[#78350F] bg-amber-50 px-2.5 py-0.5 rounded border border-amber-200 hidden">
+                                            Rp 0
+                                        </span>
+                                    </div>
+                                    
+                                    <!-- Alamat Kantor -->
+                                    <div class="pl-3 text-right">
+                                        <h4 class="font-bold text-stone-900 uppercase text-[10px] tracking-wider mb-2">Kayuna Studio Office:</h4>
+                                        <p class="text-[10px] text-stone-500 leading-relaxed">Jl. Cihanjuang KM. 3 Desa Cihanjuang</p>
+                                        <p class="text-[10px] text-stone-500 leading-relaxed">Kec. Parongpong, Kab. Bandung Barat</p>
+                                    </div>
 
-                            <!-- TABEL ITEM -->
-                            <table class="w-full text-xs text-left mb-6 border-collapse">
-                                <thead>
-                                    <tr class="bg-[#78350F] text-white font-bold uppercase text-[10px] tracking-wider">
-                                        <th class="p-3 rounded-l-lg w-10 text-center">No</th>
-                                        <th class="p-3">Deskripsi Pekerjaan / Jasa</th>
-                                        <th class="p-3 text-center w-24">Volume</th>
-                                        <th class="p-3 text-right w-32">Harga Satuan</th>
-                                        <th class="p-3 text-right rounded-r-lg w-32">Total Biaya</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="pdf-table-body" class="divide-y divide-stone-200 text-stone-700"></tbody>
-                            </table>
-
-                            <!-- RINGKASAN TOTAL & TERBILANG -->
-                            <div class="flex justify-between items-start gap-4 mt-4 bg-[#F5EBE0]/50 p-4 rounded-xl border border-[#E3D5CA]">
-                                <div class="max-w-[52%]">
-                                    <h4 class="text-[10px] font-bold uppercase text-stone-400 mb-1">Terbilang:</h4>
-                                    <p id="pdf-inv-terbilang" class="italic font-bold text-[#78350F] text-xs">"Nol Rupiah"</p>
-                                    <div id="pdf-dp-info-block" class="mt-2.5 text-[11px] text-stone-600 hidden">
-                                        * <span id="pdf-dp-note-text">Uang muka (DP) dibayarkan pada</span> <span id="pdf-dp-tgl-text" class="font-bold text-stone-800">-</span>
-                                    </div>
                                 </div>
-                                <div class="text-right min-w-[44%] space-y-1.5 text-xs text-stone-600">
-                                    <div class="flex justify-between">
-                                        <span>Total Nilai Proyek:</span>
-                                        <span id="pdf-subtotal-raw" class="font-bold text-stone-900">Rp. 0</span>
-                                    </div>
-                                    <div id="pdf-row-dp-nominal" class="flex justify-between text-amber-800 hidden">
-                                        <span id="pdf-label-dp-row">Uang Muka (DP):</span>
-                                        <span id="pdf-dp-raw" class="font-bold">Rp. 0</span>
-                                    </div>
-                                    <div class="flex justify-between text-base font-extrabold text-[#78350F] border-t border-[#D5C3B3] pt-2 mt-1">
-                                        <span id="pdf-label-grand-total" class="text-[11px] uppercase text-stone-600 font-extrabold self-center">Total Tagihan:</span>
-                                        <span id="pdf-inv-total">Rp. 0</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- FOOTER PEMBAYARAN & QRIS DINAMIS -->
-                        <div class="mt-10 border-t border-[#E3D5CA] pt-6">
-                            <div class="grid grid-cols-3 gap-5 text-xs text-stone-600 items-start">
-                                
-                                <!-- Rekening Bank -->
-                                <div class="border-r border-stone-200 pr-4">
-                                    <h4 class="font-bold text-stone-900 uppercase text-[10px] tracking-wider mb-2">Transfer Rekening:</h4>
-                                    <div class="space-y-1.5 text-[11px]">
-                                        <div class="flex justify-between gap-1"><span class="text-stone-400">Bank</span><span class="font-bold text-stone-900">Seabank Indonesia</span></div>
-                                        <div class="flex justify-between gap-1"><span class="text-stone-400">No. Rek</span><span class="font-mono font-extrabold text-stone-900">901277201344</span></div>
-                                        <div class="flex justify-between gap-1"><span class="text-stone-400">A/N</span><span class="font-bold text-[#78350F]">Irfan Ripandi</span></div>
-                                    </div>
-                                </div>
-                                
-                                <!-- QRIS Dinamis / Statis -->
-                                <div class="border-r border-stone-200 px-3 text-center flex flex-col items-center justify-start">
-                                    <h4 id="pdf-qris-title" class="font-bold text-stone-900 uppercase text-[9px] tracking-wider mb-1.5">Scan QRIS Pembayaran:</h4>
-                                    <div id="pdf-qris-container" class="w-32 h-32 bg-white border border-stone-300 p-2 rounded-xl shadow-sm flex items-center justify-center">
-                                        <img id="pdf-qris-static-img" crossorigin="anonymous" src="https://raw.githubusercontent.com/kayunastudio/QRIS/main/qris.JPG" class="w-full h-full object-contain" alt="QRIS">
-                                        <div id="pdf-qris-dynamic-canvas" class="hidden w-full h-full flex items-center justify-center bg-white"></div>
-                                    </div>
-                                    <span id="pdf-qris-amount-badge" class="mt-1.5 text-[10px] font-extrabold text-[#78350F] bg-amber-50 px-2.5 py-0.5 rounded border border-amber-200 hidden">
-                                        Rp 0
-                                    </span>
-                                </div>
-                                
-                                <!-- Alamat Kantor -->
-                                <div class="pl-3 text-right">
-                                    <h4 class="font-bold text-stone-900 uppercase text-[10px] tracking-wider mb-2">Kayuna Studio Office:</h4>
-                                    <p class="text-[10px] text-stone-500 leading-relaxed">Jl. Cihanjuang KM. 3 Desa Cihanjuang</p>
-                                    <p class="text-[10px] text-stone-500 leading-relaxed">Kec. Parongpong, Kab. Bandung Barat</p>
-                                </div>
-
                             </div>
                         </div>
                     </div>
@@ -467,38 +603,38 @@
             </div>
 
             <!-- TAB 2: REPOSITORI DATABASE & FILTER BULAN / TANGGAL -->
-            <div id="tab-database" class="hidden flex-1 p-6 max-w-7xl mx-auto w-full space-y-6 no-print">
+            <div id="tab-database" class="hidden flex-1 p-4 sm:p-6 max-w-7xl mx-auto w-full space-y-5 sm:space-y-6 no-print">
                 
                 <!-- Kartu Statistik (Menyesuaikan Filter Bulan & Kategori) -->
-                <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                    <div class="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-stone-400 block mb-1">Dokumen Tampil</span>
-                        <span id="statTotalKlien" class="text-2xl font-extrabold text-[#78350F]">0</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-stone-200 shadow-sm">
+                        <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-stone-400 block mb-1">Dokumen Tampil</span>
+                        <span id="statTotalKlien" class="text-xl sm:text-2xl font-extrabold text-[#78350F]">0</span>
                     </div>
-                    <div class="bg-white p-5 rounded-2xl border border-emerald-200 shadow-sm">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 block mb-1">Total Lunas</span>
-                        <span id="statTotalLunas" class="text-xl font-extrabold text-emerald-700">Rp 0</span>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-emerald-200 shadow-sm">
+                        <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-600 block mb-1">Total Lunas</span>
+                        <span id="statTotalLunas" class="text-base sm:text-xl font-extrabold text-emerald-700 break-words">Rp 0</span>
                     </div>
-                    <div class="bg-white p-5 rounded-2xl border border-amber-200 shadow-sm">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600 block mb-1">Belum Lunas</span>
-                        <span id="statTotalBelumLunas" class="text-xl font-extrabold text-amber-700">Rp 0</span>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-amber-200 shadow-sm">
+                        <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-600 block mb-1">Belum Lunas</span>
+                        <span id="statTotalBelumLunas" class="text-base sm:text-xl font-extrabold text-amber-700 break-words">Rp 0</span>
                     </div>
-                    <div class="bg-white p-5 rounded-2xl border border-rose-200 shadow-sm">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600 block mb-1">Jatuh Tempo (>30 Hr)</span>
-                        <span id="statTotalOverdue" class="text-2xl font-extrabold text-rose-600">0</span>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-rose-200 shadow-sm">
+                        <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-rose-600 block mb-1">Jatuh Tempo</span>
+                        <span id="statTotalOverdue" class="text-xl sm:text-2xl font-extrabold text-rose-600">0</span>
                     </div>
                 </div>
 
                 <!-- Tabel Database dengan Filter Per Bulan & Sort Tanggal -->
                 <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
-                    <div class="p-5 border-b border-stone-200 space-y-4">
+                    <div class="p-4 sm:p-5 border-b border-stone-200 space-y-3 sm:space-y-4">
                         <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
                             <!-- Filter Kategori -->
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <button onclick="filterKategoriDB('ALL')" id="filter-ALL" class="filter-pill bg-[#78350F] text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">Semua</button>
                                 <button onclick="filterKategoriDB('DP')" id="filter-DP" class="filter-pill bg-stone-100 text-stone-600 hover:bg-stone-200 px-3 py-1.5 rounded-lg text-xs font-bold transition">💳 DP</button>
                                 <button onclick="filterKategoriDB('PELUNASAN')" id="filter-PELUNASAN" class="filter-pill bg-stone-100 text-stone-600 hover:bg-stone-200 px-3 py-1.5 rounded-lg text-xs font-bold transition">🧾 Pelunasan</button>
-                                <button onclick="filterKategoriDB('LUNAS')" id="filter-LUNAS" class="filter-pill bg-stone-100 text-stone-600 hover:bg-stone-200 px-3 py-1.5 rounded-lg text-xs font-bold transition">✅ Langsung Lunas</button>
+                                <button onclick="filterKategoriDB('LUNAS')" id="filter-LUNAS" class="filter-pill bg-stone-100 text-stone-600 hover:bg-stone-200 px-3 py-1.5 rounded-lg text-xs font-bold transition">✅ Lunas</button>
                             </div>
 
                             <!-- Pencarian Klien -->
@@ -506,18 +642,18 @@
                         </div>
 
                         <!-- Baris Filter Bulan & Urutan Tanggal -->
-                        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-stone-100 bg-stone-50/70 p-3 rounded-xl">
+                        <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-between gap-2.5 pt-3 border-t border-stone-100 bg-stone-50/70 p-3 rounded-xl">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="text-[11px] font-bold text-stone-500 uppercase">📅 Filter Bulan:</span>
-                                <select id="filterBulanSelect" onchange="terapkanFilterDanSortDatabase()" class="border border-stone-300 bg-white px-3 py-1.5 rounded-lg text-xs font-bold text-stone-700 focus:outline-none focus:border-[#78350F]">
+                                <span class="text-[11px] font-bold text-stone-500 uppercase">📅 Bulan:</span>
+                                <select id="filterBulanSelect" onchange="terapkanFilterDanSortDatabase()" class="flex-1 sm:flex-none border border-stone-300 bg-white px-3 py-1.5 rounded-lg text-xs font-bold text-stone-700 focus:outline-none focus:border-[#78350F]">
                                     <option value="ALL">Semua Bulan & Tahun</option>
                                 </select>
-                                <button type="button" onclick="resetFilterBulan()" class="text-[11px] text-amber-800 hover:underline font-semibold px-2">Reset</button>
+                                <button type="button" onclick="resetFilterBulan()" class="text-[11px] text-amber-800 hover:underline font-semibold px-1.5">Reset</button>
                             </div>
 
                             <div class="flex items-center gap-2">
-                                <span class="text-[11px] font-bold text-stone-500 uppercase">🔃 Urutkan:</span>
-                                <select id="sortTanggalSelect" onchange="terapkanFilterDanSortDatabase()" class="border border-stone-300 bg-white px-3 py-1.5 rounded-lg text-xs font-bold text-stone-700 focus:outline-none focus:border-[#78350F]">
+                                <span class="text-[11px] font-bold text-stone-500 uppercase shrink-0">🔃 Urut:</span>
+                                <select id="sortTanggalSelect" onchange="terapkanFilterDanSortDatabase()" class="flex-1 sm:flex-none border border-stone-300 bg-white px-3 py-1.5 rounded-lg text-xs font-bold text-stone-700 focus:outline-none focus:border-[#78350F]">
                                     <option value="tgl_desc">Tanggal Invoice (Terbaru → Terlama)</option>
                                     <option value="tgl_asc">Tanggal Invoice (Terlama → Terbaru)</option>
                                     <option value="pesanan_desc">Tanggal Pesanan (Terbaru → Terlama)</option>
@@ -529,7 +665,7 @@
                     </div>
 
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse text-xs">
+                        <table class="w-full text-left border-collapse text-xs min-w-[680px]">
                             <thead class="bg-[#F5EBE0] text-[#78350F] font-bold border-b border-[#E3D5CA]">
                                 <tr>
                                     <th class="p-3.5">No. Invoice</th>
@@ -550,13 +686,13 @@
             </div>
 
             <!-- TAB 3: PENGATURAN QRIS DINAMIS -->
-            <div id="tab-qris" class="hidden flex-1 p-6 max-w-3xl mx-auto w-full space-y-6 no-print">
-                <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-5">
-                    <div class="flex items-start justify-between gap-3">
+            <div id="tab-qris" class="hidden flex-1 p-4 sm:p-6 max-w-3xl mx-auto w-full space-y-6 no-print">
+                <div class="bg-white p-4 sm:p-6 rounded-2xl border border-stone-200 shadow-sm space-y-5">
+                    <div class="flex flex-col sm:flex-row items-start justify-between gap-3">
                         <div class="flex items-start gap-3">
                             <div class="w-10 h-10 rounded-xl bg-amber-100 text-[#78350F] flex items-center justify-center text-xl shrink-0">📱</div>
                             <div>
-                                <h3 class="text-base font-extrabold text-stone-900">QRIS Dinamis Otomatis (DP & Pelunasan)</h3>
+                                <h3 class="text-sm sm:text-base font-extrabold text-stone-900">QRIS Dinamis Otomatis (DP & Pelunasan)</h3>
                                 <p class="text-xs text-stone-500 mt-1 leading-relaxed">
                                     Sistem akan otomatis menyisipkan nominal tagihan <strong>DP</strong> maupun <strong>Pelunasan</strong> ke dalam kode QRIS Anda setiap kali nominal berubah.
                                 </p>
@@ -569,14 +705,14 @@
 
                     <!-- OPSI 1: UPLOAD GAMBAR QRIS UNTUK AUTO-DECODE -->
                     <div class="bg-emerald-50/70 border border-emerald-200 p-4 rounded-xl space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-extrabold text-emerald-900">⚡ Cara Cepat: Upload / Scan Gambar QRIS Anda</span>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold text-emerald-900">⚡ Cara Cepat: Upload / Scan Gambar QRIS</span>
                             <button type="button" onclick="bacaOtomatisDariGambarBawaan(true)" class="bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg transition shadow-sm">
                                 🔄 Deteksi Ulang QRIS Bawaan
                             </button>
                         </div>
                         <p class="text-[11px] text-emerald-800">
-                            Unggah gambar QRIS statis (JPG/PNG) Kayuna Studio dari perangkat Anda, sistem akan otomatis membaca kode payload di dalamnya tanpa perlu mengetik manual:
+                            Unggah gambar QRIS statis (JPG/PNG) Kayuna Studio dari HP/PC Anda, sistem otomatis membaca kode payload di dalamnya:
                         </p>
                         <input type="file" id="uploadQrisFile" accept="image/*" onchange="ekstrakPayloadDariFileGambar(event)" class="block w-full text-xs text-stone-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-700 file:text-white hover:file:bg-emerald-800 cursor-pointer">
                     </div>
@@ -589,8 +725,8 @@
 
                     <!-- LIVE SIMULASI TESTER QRIS -->
                     <div class="bg-stone-50 p-4 rounded-xl border border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-4">
-                        <div class="space-y-1">
-                            <p class="text-xs font-extrabold text-stone-800">Simulasi Hasil QRIS Dinamis (Contoh Nominal Rp 150.000):</p>
+                        <div class="space-y-1 text-center sm:text-left">
+                            <p class="text-xs font-extrabold text-stone-800">Simulasi Hasil QRIS Dinamis (Contoh Rp 150.000):</p>
                             <p id="qrisPreviewStatusText" class="text-[11px] text-stone-500">Belum ada payload QRIS aktif.</p>
                         </div>
                         <div class="bg-white p-2.5 rounded-xl border border-stone-300 shadow-sm shrink-0">
@@ -600,7 +736,7 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-between pt-2">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
                         <button type="button" onclick="hapusPayloadQris()" class="text-xs text-rose-600 font-bold hover:underline">
                             Reset Payload QRIS
                         </button>
@@ -614,9 +750,46 @@
         </div>
     </div>
 
+    <!-- =====================================================================
+         FLOATING RADIAL PIE MENU UNTUK TAMPILAN MOBILE (< 1024px)
+         ===================================================================== -->
+    <div id="pieBackdrop" onclick="toggleMobilePieMenu(false)" class="pie-backdrop lg:hidden no-print"></div>
+    <div id="mobilePieMenu" class="pie-menu-wrapper lg:hidden hidden no-print">
+        <!-- Item 1 (Kiri): Editor Invoice -->
+        <button type="button" onclick="pilihMenuDariPie('editor')" id="pie-btn-editor" class="pie-item pie-item-1 bg-amber-600 text-white" title="Buat / Edit Invoice">
+            <span class="pie-item-label">📝 Editor Invoice</span>
+            <span class="text-lg">📝</span>
+        </button>
+
+        <!-- Item 2 (Kiri Atas): Database & Laporan -->
+        <button type="button" onclick="pilihMenuDariPie('database')" id="pie-btn-database" class="pie-item pie-item-2 bg-[#451A03] text-amber-100 border border-amber-700/50" title="Database & Laporan">
+            <span class="pie-item-label">🗂️ Database (<span id="pieBadgeTotalInv">0</span>)</span>
+            <span class="text-lg">🗂️</span>
+        </button>
+
+        <!-- Item 3 (Atas Kiri): Pengaturan QRIS -->
+        <button type="button" onclick="pilihMenuDariPie('qris')" id="pie-btn-qris" class="pie-item pie-item-3 bg-emerald-700 text-white" title="Pengaturan QRIS">
+            <span class="pie-item-label">📱 Pengaturan QRIS</span>
+            <span class="text-lg">📱</span>
+        </button>
+
+        <!-- Item 4 (Atas): Sinkron & Kunci -->
+        <button type="button" onclick="sinkronDariPie()" class="pie-item pie-item-4 bg-stone-800 text-amber-200 border border-stone-600" title="Sinkron Cloud">
+            <span class="pie-item-label">🔄 Sinkron Cloud</span>
+            <span class="text-base">🔄</span>
+        </button>
+
+        <!-- Tombol Utama Pie FAB -->
+        <button type="button" id="pieMainBtn" onclick="toggleMobilePieMenu()" aria-label="Menu Navigasi" class="pie-fab-main">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+        </button>
+    </div>
+
     <script>
         /* =========================================================================
-           KONFIGURASI KONEKSI SUPABASE & LEGACY SHEETDB (UNTUK MIGRASI OTOMATIS)
+           KONFIGURASI KONEKSI SUPABASE & LEGACY SHEETDB
            ========================================================================= */
         const ACCESS_PIN_CODE = "2510";
         const SUPABASE_URL = "https://qhuijciuvgobuvilknlu.supabase.co";
@@ -624,7 +797,6 @@
         const LEGACY_SHEETDB_URL = "https://sheetdb.io/api/v1/3sfyowqw8czq0";
         const DEFAULT_QRIS_IMAGE_URL = "https://raw.githubusercontent.com/kayunastudio/QRIS/main/qris.JPG";
 
-        // Inisialisasi Supabase Client
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         let listDatabaseInvoice = [];
@@ -632,6 +804,7 @@
         let currentJenisTagihan = "LUNAS";
         let activeFilterKategori = "ALL";
         let qrisPayloadCloud = "";
+        let mobileEditorMode = "form"; // 'form' atau 'preview'
 
         document.addEventListener("DOMContentLoaded", () => {
             if (sessionStorage.getItem("kayuna_unlocked") === "true") {
@@ -639,31 +812,142 @@
             } else {
                 tampilkanLayarPin();
             }
+            window.addEventListener('resize', sesuaikanSkalaInvoiceMobile);
         });
+
+        /* --- KONTROL PIE MENU MOBILE & MOBILE VIEW SWITCHER --- */
+        function toggleMobilePieMenu(forceState = null) {
+            const wrapper = document.getElementById('mobilePieMenu');
+            const backdrop = document.getElementById('pieBackdrop');
+            const mainBtn = document.getElementById('pieMainBtn');
+            const isOpen = wrapper.classList.contains('open');
+            const nextState = forceState !== null ? forceState : !isOpen;
+
+            if (nextState) {
+                wrapper.classList.add('open');
+                backdrop.classList.add('open');
+                mainBtn.classList.add('open');
+            } else {
+                wrapper.classList.remove('open');
+                backdrop.classList.remove('open');
+                mainBtn.classList.remove('open');
+            }
+        }
+
+        function pilihMenuDariPie(tabName) {
+            toggleMobilePieMenu(false);
+            switchMenuTab(tabName);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function sinkronDariPie() {
+            toggleMobilePieMenu(false);
+            sinkronDanMigrasiSupabase(true);
+        }
+
+        function setMobileEditorView(mode) {
+            mobileEditorMode = mode;
+            const formPane = document.getElementById('editor-form-pane');
+            const previewPane = document.getElementById('preview-area');
+            const btnForm = document.getElementById('mobViewFormBtn');
+            const btnPrev = document.getElementById('mobViewPreviewBtn');
+
+            if (window.innerWidth >= 1280) {
+                formPane.classList.remove('hidden');
+                previewPane.classList.remove('hidden');
+                previewPane.classList.add('flex');
+                resetSkalaInvoiceDesktop();
+                return;
+            }
+
+            if (mode === 'form') {
+                formPane.classList.remove('hidden');
+                previewPane.classList.add('hidden');
+                previewPane.classList.remove('flex');
+                btnForm.className = "flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-[#78350F] text-white shadow-sm transition flex items-center justify-center gap-1.5";
+                btnPrev.className = "flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-white text-stone-600 border border-stone-200 transition flex items-center justify-center gap-1.5";
+            } else {
+                formPane.classList.add('hidden');
+                previewPane.classList.remove('hidden');
+                previewPane.classList.add('flex');
+                btnPrev.className = "flex-1 py-2 px-3 rounded-xl text-xs font-extrabold bg-[#78350F] text-white shadow-sm transition flex items-center justify-center gap-1.5";
+                btnForm.className = "flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-white text-stone-600 border border-stone-200 transition flex items-center justify-center gap-1.5";
+                sesuaikanSkalaInvoiceMobile();
+                rekapTotalSeketika();
+            }
+        }
+
+        function resetSkalaInvoiceDesktop() {
+            const paper = document.getElementById('invoice-paper');
+            const scaleBox = document.getElementById('invoice-scale-box');
+            if (!paper || !scaleBox) return;
+            paper.style.transform = '';
+            scaleBox.style.width = '';
+            scaleBox.style.height = '';
+        }
+
+        function sesuaikanSkalaInvoiceMobile() {
+            const paper = document.getElementById('invoice-paper');
+            const scaleBox = document.getElementById('invoice-scale-box');
+            const previewArea = document.getElementById('preview-area');
+            if (!paper || !scaleBox || !previewArea) return;
+
+            if (window.innerWidth >= 1280) {
+                resetSkalaInvoiceDesktop();
+                return;
+            }
+
+            if (previewArea.classList.contains('hidden')) return;
+
+            // Hitung lebar kertas A4 dalam pixel (210mm ≈ 794px) dan skalakan proporsional ke layar HP
+            paper.style.transform = 'none';
+            const naturalWidth = paper.offsetWidth || 794;
+            const naturalHeight = paper.offsetHeight || 1123;
+            const availableWidth = Math.max(280, previewArea.clientWidth - 24);
+            const scale = Math.min(1, availableWidth / naturalWidth);
+
+            paper.style.transform = `scale(${scale})`;
+            scaleBox.style.width = `${Math.round(naturalWidth * scale)}px`;
+            scaleBox.style.height = `${Math.round(naturalHeight * scale)}px`;
+        }
 
         /* --- NAVIGASI TAB MENU --- */
         function switchMenuTab(tabName) {
             ['editor', 'database', 'qris'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.add('hidden');
                 const btn = document.getElementById(`nav-${t}`);
-                btn.classList.remove('bg-amber-600', 'text-white', 'shadow-md');
-                btn.classList.add('text-amber-200/80', 'hover:bg-amber-900/40');
+                if (btn) {
+                    btn.classList.remove('bg-amber-600', 'text-white', 'shadow-md');
+                    btn.classList.add('text-amber-200/80', 'hover:bg-amber-900/40');
+                }
             });
 
             document.getElementById(`tab-${tabName}`).classList.remove('hidden');
             const activeBtn = document.getElementById(`nav-${tabName}`);
-            activeBtn.classList.add('bg-amber-600', 'text-white', 'shadow-md');
-            activeBtn.classList.remove('text-amber-200/80', 'hover:bg-amber-900/40');
+            if (activeBtn) {
+                activeBtn.classList.add('bg-amber-600', 'text-white', 'shadow-md');
+                activeBtn.classList.remove('text-amber-200/80', 'hover:bg-amber-900/40');
+            }
 
+            // Tampilkan sub-switcher hanya jika di tab editor pada mobile
+            const mobSwitcher = document.getElementById('mobileEditorSwitcher');
+            if (mobSwitcher) {
+                if (tabName === 'editor') mobSwitcher.classList.remove('hidden');
+                else mobSwitcher.classList.add('hidden');
+            }
+
+            const isMobile = window.innerWidth < 640;
             const titles = {
-                'editor': ['Editor Dokumen & Live Preview', 'Terhubung ke Supabase. QRIS Dinamis otomatis memperbarui QR Code sesuai nominal DP atau Pelunasan.'],
-                'database': ['Repositori Database & Laporan Bulanan', 'Filter berdasarkan bulan/tahun, urutkan tanggal, dan pantau pembayaran klien.'],
-                'qris': ['Konfigurasi QRIS Dinamis Cloud', 'Atur payload QRIS agar nominal tagihan DP maupun Pelunasan terisi otomatis saat di-scan.']
+                'editor': [isMobile ? 'Editor Invoice' : 'Editor Dokumen & Live Preview', 'Terhubung ke Supabase. QRIS Dinamis otomatis memperbarui QR Code sesuai nominal DP atau Pelunasan.'],
+                'database': [isMobile ? 'Database & Laporan' : 'Repositori Database & Laporan Bulanan', 'Filter berdasarkan bulan/tahun, urutkan tanggal, dan pantau pembayaran klien.'],
+                'qris': [isMobile ? 'Pengaturan QRIS' : 'Konfigurasi QRIS Dinamis Cloud', 'Atur payload QRIS agar nominal tagihan DP maupun Pelunasan terisi otomatis saat di-scan.']
             };
             document.getElementById('pageTitle').innerText = titles[tabName][0];
             document.getElementById('pageSubtitle').innerText = titles[tabName][1];
 
-            if (tabName === 'qris') {
+            if (tabName === 'editor') {
+                setMobileEditorView(mobileEditorMode);
+            } else if (tabName === 'qris') {
                 perbaruiSimulasiQrisTab();
             }
         }
@@ -685,6 +969,7 @@
             sessionStorage.setItem("kayuna_unlocked", "true");
             document.getElementById('pin-overlay').style.display = 'none';
             document.getElementById('mainDashboardWrapper').classList.remove('hidden');
+            document.getElementById('mobilePieMenu').classList.remove('hidden');
 
             bersihkanFormulirInput();
             tambahItemBaris("", "", "", 0);
@@ -701,7 +986,6 @@
                 }
             });
 
-            // Muat pengaturan QRIS (termasuk auto-decode gambar QRIS GitHub jika belum tersimpan) & data Supabase
             await muatPengaturanQrisCloud();
             await sinkronDanMigrasiSupabase(false);
         }
@@ -709,6 +993,7 @@
         function tampilkanLayarPin() {
             document.getElementById('pin-overlay').style.display = 'flex';
             document.getElementById('mainDashboardWrapper').classList.add('hidden');
+            document.getElementById('mobilePieMenu').classList.add('hidden');
         }
 
         function kunciUlangDashboard() {
@@ -722,7 +1007,7 @@
         function tampilkanToast(pesan, isError = false) {
             const toast = document.getElementById('migrationToast');
             const text = document.getElementById('migrationToastText');
-            toast.className = `no-print px-6 py-2.5 text-xs font-bold flex items-center justify-between ${isError ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'}`;
+            toast.className = `no-print px-4 sm:px-6 py-2.5 text-xs font-bold flex items-center justify-between gap-2 ${isError ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'}`;
             text.innerText = pesan;
             toast.classList.remove('hidden');
             setTimeout(() => { toast.classList.add('hidden'); }, 6000);
@@ -824,7 +1109,7 @@
 
                             localStorage.setItem("kayuna_supabase_migrated_v1", "true");
                             if (jumlahDimigrasi > 0) {
-                                tampilkanToast(`✅ Berhasil memigrasikan ${jumlahDimigrasi} invoice lama dari Spreadsheet ke Supabase!`);
+                                tampilkanToast(`✅ Berhasil memigrasikan ${jumlahDimigrasi} invoice lama ke Supabase!`);
                             } else if (forceCheckLegacy) {
                                 tampilkanToast(`✅ Database Supabase sudah sinkron (${existingMap.size} dokumen).`);
                             }
@@ -946,25 +1231,39 @@
             ubahJenisTagihan('PELUNASAN');
             currentInvoiceData = null;
 
-            tampilkanToast("⚡ Dialihkan ke Invoice Pelunasan! Nominal DP otomatis dikurangkan & QRIS diperbarui ke sisa tagihan.");
+            tampilkanToast("⚡ Dialihkan ke Invoice Pelunasan! Nominal DP otomatis dikurangkan & QRIS diperbarui.");
         }
 
         /* =========================================================================
-           QRIS DINAMIS ENGINE (AUTO-DECODE GAMBAR + EMVCo TAG 54 + CRC16)
+           QRIS DINAMIS ENGINE (PERBAIKAN RENDER MOBILE & AUTO-DECODE)
            ========================================================================= */
         function perbaruiBadgeStatusQris(aktif) {
             const badgeSide = document.getElementById('badgeQrisStatus');
             const badgeTab = document.getElementById('qrisEngineBadge');
+            const badgeTop = document.getElementById('mobileQrisBadgeTop');
+
             if (aktif) {
-                badgeSide.innerText = "Dinamis";
-                badgeSide.className = "ml-auto bg-emerald-500/20 text-emerald-300 text-[9px] px-1.5 py-0.5 rounded font-bold";
+                if (badgeSide) {
+                    badgeSide.innerText = "Dinamis";
+                    badgeSide.className = "ml-auto bg-emerald-500/20 text-emerald-300 text-[9px] px-1.5 py-0.5 rounded font-bold";
+                }
+                if (badgeTop) {
+                    badgeTop.innerText = "QRIS Dinamis";
+                    badgeTop.className = "lg:hidden bg-emerald-100 text-emerald-800 text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0";
+                }
                 if (badgeTab) {
                     badgeTab.innerText = "✅ QRIS Dinamis Aktif";
                     badgeTab.className = "bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0";
                 }
             } else {
-                badgeSide.innerText = "Statis";
-                badgeSide.className = "ml-auto bg-amber-500/20 text-amber-300 text-[9px] px-1.5 py-0.5 rounded";
+                if (badgeSide) {
+                    badgeSide.innerText = "Statis";
+                    badgeSide.className = "ml-auto bg-amber-500/20 text-amber-300 text-[9px] px-1.5 py-0.5 rounded";
+                }
+                if (badgeTop) {
+                    badgeTop.innerText = "QRIS Statis";
+                    badgeTop.className = "lg:hidden bg-amber-100 text-amber-800 text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0";
+                }
                 if (badgeTab) {
                     badgeTab.innerText = "⚠️ QRIS Statis (Belum Decode)";
                     badgeTab.className = "bg-amber-100 text-amber-800 text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0";
@@ -1008,7 +1307,6 @@
                         perbaruiSimulasiQrisTab();
                         rekapTotalSeketika();
 
-                        // Simpan otomatis ke Supabase agar semua perangkat langsung aktif
                         await supabaseClient
                             .from('kayuna_settings')
                             .upsert({ setting_key: 'qris_static_payload', setting_value: decoded }, { onConflict: 'setting_key' });
@@ -1080,7 +1378,6 @@
                 console.warn("Cek Supabase QRIS:", e);
             }
 
-            // Jika belum ada di localStorage maupun Supabase, otomatis baca dari gambar QRIS bawaan!
             if (!qrisPayloadCloud) {
                 await bacaOtomatisDariGambarBawaan(false);
             }
@@ -1126,6 +1423,48 @@
             rekapTotalSeketika();
         }
 
+        /* Fungsi Helper Render QR Code Kompatibel Penuh untuk Mobile Browser (Android/iOS) */
+        function renderQrKeContainerKompatibel(containerEl, textPayload) {
+            if (!containerEl) return;
+            containerEl.innerHTML = "";
+            containerEl.classList.remove('has-img');
+
+            new QRCode(containerEl, {
+                text: textPayload,
+                width: 224,
+                height: 224,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.L
+            });
+
+            // Pada beberapa browser HP (Chrome Android / Safari iOS), QRCode.js merender <canvas> terlebih dahulu
+            // dan baru mengisi src <img> secara asinkron atau gagal membuat dataURL jika elemen tersembunyi.
+            // Pastikan canvas dikonversi eksplisit ke <img> dataURL agar selalu muncul di HP!
+            setTimeout(() => {
+                const canvas = containerEl.querySelector('canvas');
+                let img = containerEl.querySelector('img');
+                if (canvas) {
+                    try {
+                        const dataUrl = canvas.toDataURL('image/png');
+                        if (dataUrl && dataUrl.startsWith('data:image')) {
+                            if (!img) {
+                                img = document.createElement('img');
+                                img.alt = "QRIS Dinamis";
+                                containerEl.appendChild(img);
+                            }
+                            img.src = dataUrl;
+                            img.style.display = 'block';
+                            containerEl.classList.add('has-img');
+                        }
+                    } catch (e) {
+                        // Jika toDataURL diblokir, biarkan <canvas> tetap tampil
+                        canvas.style.display = 'block';
+                    }
+                }
+            }, 30);
+        }
+
         function perbaruiSimulasiQrisTab() {
             const box = document.getElementById('qrisTestPreviewBox');
             const statusTxt = document.getElementById('qrisPreviewStatusText');
@@ -1135,15 +1474,7 @@
             if (activePayload && activePayload.startsWith("000201")) {
                 const contohDinamis = buatQrisDinamis(activePayload, 150000);
                 if (contohDinamis) {
-                    box.innerHTML = "";
-                    new QRCode(box, {
-                        text: contohDinamis,
-                        width: 224,
-                        height: 224,
-                        colorDark: "#000000",
-                        colorLight: "#ffffff",
-                        correctLevel: QRCode.CorrectLevel.L
-                    });
+                    renderQrKeContainerKompatibel(box, contohDinamis);
                     statusTxt.innerHTML = `<span class="text-emerald-700 font-bold">✅ Aktif!</span> Scan QR di samping di aplikasi M-Banking/E-Wallet akan otomatis memunculkan nominal <strong>Rp 150.000</strong>.`;
                     return;
                 }
@@ -1152,7 +1483,6 @@
             statusTxt.innerText = "Upload gambar QRIS atau tempel payload EMVCo di atas untuk mengaktifkan QRIS Dinamis.";
         }
 
-        /* Parse TLV (Tag-Length-Value) Standar EMVCo / QRIS Indonesia */
         function parseEmvcoTlv(qrisString) {
             let tags = [];
             let idx = 0;
@@ -1195,12 +1525,9 @@
             const nominalStr = String(Math.round(nominal));
             const parsedTags = parseEmvcoTlv(staticQris);
 
-            // Jika struktur TLV valid, bangun ulang secara presisi sesuai standar Bank Indonesia
             if (parsedTags && parsedTags.length > 3) {
-                // Hapus tag 63 (CRC lama) dan tag 54 (Nominal lama jika ada)
                 let filtered = parsedTags.filter(t => t.tag !== '63' && t.tag !== '54');
 
-                // Ubah Tag 01 (Point of Initiation Method) dari '11' (Statis) menjadi '12' (Dinamis)
                 let hasTag01 = false;
                 filtered = filtered.map(t => {
                     if (t.tag === '01') {
@@ -1213,7 +1540,6 @@
                     filtered.splice(1, 0, { tag: '01', len: 2, val: '12' });
                 }
 
-                // Sisipkan Tag 54 (Transaction Amount) tepat sebelum Tag 58 (Country Code)
                 const tag54Obj = { tag: '54', len: nominalStr.length, val: nominalStr };
                 const idx58 = filtered.findIndex(t => t.tag === '58');
                 if (idx58 !== -1) {
@@ -1227,7 +1553,6 @@
                 return rawWithoutCrc + crc;
             }
 
-            // Fallback string manipulation jika ada karakter non-standar
             let qrisBase = staticQris;
             const idx6304 = qrisBase.lastIndexOf("6304");
             if (idx6304 !== -1) {
@@ -1257,15 +1582,8 @@
                 if (dynamicPayload) {
                     staticImg.classList.add('hidden');
                     dynamicCanvas.classList.remove('hidden');
-                    dynamicCanvas.innerHTML = "";
-                    new QRCode(dynamicCanvas, {
-                        text: dynamicPayload,
-                        width: 224,
-                        height: 224,
-                        colorDark: "#000000",
-                        colorLight: "#ffffff",
-                        correctLevel: QRCode.CorrectLevel.L
-                    });
+                    renderQrKeContainerKompatibel(dynamicCanvas, dynamicPayload);
+
                     const labelJenis = currentJenisTagihan === 'DP'
                         ? 'Scan QRIS DP:'
                         : (currentJenisTagihan === 'PELUNASAN' ? 'Scan QRIS Pelunasan:' : 'Scan QRIS Dinamis:');
@@ -1276,6 +1594,11 @@
                 }
             }
 
+            // Fallback ke gambar QRIS statis (tanpa crossorigin agar tidak diblokir browser HP jika header CORS ketat)
+            staticImg.removeAttribute('crossorigin');
+            if (!staticImg.src) {
+                staticImg.src = DEFAULT_QRIS_IMAGE_URL;
+            }
             staticImg.classList.remove('hidden');
             dynamicCanvas.classList.add('hidden');
             titleQris.innerText = "Scan QRIS Resmi:";
@@ -1341,23 +1664,23 @@
             newRow.className = "item-row bg-stone-50 p-3 rounded-xl border border-stone-200 space-y-2";
             newRow.innerHTML = `
                 <div class="flex justify-between items-center gap-2">
-                    <input type="text" placeholder="Deskripsi Jasa / Pekerjaan" value="${desc}" oninput="rekapTotalSeketika()" class="row-desc flex-1 border border-stone-300 p-1.5 text-xs rounded-lg bg-white focus:outline-none focus:border-[#78350F]">
-                    <button type="button" onclick="hapusBarisItem(this)" class="text-[11px] bg-rose-50 text-rose-600 font-bold px-2.5 py-1.5 rounded-lg border border-rose-200 hover:bg-rose-100 transition">
+                    <input type="text" placeholder="Deskripsi Jasa / Pekerjaan" value="${desc}" oninput="rekapTotalSeketika()" class="row-desc flex-1 border border-stone-300 p-2 sm:p-1.5 text-xs rounded-lg bg-white focus:outline-none focus:border-[#78350F]">
+                    <button type="button" onclick="hapusBarisItem(this)" class="text-[11px] bg-rose-50 text-rose-600 font-bold px-2.5 py-2 sm:py-1.5 rounded-lg border border-rose-200 hover:bg-rose-100 transition">
                         ✕
                     </button>
                 </div>
                 <div class="grid grid-cols-3 gap-1.5">
                     <div>
                         <span class="text-[9px] text-stone-400 font-bold block">Vol / Qty</span>
-                        <input type="text" placeholder="1 atau =2+1" value="${vol}" onblur="evaluasiInputRumus(this); hitungSubtotalBaris(this.closest('.item-row'));" class="row-vol w-full border border-stone-300 p-1.5 text-xs rounded-lg bg-white focus:outline-none focus:border-[#78350F]">
+                        <input type="text" placeholder="1" value="${vol}" onblur="evaluasiInputRumus(this); hitungSubtotalBaris(this.closest('.item-row'));" class="row-vol w-full border border-stone-300 p-2 sm:p-1.5 text-xs rounded-lg bg-white focus:outline-none focus:border-[#78350F]">
                     </div>
                     <div>
                         <span class="text-[9px] text-stone-400 font-bold block">Harga Satuan</span>
-                        <input type="text" placeholder="0 atau =500*1000" value="${harga}" onblur="evaluasiInputRumus(this); hitungSubtotalBaris(this.closest('.item-row'));" class="row-harga w-full border border-stone-300 p-1.5 text-xs rounded-lg bg-white focus:outline-none focus:border-[#78350F]">
+                        <input type="text" placeholder="0" value="${harga}" onblur="evaluasiInputRumus(this); hitungSubtotalBaris(this.closest('.item-row'));" class="row-harga w-full border border-stone-300 p-2 sm:p-1.5 text-xs rounded-lg bg-white focus:outline-none focus:border-[#78350F]">
                     </div>
                     <div>
                         <span class="text-[9px] text-stone-400 font-bold block">Subtotal</span>
-                        <input type="text" placeholder="0" value="${sub}" onblur="evaluasiInputRumus(this); hitungHargaDariSubtotalBaris(this.closest('.item-row'));" class="row-sub w-full border border-stone-300 p-1.5 text-xs rounded-lg bg-amber-50/50 font-bold text-[#78350F] focus:outline-none focus:border-[#78350F]">
+                        <input type="text" placeholder="0" value="${sub}" onblur="evaluasiInputRumus(this); hitungHargaDariSubtotalBaris(this.closest('.item-row'));" class="row-sub w-full border border-stone-300 p-2 sm:p-1.5 text-xs rounded-lg bg-amber-50/50 font-bold text-[#78350F] focus:outline-none focus:border-[#78350F]">
                     </div>
                 </div>
             `;
@@ -1471,8 +1794,10 @@
             document.getElementById('pdf-inv-total').innerText = "Rp. " + tagihanAkhir.toLocaleString('id-ID');
             document.getElementById('pdf-inv-terbilang').innerText = `"${teksTerbilang}"`;
 
-            // QRIS dinamis otomatis terisi nominal sesuai DP atau Pelunasan
             renderQrisPadaInvoice(tagihanAkhir);
+            if (window.innerWidth < 1280 && mobileEditorMode === 'preview') {
+                sesuaikanSkalaInvoiceMobile();
+            }
         }
 
         /* =========================================================================
@@ -1601,7 +1926,7 @@
             listDatabaseInvoice.forEach(inv => {
                 const tglRef = inv.tanggal || inv.tanggalPesanan;
                 if (tglRef && tglRef.length >= 7) {
-                    setBulanTahun.add(tglRef.substring(0, 7)); // Format YYYY-MM
+                    setBulanTahun.add(tglRef.substring(0, 7));
                 }
             });
 
@@ -1699,6 +2024,9 @@
             });
 
             document.getElementById('badgeTotalInv').innerText = listDatabaseInvoice.length;
+            const pieBadge = document.getElementById('pieBadgeTotalInv');
+            if (pieBadge) pieBadge.innerText = listDatabaseInvoice.length;
+
             document.getElementById('statTotalKlien').innerText = dataTerfilter.length;
             document.getElementById('statTotalLunas').innerText = "Rp " + totalLunas.toLocaleString('id-ID');
             document.getElementById('statTotalBelumLunas').innerText = "Rp " + totalBelum.toLocaleString('id-ID');
@@ -1728,16 +2056,16 @@
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-stone-50 transition";
                 tr.innerHTML = `
-                    <td class="p-3.5 font-extrabold text-[#78350F]">${inv.noInvoice}</td>
+                    <td class="p-3.5 font-extrabold text-[#78350F] whitespace-nowrap">${inv.noInvoice}</td>
                     <td class="p-3.5"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${jenisBadge}">${jenis}</span></td>
                     <td class="p-3.5 font-semibold text-stone-800">${inv.pelanggan?.nama || '-'}</td>
-                    <td class="p-3.5 text-stone-500">
+                    <td class="p-3.5 text-stone-500 whitespace-nowrap">
                         <div class="font-semibold text-stone-700">Inv: ${formatTanggalIndonesia(inv.tanggal)}</div>
                         <div class="text-[10px]">Pesanan: ${formatTanggalIndonesia(inv.tanggalPesanan || inv.tanggal)}</div>
                     </td>
-                    <td class="p-3.5 font-extrabold text-stone-900">Rp ${Number(inv.total || 0).toLocaleString('id-ID')}</td>
+                    <td class="p-3.5 font-extrabold text-stone-900 whitespace-nowrap">Rp ${Number(inv.total || 0).toLocaleString('id-ID')}</td>
                     <td class="p-3.5 text-center">
-                        <button onclick="toggleStatusCepatSupabase('${inv.noInvoice}', '${inv.status}')" title="Klik untuk ubah status Lunas/Belum" class="px-2.5 py-1 rounded-full text-[10px] font-bold transition ${isLunas ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'}">
+                        <button onclick="toggleStatusCepatSupabase('${inv.noInvoice}', '${inv.status}')" title="Klik untuk ubah status Lunas/Belum" class="px-2.5 py-1 rounded-full text-[10px] font-bold transition whitespace-nowrap ${isLunas ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-amber-100 text-amber-700 hover:bg-amber-200'}">
                             ${isLunas ? '✅ Lunas' : '⏳ Belum'}
                         </button>
                     </td>
@@ -1877,10 +2205,13 @@
             const namaKlien = document.getElementById('pdf-cust-nama').innerText.trim();
             const judulAsli = document.title;
             document.title = (nomorFaktur && nomorFaktur !== "-") ? `Invoice_${nomorFaktur}_${namaKlien.replace(/\s+/g, '_')}` : `Invoice_Kayuna_Studio`;
+            
+            // Pastikan preview dan QRIS ter-render penuh sebelum dialog print terbuka di HP
+            rekapTotalSeketika();
             setTimeout(() => {
                 window.print();
                 setTimeout(() => { document.title = judulAsli; }, 1000);
-            }, 150);
+            }, 200);
         }
 
         function formatTanggalIndonesia(stringTanggal) {
