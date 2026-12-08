@@ -33,13 +33,20 @@
         ::-webkit-scrollbar-thumb { background: #D5C3B3; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #92400E; }
 
-        /* Memastikan canvas/img QRCode tampil tajam saat di-render maupun di-print */
+        /* Sembunyikan elemen canvas bawaan QRCode.js agar hanya 1 elemen <img> yang tampil */
+        #pdf-qris-dynamic-canvas canvas,
+        #qrisTestPreviewBox canvas {
+            display: none !important;
+        }
+
+        /* Memastikan img QRCode tampil tajam dengan quiet zone agar mudah di-scan kamera HP */
         #pdf-qris-dynamic-canvas img,
-        #pdf-qris-dynamic-canvas canvas {
-            width: 84px !important;
-            height: 84px !important;
+        #qrisTestPreviewBox img {
+            width: 112px !important;
+            height: 112px !important;
             display: block !important;
             margin: 0 auto !important;
+            image-rendering: pixelated;
         }
 
         /* CSS Cetak Khusus agar Ekspor PDF Berfungsi Sempurna */
@@ -437,11 +444,11 @@
                                 <!-- QRIS Dinamis / Statis -->
                                 <div class="border-r border-stone-200 px-3 text-center flex flex-col items-center justify-start">
                                     <h4 id="pdf-qris-title" class="font-bold text-stone-900 uppercase text-[9px] tracking-wider mb-1.5">Scan QRIS Pembayaran:</h4>
-                                    <div id="pdf-qris-container" class="w-24 h-24 bg-white border border-stone-200 p-1.5 rounded-lg shadow-sm flex items-center justify-center overflow-hidden">
+                                    <div id="pdf-qris-container" class="w-32 h-32 bg-white border border-stone-300 p-2 rounded-xl shadow-sm flex items-center justify-center">
                                         <img id="pdf-qris-static-img" crossorigin="anonymous" src="https://raw.githubusercontent.com/kayunastudio/QRIS/main/qris.JPG" class="w-full h-full object-contain" alt="QRIS">
-                                        <div id="pdf-qris-dynamic-canvas" class="hidden w-full h-full flex items-center justify-center"></div>
+                                        <div id="pdf-qris-dynamic-canvas" class="hidden w-full h-full flex items-center justify-center bg-white"></div>
                                     </div>
-                                    <span id="pdf-qris-amount-badge" class="mt-1 text-[9px] font-extrabold text-[#78350F] bg-amber-50 px-2 py-0.5 rounded border border-amber-200 hidden">
+                                    <span id="pdf-qris-amount-badge" class="mt-1.5 text-[10px] font-extrabold text-[#78350F] bg-amber-50 px-2.5 py-0.5 rounded border border-amber-200 hidden">
                                         Rp 0
                                     </span>
                                 </div>
@@ -586,8 +593,8 @@
                             <p class="text-xs font-extrabold text-stone-800">Simulasi Hasil QRIS Dinamis (Contoh Nominal Rp 150.000):</p>
                             <p id="qrisPreviewStatusText" class="text-[11px] text-stone-500">Belum ada payload QRIS aktif.</p>
                         </div>
-                        <div class="bg-white p-2 rounded-xl border border-stone-200 shadow-sm shrink-0">
-                            <div id="qrisTestPreviewBox" class="w-24 h-24 flex items-center justify-center text-[10px] text-stone-400 text-center">
+                        <div class="bg-white p-2.5 rounded-xl border border-stone-300 shadow-sm shrink-0">
+                            <div id="qrisTestPreviewBox" class="w-32 h-32 flex items-center justify-center text-[10px] text-stone-400 text-center bg-white">
                                 Preview QR
                             </div>
                         </div>
@@ -1131,9 +1138,11 @@
                     box.innerHTML = "";
                     new QRCode(box, {
                         text: contohDinamis,
-                        width: 84,
-                        height: 84,
-                        correctLevel: QRCode.CorrectLevel.M
+                        width: 224,
+                        height: 224,
+                        colorDark: "#000000",
+                        colorLight: "#ffffff",
+                        correctLevel: QRCode.CorrectLevel.L
                     });
                     statusTxt.innerHTML = `<span class="text-emerald-700 font-bold">✅ Aktif!</span> Scan QR di samping di aplikasi M-Banking/E-Wallet akan otomatis memunculkan nominal <strong>Rp 150.000</strong>.`;
                     return;
@@ -1251,11 +1260,11 @@
                     dynamicCanvas.innerHTML = "";
                     new QRCode(dynamicCanvas, {
                         text: dynamicPayload,
-                        width: 84,
-                        height: 84,
+                        width: 224,
+                        height: 224,
                         colorDark: "#000000",
                         colorLight: "#ffffff",
-                        correctLevel: QRCode.CorrectLevel.M
+                        correctLevel: QRCode.CorrectLevel.L
                     });
                     const labelJenis = currentJenisTagihan === 'DP'
                         ? 'Scan QRIS DP:'
@@ -1314,8 +1323,7 @@
                 `DESCRIPTION:${ev.desc}`,
                 "END:VEVENT",
                 "END:VCALENDAR"
-            ].join("
-");
+            ].join("\r\n");
 
             const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
             const link = document.createElement('a');
