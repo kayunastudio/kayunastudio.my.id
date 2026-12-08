@@ -737,7 +737,13 @@
 
         function buildGithubFilePath(slug) {
             const folder = getActiveGithubFolder();
-            return folder ? `${folder}/${slug}/index.html` : `${slug}/index.html`;
+            let cleanSlug = String(slug || "").replace(/^\/+|\/+$/g, "");
+            if (folder) {
+                const dupFolder = new RegExp(`^(${folder}\\/)+`, "i");
+                cleanSlug = cleanSlug.replace(dupFolder, "");
+            }
+            cleanSlug = cleanSlug.replace(/(\/tamu)+$/gi, "");
+            return folder ? `${folder}/${cleanSlug}/index.html` : `${cleanSlug}/index.html`;
         }
 
         function updateLabelGithubHeader() {
@@ -1204,29 +1210,48 @@ File baru ditambahkan ke dashboard: ${baruTerdeteksi}`);
 
         function getBaseUrlUndangan() {
             const cfg = getGithubConfig();
-            if (cfg && cfg.baseUrl && cfg.baseUrl.trim() !== "") {
-                return cfg.baseUrl.trim().replace(/\/$/, "");
+            const folder = getActiveGithubFolder();
+            let rawBase = (cfg && cfg.baseUrl && cfg.baseUrl.trim() !== "")
+                ? cfg.baseUrl.trim().replace(/\/+$/, "")
+                : "http://kayunastudio.my.id";
+            // Hapus akhiran /invitation jika terlanjur tertulis di Base URL agar tidak double
+            if (folder) {
+                const folderRegex = new RegExp(`\\/${folder}$`, "i");
+                rawBase = rawBase.replace(folderRegex, "");
             }
-            return "http://kayunastudio.my.id";
+            return rawBase;
         }
 
         function buildFullInvitationUrl(slug, githubPath = "") {
             const base = getBaseUrlUndangan();
             const folder = getActiveGithubFolder();
-            const cleanSlug = String(slug || "").replace(/^\/+|\/+$/g, "");
+            let cleanSlug = String(slug || "").replace(/^\/+|\/+$/g, "");
+
             if (githubPath) {
-                const cleanPath = githubPath.replace(/^\/+/, "");
+                let cleanPath = githubPath.replace(/^\/+/, "");
+                // Hilangkan duplikasi folder/folder/ atau tamu/tamu/ jika ada di github_path
+                if (folder) {
+                    const dupFolder = new RegExp(`^(${folder}\\/)+`, "i");
+                    cleanPath = cleanPath.replace(dupFolder, `${folder}/`);
+                }
+                cleanPath = cleanPath.replace(/(\/tamu)+(?=\/index\.html$|\/?$)/gi, "/tamu");
                 return `${base}/${cleanPath}`;
             }
+
+            if (folder) {
+                const dupSlugFolder = new RegExp(`^(${folder}\\/)+`, "i");
+                cleanSlug = cleanSlug.replace(dupSlugFolder, "");
+            }
+            cleanSlug = cleanSlug.replace(/(\/tamu)+$/gi, "");
             return folder ? `${base}/${folder}/${cleanSlug}/index.html` : `${base}/${cleanSlug}/index.html`;
         }
 
         function buildGuestGeneratorUrl(slug, githubPath = "") {
             const invUrl = buildFullInvitationUrl(slug, githubPath);
-            if (invUrl.endsWith("/index.html")) {
-                return invUrl.replace(/\/index\.html$/, "/tamu/index.html");
-            }
-            return invUrl.replace(/\.html?$/i, "") + "/tamu/index.html";
+            let cleanInv = invUrl.replace(/\/index\.html$/i, "").replace(/\.html?$/i, "").replace(/\/+$/, "");
+            // Hindari /tamu menjadi double (/tamu/tamu/index.html)
+            cleanInv = cleanInv.replace(/(\/tamu)+$/gi, "");
+            return `${cleanInv}/tamu/index.html`;
         }
 
         function buatSlugDariTeks(teks) {
@@ -1571,35 +1596,20 @@ ${linkGeneratorTamu}`);
                         <!-- BARIS 1: LINK UNDANGAN DIGITAL -->
                         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
                             <div class="min-w-0 px-1">
-                                <span class="text-[9px] font-black uppercase tracking-wider text-slate-400 block">💌 Link Undangan Digital</span>
+                                <span class="text-[9px] font-black uppercase tracking-wider text-slate-400 block">💌 Link Digital</span>
                                 <a href="${fullUrl}" target="_blank" class="text-[11px] font-mono text-indigo-600 hover:underline truncate block">
                                     ${fullUrl}
                                 </a>
                             </div>
                             <div class="flex items-center gap-1.5 flex-shrink-0">
                                 <button onclick="salinLinkUndangan('${fullUrl}', this, 'bg-slate-900')" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] px-3 py-1.5 rounded-lg transition">
-                                    📋 Copy Link Undangan
+                                    📋 Copy Link
                                 </button>
                                 <button onclick="kirimLinkKeWhatsApp('${item.client_name.replace(/'/g, "\'")}', '${item.client_phone || ''}', '${fullUrl}', '${guestGenUrl}', '${item.expired_date || ''}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2.5 py-1.5 rounded-lg transition">
                                     💬 WA
                                 </button>
                                 <button onclick="toggleStatusAktif('${item.id}', '${item.status}')" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-[10px] px-2.5 py-1.5 rounded-lg transition">
                                     ${item.status === 'active' ? 'Nonaktifkan' : 'Aktifkan'}
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- BARIS 2: LINK GENERATOR TAMU UNDANGAN -->
-                        <div class="border-t border-slate-200/70 pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-                            <div class="min-w-0 px-1">
-                                <span class="text-[9px] font-black uppercase tracking-wider text-amber-600 block">📝 Link Generator Nama Tamu</span>
-                                <a href="${guestGenUrl}" target="_blank" class="text-[11px] font-mono text-amber-700 hover:underline truncate block">
-                                    ${guestGenUrl}
-                                </a>
-                            </div>
-                            <div class="flex items-center gap-1.5 flex-shrink-0">
-                                <button onclick="salinLinkUndangan('${guestGenUrl}', this, 'bg-amber-600')" class="bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] px-3 py-1.5 rounded-lg transition">
-                                    📋 Copy Link Generator
                                 </button>
                             </div>
                         </div>
