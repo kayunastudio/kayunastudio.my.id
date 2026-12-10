@@ -390,6 +390,22 @@
                             </select>
                         </div>
 
+                        <div class="form-group" style="grid-column: 1 / -1; background: #fff; padding: 12px; border-radius: 12px; border: 1px dashed var(--color-border);">
+                            <label class="form-label">🔤 Tambah Jenis Font Kustom (Google Fonts / File Font .TTF/.OTF/.WOFF2)</label>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 4px;">
+                                <input type="text" id="adm-custom-font-name" class="form-input" placeholder="Nama Font (misal: Dancing Script)">
+                                <select id="adm-custom-font-category" class="form-select">
+                                    <option value="cursive">Kategori: Script / Cursive</option>
+                                    <option value="serif">Kategori: Serif (Klasik)</option>
+                                    <option value="sans-serif">Kategori: Sans-Serif (Modern)</option>
+                                    <option value="monospace">Kategori: Monospace</option>
+                                </select>
+                                <input type="file" id="adm-custom-font-file" class="form-input" accept=".ttf,.otf,.woff,.woff2,font/*">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="AdminEngine.addCustomFont()">➕ Tambah & Terapkan Font</button>
+                            </div>
+                            <div id="adm-custom-fonts-list" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;"></div>
+                        </div>
+
                         <div class="form-group">
                             <label class="form-label">Sub-Judul / Ucapan</label>
                             <input type="text" id="adm-cover-sub" class="form-input" value="Abadikan momen berkesanmu di Perayaan Spesial Kami">
@@ -774,6 +790,65 @@
                     <button class="btn btn-purple" style="margin-top: 6px; padding: 14px;" onclick="SuperAdminEngine.savePackageSettings()">💾 Simpan Perubahan Akun & Konfigurasi Klien</button>
                 </div>
 
+                <!-- KELOLA & DISTRIBUSI JENIS FONT (SUPERADMIN) -->
+                <div style="border: 1px solid var(--color-border); padding: 18px; border-radius: var(--radius-btn); background: var(--color-surface-card); display: flex; flex-direction: column; gap: 14px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                        <div>
+                            <strong style="color: var(--color-purple); font-size: 0.95rem;">🔤 Kelola & Distribusi Jenis Font (Superadmin)</strong>
+                            <p style="font-size: 0.78rem; color: var(--color-text-muted); margin-top: 2px;">Tambahkan font Google Fonts atau unggah file font (.ttf / .otf / .woff2) ke katalog font global maupun langsung ke klien terpilih.</p>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="SuperAdminEngine.applyGlobalFontCatalogToSelected()">📥 Salin Semua Font Global ke Klien Terpilih</button>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+                        <div class="form-group">
+                            <label class="form-label">Nama Font (Google Font / Kustom)</label>
+                            <input type="text" id="sa-font-name" class="form-input" placeholder="Misal: Cormorant Garamond">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Kategori Fallback</label>
+                            <select id="sa-font-category" class="form-select">
+                                <option value="cursive">Cursive / Calligraphy</option>
+                                <option value="serif">Serif (Elegant)</option>
+                                <option value="sans-serif">Sans-Serif (Clean)</option>
+                                <option value="monospace">Monospace</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">File Font Opsional (.TTF/.OTF/.WOFF2)</label>
+                            <input type="file" id="sa-font-file" class="form-input" accept=".ttf,.otf,.woff,.woff2,font/*">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Target Penambahan</label>
+                            <select id="sa-font-target" class="form-select">
+                                <option value="global_and_client">Katalog Global + Klien Terpilih</option>
+                                <option value="global_only">Katalog Global (Semua Event)</option>
+                                <option value="client_only">Hanya Klien Terpilih</option>
+                                <option value="all_clients">Semua Klien Aktif</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                        <button type="button" id="btn-sa-add-font" class="btn btn-purple btn-sm" onclick="SuperAdminEngine.addFontFromSuperadmin()">➕ Tambah Jenis Font</button>
+                        <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; color: var(--color-text-main); cursor: pointer;">
+                            <input type="checkbox" id="sa-font-set-active" checked style="accent-color: var(--color-purple);">
+                            Langsung jadikan font aktif pada klien target
+                        </label>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;">
+                        <div style="background: #fff; border: 1px solid var(--color-border); border-radius: 12px; padding: 12px;">
+                            <div style="font-size: 0.8rem; font-weight: 800; color: var(--color-purple); margin-bottom: 8px;">🌐 Katalog Font Global Superadmin</div>
+                            <div id="sa-global-fonts-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
+                        </div>
+                        <div style="background: #fff; border: 1px solid var(--color-border); border-radius: 12px; padding: 12px;">
+                            <div style="font-size: 0.8rem; font-weight: 800; color: var(--color-primary); margin-bottom: 8px;" id="sa-client-fonts-header">🎯 Daftar Font Kustom Klien Terpilih</div>
+                            <div id="sa-client-fonts-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- UPLOAD FRAME UNTUK BEBERAPA KLIEN SEKALIGUS MELALUI SUPERADMIN -->
                 <div style="border: 1px solid var(--color-border); padding: 18px; border-radius: var(--radius-btn); background: var(--color-surface-card); display: flex; flex-direction: column; gap: 14px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
@@ -960,7 +1035,7 @@
             async getEventStorageUsageBytes(eventSlug) {
                 let totalBytes = 0;
 
-                const subFolders = ['frames', 'cover', 'photos', 'videos', 'audios'];
+                const subFolders = ['frames', 'cover', 'fonts', 'photos', 'videos', 'audios'];
                 for (const folder of subFolders) {
                     const { data: files } = await supabaseClient.storage
                         .from('wedding-photobooth')
@@ -1000,6 +1075,159 @@
                 const limitBytes = limitMb * 1024 * 1024;
                 const allowed = (usedBytes + incomingBytes) <= limitBytes;
                 return { allowed, usedBytes, limitBytes, limitMb };
+            }
+        };
+
+        /* HELPER: DINAMIS GOOGLE FONTS & CUSTOM FONT UPLOAD (.TTF/.OTF/.WOFF2) */
+        const FontCatalogHelper = {
+            defaultFonts: [
+                { name: 'Great Vibes', category: 'cursive', label: 'Great Vibes (Estetik Script)', cssValue: "'Great Vibes', cursive", url: null, isDefault: true },
+                { name: 'Alex Brush', category: 'cursive', label: 'Alex Brush (Calligraphy)', cssValue: "'Alex Brush', cursive", url: null, isDefault: true },
+                { name: 'Playfair Display', category: 'serif', label: 'Playfair Display (Serif Elegants)', cssValue: "'Playfair Display', serif", url: null, isDefault: true },
+                { name: 'Cinzel', category: 'serif', label: 'Cinzel (Classic Royal)', cssValue: "'Cinzel', serif", url: null, isDefault: true },
+                { name: 'Montserrat', category: 'sans-serif', label: 'Montserrat (Modern Clean)', cssValue: "'Montserrat', sans-serif", url: null, isDefault: true },
+                { name: 'Courier New', category: 'monospace', label: 'Courier New (Vintage Typewriter)', cssValue: "'Courier New', monospace", url: null, isDefault: true },
+                { name: 'System Default', category: 'sans-serif', label: 'System Default', cssValue: "system-ui, sans-serif", url: null, isDefault: true }
+            ],
+            loadedFontKeys: new Set(),
+
+            sanitizeFontName(rawName) {
+                return (rawName || '').replace(/['";<>]/g, '').trim();
+            },
+
+            buildCssValue(fontName, category = 'cursive') {
+                const clean = this.sanitizeFontName(fontName);
+                if (!clean) return "'Great Vibes', cursive";
+                if (clean.toLowerCase() === 'system default') return "system-ui, sans-serif";
+                const safeCat = ['cursive', 'serif', 'sans-serif', 'monospace'].includes(category) ? category : 'cursive';
+                return `'${clean}', ${safeCat}`;
+            },
+
+            extractFontNameFromCss(cssValue) {
+                if (!cssValue) return '';
+                const match = cssValue.match(/['"]([^'"]+)['"]/);
+                if (match && match[1]) return match[1].trim();
+                return cssValue.split(',')[0].trim();
+            },
+
+            injectFontFaceOrGoogleFont(fontObj) {
+                if (!fontObj) return;
+                const cleanName = this.sanitizeFontName(fontObj.name || this.extractFontNameFromCss(fontObj.cssValue));
+                if (!cleanName || ['Great Vibes', 'Alex Brush', 'Playfair Display', 'Cinzel', 'Montserrat', 'Courier New', 'System Default', 'system-ui'].includes(cleanName)) {
+                    return;
+                }
+
+                const key = `${cleanName}::${fontObj.url || 'google'}`;
+                if (this.loadedFontKeys.has(key)) return;
+                this.loadedFontKeys.add(key);
+
+                if (fontObj.url) {
+                    const styleEl = document.createElement('style');
+                    styleEl.textContent = `@font-face { font-family: '${cleanName}'; src: url('${fontObj.url}'); font-display: swap; }`;
+                    document.head.appendChild(styleEl);
+                } else {
+                    const encoded = encodeURIComponent(cleanName).replace(/%20/g, '+');
+                    const linkEl = document.createElement('link');
+                    linkEl.rel = 'stylesheet';
+                    linkEl.href = `https://fonts.googleapis.com/css2?family=${encoded}:ital,wght@0,400;0,600;0,700;1,400&display=swap`;
+                    document.head.appendChild(linkEl);
+                }
+            },
+
+            normalizeFontList(rawList) {
+                if (!Array.isArray(rawList)) return [];
+                const seen = new Set();
+                const result = [];
+                rawList.forEach(item => {
+                    if (!item || !item.name) return;
+                    const name = this.sanitizeFontName(item.name);
+                    if (!name) return;
+                    const category = item.category || 'cursive';
+                    const cssValue = item.cssValue || this.buildCssValue(name, category);
+                    const url = item.url || null;
+                    const dedupKey = `${name.toLowerCase()}::${url || ''}`;
+                    if (seen.has(dedupKey)) return;
+                    seen.add(dedupKey);
+                    result.push({
+                        name,
+                        category,
+                        label: item.label || `${name}${url ? ' (Custom File)' : ' (Google Font)'}`,
+                        cssValue,
+                        url
+                    });
+                });
+                return result;
+            },
+
+            async fetchGlobalFonts() {
+                try {
+                    const { data } = await supabaseClient
+                        .from('event_settings')
+                        .select('feature_flags')
+                        .eq('event_slug', MASTER_SLUG)
+                        .maybeSingle();
+                    return this.normalizeFontList(data?.feature_flags?.global_custom_fonts || []);
+                } catch (_) {
+                    return [];
+                }
+            },
+
+            async saveGlobalFonts(fontList) {
+                const normalized = this.normalizeFontList(fontList);
+                const { data: masterRow } = await supabaseClient
+                    .from('event_settings')
+                    .select('feature_flags')
+                    .eq('event_slug', MASTER_SLUG)
+                    .maybeSingle();
+
+                const nextFlags = {
+                    ...(masterRow?.feature_flags || {}),
+                    global_custom_fonts: normalized
+                };
+
+                const { error } = await supabaseClient
+                    .from('event_settings')
+                    .upsert({
+                        event_slug: MASTER_SLUG,
+                        feature_flags: nextFlags
+                    }, { onConflict: 'event_slug' });
+
+                if (error) throw error;
+                return normalized;
+            },
+
+            renderSelectOptions(selectEl, globalFonts = [], clientFonts = [], activeCssValue = null) {
+                if (!selectEl) return;
+                const currentVal = activeCssValue || selectEl.value || "'Great Vibes', cursive";
+                const mergedCustom = this.normalizeFontList([...globalFonts, ...clientFonts]);
+
+                selectEl.innerHTML = '';
+                this.defaultFonts.forEach(df => {
+                    const opt = document.createElement('option');
+                    opt.value = df.cssValue;
+                    opt.textContent = df.label;
+                    selectEl.appendChild(opt);
+                });
+
+                mergedCustom.forEach(cf => {
+                    this.injectFontFaceOrGoogleFont(cf);
+                    if (this.defaultFonts.some(df => df.cssValue === cf.cssValue)) return;
+                    const opt = document.createElement('option');
+                    opt.value = cf.cssValue;
+                    opt.textContent = cf.label;
+                    selectEl.appendChild(opt);
+                });
+
+                const activeName = this.extractFontNameFromCss(currentVal);
+                if (activeName && !Array.from(selectEl.options).some(o => o.value === currentVal)) {
+                    this.injectFontFaceOrGoogleFont({ name: activeName, cssValue: currentVal, url: null });
+                    const opt = document.createElement('option');
+                    opt.value = currentVal;
+                    opt.textContent = `${activeName} (Kustom)`;
+                    selectEl.appendChild(opt);
+                }
+
+                selectEl.value = currentVal;
             }
         };
 
@@ -2079,7 +2307,7 @@
                 let baseSlug = (rawName || '')
                     .toLowerCase()
                     .normalize('NFD')
-                    .replace(/[̀-ͯ]/g, '')
+                    .replace(/[\u0300-\u036f]/g, '')
                     .replace(/[^a-z0-9]+/g, '_')
                     .replace(/^_+|_+$/g, '');
 
@@ -2179,6 +2407,7 @@
                         document.getElementById('sa-selected-client-label').innerText = 'Target: -';
                         document.getElementById('sa-client-frames-header').innerText = 'Daftar Frame Aktif pada Klien Terpilih:';
                         document.getElementById('sa-client-frames-tbody').innerHTML = "<tr><td colspan='3'>Belum ada klien aktif.</td></tr>";
+                        this.renderFontsLists();
                     }
 
                     this.renderClientsTable();
@@ -2279,7 +2508,7 @@
                         <td>${storageCellHtml}</td>
                         <td style="text-align: right;">
                             <div style="display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap;">
-                                <button type="button" class="btn btn-purple btn-sm" onclick="SuperAdminEngine.selectClient('${ev.slug}')" title="Kelola Paket, Kuota & Frame">⚙️</button>
+                                <button type="button" class="btn btn-purple btn-sm" onclick="SuperAdminEngine.selectClient('${ev.slug}')" title="Kelola Paket, Kuota, Font & Frame">⚙️</button>
                                 <button type="button" class="btn btn-primary btn-sm" onclick="SuperAdminEngine.openEditClientModal('${ev.slug}')" title="Edit Akun Klien">✏️</button>
                                 <button type="button" class="btn btn-secondary btn-sm" onclick="SuperAdminEngine.copyClientLink('${ev.slug}')" title="Salin Link Event Klien">🔗</button>
                                 ${!isMasterRow ? `<button type="button" class="btn btn-danger btn-sm" onclick="SuperAdminEngine.deleteClientAccount('${ev.slug}')" title="Hapus Akun Klien">🗑️</button>` : ''}
@@ -2345,7 +2574,291 @@
                 document.getElementById('sa-feat-watermark').checked = flags.show_watermark !== false;
 
                 if (rerenderTable) this.renderClientsTable();
+                this.renderFontsLists();
                 await this.loadSelectedClientFrames(slug);
+            },
+
+            renderFontsLists() {
+                const globalContainer = document.getElementById('sa-global-fonts-list');
+                const clientContainer = document.getElementById('sa-client-fonts-list');
+                const clientHeader = document.getElementById('sa-client-fonts-header');
+                if (!globalContainer || !clientContainer) return;
+
+                const masterSt = this.settingsMap[MASTER_SLUG] || {};
+                const globalFonts = FontCatalogHelper.normalizeFontList(masterSt?.feature_flags?.global_custom_fonts || []);
+
+                globalContainer.innerHTML = '';
+                if (globalFonts.length === 0) {
+                    globalContainer.innerHTML = "<span style='font-size:0.78rem; color:var(--color-text-muted);'>Belum ada font kustom global.</span>";
+                } else {
+                    globalFonts.forEach((f, idx) => {
+                        FontCatalogHelper.injectFontFaceOrGoogleFont(f);
+                        const row = document.createElement('div');
+                        row.style.cssText = "display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 10px; border:1px solid var(--color-border); border-radius:8px; background:var(--color-surface-card);";
+                        row.innerHTML = `
+                            <div>
+                                <div style="font-family:${f.cssValue}; font-size:1.05rem; color:var(--color-text-main);">${f.name}</div>
+                                <div style="font-size:0.7rem; color:var(--color-text-muted);">${f.url ? 'File Font' : 'Google Font'} • ${f.category}</div>
+                            </div>
+                            <div style="display:flex; gap:4px;">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="SuperAdminEngine.assignSingleGlobalFontToSelected(${idx})" title="Terapkan ke klien terpilih">➕</button>
+                                <button type="button" class="btn btn-danger btn-sm" onclick="SuperAdminEngine.deleteGlobalFont(${idx})" title="Hapus dari katalog global">🗑️</button>
+                            </div>
+                        `;
+                        globalContainer.appendChild(row);
+                    });
+                }
+
+                const targetSlug = this.selectedSlug;
+                if (clientHeader) {
+                    clientHeader.innerText = targetSlug ? `🎯 Daftar Font Kustom Klien: ${targetSlug}` : '🎯 Daftar Font Kustom Klien Terpilih';
+                }
+
+                clientContainer.innerHTML = '';
+                if (!targetSlug) {
+                    clientContainer.innerHTML = "<span style='font-size:0.78rem; color:var(--color-text-muted);'>Pilih klien pada tabel di atas.</span>";
+                    return;
+                }
+
+                const clientSt = this.settingsMap[targetSlug] || {};
+                const clientFonts = FontCatalogHelper.normalizeFontList(clientSt?.feature_flags?.custom_fonts || []);
+                const activeFontCss = clientSt?.font_cover_title || "'Great Vibes', cursive";
+
+                const activeBadge = document.createElement('div');
+                activeBadge.style.cssText = "font-size:0.74rem; color:var(--color-secondary); font-weight:700; margin-bottom:4px;";
+                activeBadge.innerHTML = `Font Cover Aktif: <span style="color:var(--color-primary);">${FontCatalogHelper.extractFontNameFromCss(activeFontCss) || activeFontCss}</span>`;
+                clientContainer.appendChild(activeBadge);
+
+                if (clientFonts.length === 0) {
+                    const empty = document.createElement('span');
+                    empty.style.cssText = "font-size:0.78rem; color:var(--color-text-muted);";
+                    empty.textContent = "Belum ada font kustom khusus klien ini (menggunakan font bawaan & global).";
+                    clientContainer.appendChild(empty);
+                } else {
+                    clientFonts.forEach((f, idx) => {
+                        FontCatalogHelper.injectFontFaceOrGoogleFont(f);
+                        const isCurrent = f.cssValue === activeFontCss;
+                        const row = document.createElement('div');
+                        row.style.cssText = "display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 10px; border:1px solid var(--color-border); border-radius:8px; background:var(--color-surface-card);";
+                        row.innerHTML = `
+                            <div>
+                                <div style="font-family:${f.cssValue}; font-size:1.05rem; color:var(--color-text-main);">${f.name} ${isCurrent ? '✅' : ''}</div>
+                                <div style="font-size:0.7rem; color:var(--color-text-muted);">${f.url ? 'File Font' : 'Google Font'} • ${f.category}</div>
+                            </div>
+                            <div style="display:flex; gap:4px;">
+                                <button type="button" class="btn btn-purple btn-sm" onclick="SuperAdminEngine.activateClientFont('${targetSlug}', ${idx})" title="Jadikan font aktif klien">Aktifkan</button>
+                                <button type="button" class="btn btn-danger btn-sm" onclick="SuperAdminEngine.deleteClientFont('${targetSlug}', ${idx})" title="Hapus font dari klien">🗑️</button>
+                            </div>
+                        `;
+                        clientContainer.appendChild(row);
+                    });
+                }
+            },
+
+            async addFontFromSuperadmin() {
+                const rawName = document.getElementById('sa-font-name').value;
+                const fontName = FontCatalogHelper.sanitizeFontName(rawName);
+                const category = document.getElementById('sa-font-category').value || 'cursive';
+                const fileInput = document.getElementById('sa-font-file');
+                const targetMode = document.getElementById('sa-font-target').value;
+                const setAsActive = document.getElementById('sa-font-set-active').checked;
+
+                if (!fontName) {
+                    return alert("Harap isi Nama Font terlebih dahulu (misal: Cormorant Garamond atau nama font dari file).");
+                }
+
+                if ((targetMode === 'client_only' || targetMode === 'global_and_client') && !this.selectedSlug) {
+                    return alert("Pilih klien target terlebih dahulu pada tabel klien di atas.");
+                }
+
+                const btn = document.getElementById('btn-sa-add-font');
+                btn.disabled = true;
+                btn.innerText = "⏳ Menyimpan Font...";
+
+                try {
+                    let fontUrl = null;
+                    if (fileInput && fileInput.files.length > 0) {
+                        const file = fileInput.files[0];
+                        const ext = file.name.includes('.') ? file.name.split('.').pop() : 'ttf';
+                        const safeSlugName = fontName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                        const storagePath = `global/fonts/${safeSlugName}_${Date.now()}.${ext}`;
+
+                        const { data: sData, error: sErr } = await supabaseClient.storage
+                            .from('wedding-photobooth')
+                            .upload(storagePath, file, { contentType: file.type || 'font/ttf' });
+                        if (sErr) throw sErr;
+
+                        const { data: pub } = supabaseClient.storage.from('wedding-photobooth').getPublicUrl(sData.path);
+                        fontUrl = pub.publicUrl;
+                    }
+
+                    const newFontEntry = {
+                        name: fontName,
+                        category,
+                        label: `${fontName}${fontUrl ? ' (Custom File)' : ' (Google Font)'}`,
+                        cssValue: FontCatalogHelper.buildCssValue(fontName, category),
+                        url: fontUrl
+                    };
+
+                    if (targetMode === 'global_only' || targetMode === 'global_and_client' || targetMode === 'all_clients') {
+                        const masterSt = this.settingsMap[MASTER_SLUG] || {};
+                        const existingGlobal = FontCatalogHelper.normalizeFontList(masterSt?.feature_flags?.global_custom_fonts || []);
+                        await FontCatalogHelper.saveGlobalFonts([...existingGlobal, newFontEntry]);
+                    }
+
+                    let targetSlugs = [];
+                    if (targetMode === 'client_only' || targetMode === 'global_and_client') {
+                        if (this.selectedSlug) targetSlugs = [this.selectedSlug];
+                    } else if (targetMode === 'all_clients') {
+                        targetSlugs = this.clientsCache.filter(c => c.slug !== MASTER_SLUG).map(c => c.slug);
+                    }
+
+                    for (const slug of targetSlugs) {
+                        const stObj = this.settingsMap[slug] || {};
+                        const prevFlags = stObj.feature_flags || { ...FEATURE_FLAGS };
+                        const existingClientFonts = FontCatalogHelper.normalizeFontList(prevFlags.custom_fonts || []);
+                        const updatedClientFonts = FontCatalogHelper.normalizeFontList([...existingClientFonts, newFontEntry]);
+
+                        const upsertPayload = {
+                            event_slug: slug,
+                            feature_flags: { ...prevFlags, custom_fonts: updatedClientFonts }
+                        };
+                        if (setAsActive) {
+                            upsertPayload.font_cover_title = newFontEntry.cssValue;
+                        }
+
+                        const { error: upErr } = await supabaseClient
+                            .from('event_settings')
+                            .upsert(upsertPayload, { onConflict: 'event_slug' });
+                        if (upErr) throw upErr;
+                    }
+
+                    document.getElementById('sa-font-name').value = '';
+                    if (fileInput) fileInput.value = '';
+                    await this.loadDashboard();
+                    if (targetSlugs.includes(CURRENT_EVENT_SLUG) || CURRENT_EVENT_SLUG === MASTER_SLUG) {
+                        await AdminEngine.loadStyleSettingsFromDB();
+                    }
+                    alert(`✅ Jenis font "${fontName}" berhasil ditambahkan!`);
+                } catch (e) {
+                    alert("Gagal menambahkan font: " + e.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerText = "➕ Tambah Jenis Font";
+                }
+            },
+
+            async assignSingleGlobalFontToSelected(globalIdx) {
+                if (!this.selectedSlug) return alert("Pilih klien terlebih dahulu.");
+                const masterSt = this.settingsMap[MASTER_SLUG] || {};
+                const globalFonts = FontCatalogHelper.normalizeFontList(masterSt?.feature_flags?.global_custom_fonts || []);
+                const fontObj = globalFonts[globalIdx];
+                if (!fontObj) return;
+
+                try {
+                    const stObj = this.settingsMap[this.selectedSlug] || {};
+                    const prevFlags = stObj.feature_flags || { ...FEATURE_FLAGS };
+                    const merged = FontCatalogHelper.normalizeFontList([...(prevFlags.custom_fonts || []), fontObj]);
+
+                    const { error } = await supabaseClient
+                        .from('event_settings')
+                        .upsert({
+                            event_slug: this.selectedSlug,
+                            feature_flags: { ...prevFlags, custom_fonts: merged }
+                        }, { onConflict: 'event_slug' });
+                    if (error) throw error;
+
+                    await this.loadDashboard();
+                    alert(`✅ Font "${fontObj.name}" ditambahkan ke klien ${this.selectedSlug}.`);
+                } catch (e) {
+                    alert("Gagal menambahkan font ke klien: " + e.message);
+                }
+            },
+
+            async applyGlobalFontCatalogToSelected() {
+                if (!this.selectedSlug) return alert("Pilih klien terlebih dahulu.");
+                const masterSt = this.settingsMap[MASTER_SLUG] || {};
+                const globalFonts = FontCatalogHelper.normalizeFontList(masterSt?.feature_flags?.global_custom_fonts || []);
+                if (globalFonts.length === 0) return alert("Katalog font global masih kosong.");
+
+                try {
+                    const stObj = this.settingsMap[this.selectedSlug] || {};
+                    const prevFlags = stObj.feature_flags || { ...FEATURE_FLAGS };
+                    const merged = FontCatalogHelper.normalizeFontList([...(prevFlags.custom_fonts || []), ...globalFonts]);
+
+                    const { error } = await supabaseClient
+                        .from('event_settings')
+                        .upsert({
+                            event_slug: this.selectedSlug,
+                            feature_flags: { ...prevFlags, custom_fonts: merged }
+                        }, { onConflict: 'event_slug' });
+                    if (error) throw error;
+
+                    await this.loadDashboard();
+                    alert(`✅ ${globalFonts.length} font global disalin ke klien ${this.selectedSlug}.`);
+                } catch (e) {
+                    alert("Gagal menyalin katalog font global: " + e.message);
+                }
+            },
+
+            async deleteGlobalFont(globalIdx) {
+                if (!confirm("Hapus font ini dari katalog global Superadmin?")) return;
+                try {
+                    const masterSt = this.settingsMap[MASTER_SLUG] || {};
+                    const globalFonts = FontCatalogHelper.normalizeFontList(masterSt?.feature_flags?.global_custom_fonts || []);
+                    globalFonts.splice(globalIdx, 1);
+                    await FontCatalogHelper.saveGlobalFonts(globalFonts);
+                    await this.loadDashboard();
+                } catch (e) {
+                    alert("Gagal menghapus font global: " + e.message);
+                }
+            },
+
+            async activateClientFont(slug, fontIdx) {
+                const stObj = this.settingsMap[slug] || {};
+                const clientFonts = FontCatalogHelper.normalizeFontList(stObj?.feature_flags?.custom_fonts || []);
+                const fontObj = clientFonts[fontIdx];
+                if (!fontObj) return;
+
+                try {
+                    const { error } = await supabaseClient
+                        .from('event_settings')
+                        .upsert({
+                            event_slug: slug,
+                            font_cover_title: fontObj.cssValue
+                        }, { onConflict: 'event_slug' });
+                    if (error) throw error;
+
+                    await this.loadDashboard();
+                    if (slug === CURRENT_EVENT_SLUG) {
+                        await AdminEngine.loadStyleSettingsFromDB();
+                    }
+                    alert(`✅ Font "${fontObj.name}" diaktifkan untuk klien ${slug}.`);
+                } catch (e) {
+                    alert("Gagal mengaktifkan font klien: " + e.message);
+                }
+            },
+
+            async deleteClientFont(slug, fontIdx) {
+                if (!confirm("Hapus font kustom ini dari klien?")) return;
+                try {
+                    const stObj = this.settingsMap[slug] || {};
+                    const prevFlags = stObj.feature_flags || { ...FEATURE_FLAGS };
+                    const clientFonts = FontCatalogHelper.normalizeFontList(prevFlags.custom_fonts || []);
+                    clientFonts.splice(fontIdx, 1);
+
+                    const { error } = await supabaseClient
+                        .from('event_settings')
+                        .upsert({
+                            event_slug: slug,
+                            feature_flags: { ...prevFlags, custom_fonts: clientFonts }
+                        }, { onConflict: 'event_slug' });
+                    if (error) throw error;
+
+                    await this.loadDashboard();
+                } catch (e) {
+                    alert("Gagal menghapus font klien: " + e.message);
+                }
             },
 
             openEditClientModal(slug) {
@@ -2633,7 +3146,9 @@
                 if (Number.isNaN(maxLayoutsVal) || maxLayoutsVal < 1) maxLayoutsVal = 1;
                 if (maxLayoutsVal > 8) maxLayoutsVal = 8;
 
+                const existingFlags = this.settingsMap[targetSlug]?.feature_flags || {};
                 const nextFlags = {
+                    ...existingFlags,
                     allow_frame_upload: document.getElementById('sa-feat-frame-upload').checked,
                     allow_layouts: document.getElementById('sa-feat-layouts').checked,
                     max_layouts: maxLayoutsVal,
@@ -2835,7 +3350,133 @@
             mediaItemsCache: [],
 
             updateFontPreview(fontFamilyValue) {
+                const fontName = FontCatalogHelper.extractFontNameFromCss(fontFamilyValue);
+                if (fontName) {
+                    FontCatalogHelper.injectFontFaceOrGoogleFont({ name: fontName, cssValue: fontFamilyValue, url: null });
+                }
                 document.documentElement.style.setProperty('--font-cover-title', fontFamilyValue);
+            },
+
+            renderClientCustomFontsChips(globalFonts = [], clientFonts = []) {
+                const container = document.getElementById('adm-custom-fonts-list');
+                if (!container) return;
+                container.innerHTML = '';
+
+                globalFonts.forEach(f => {
+                    const chip = document.createElement('span');
+                    chip.style.cssText = "display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:#f3e8ff; color:#5b21b6; font-size:0.75rem; font-weight:700; cursor:pointer;";
+                    chip.textContent = `🌐 ${f.name}`;
+                    chip.title = "Klik untuk menggunakan font dari Superadmin";
+                    chip.onclick = () => {
+                        const sel = document.getElementById('adm-font-title');
+                        if (sel) {
+                            sel.value = f.cssValue;
+                            this.updateFontPreview(f.cssValue);
+                        }
+                    };
+                    container.appendChild(chip);
+                });
+
+                clientFonts.forEach((f, idx) => {
+                    const chip = document.createElement('span');
+                    chip.style.cssText = "display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:#fff5f2; border:1px solid var(--color-primary); color:var(--color-primary); font-size:0.75rem; font-weight:700;";
+                    chip.innerHTML = `<span style="cursor:pointer;" title="Klik untuk memakai font ini">${f.name}</span> <button type="button" style="border:none; background:transparent; color:var(--color-danger); font-weight:900; cursor:pointer; padding:0 2px;" title="Hapus font">✕</button>`;
+                    chip.querySelector('span').onclick = () => {
+                        const sel = document.getElementById('adm-font-title');
+                        if (sel) {
+                            sel.value = f.cssValue;
+                            this.updateFontPreview(f.cssValue);
+                        }
+                    };
+                    chip.querySelector('button').onclick = () => this.deleteClientCustomFont(idx);
+                    container.appendChild(chip);
+                });
+            },
+
+            async addCustomFont() {
+                const rawName = document.getElementById('adm-custom-font-name').value;
+                const fontName = FontCatalogHelper.sanitizeFontName(rawName);
+                const category = document.getElementById('adm-custom-font-category').value || 'cursive';
+                const fileInput = document.getElementById('adm-custom-font-file');
+
+                if (!fontName) {
+                    return alert("Masukkan Nama Font terlebih dahulu (misal: Dancing Script atau nama font dari file).");
+                }
+
+                try {
+                    let fontUrl = null;
+                    if (fileInput && fileInput.files.length > 0) {
+                        const file = fileInput.files[0];
+                        const quotaCheck = await StorageQuotaHelper.checkCanUpload(CURRENT_EVENT_SLUG, file.size || 0);
+                        if (!quotaCheck.allowed) {
+                            return alert(`⚠️ Kapasitas penyimpanan Anda sudah penuh (${StorageQuotaHelper.formatMB(quotaCheck.usedBytes)} MB / ${quotaCheck.limitMb} MB).`);
+                        }
+
+                        const ext = file.name.includes('.') ? file.name.split('.').pop() : 'ttf';
+                        const safeSlugName = fontName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                        const path = `${CURRENT_EVENT_SLUG}/fonts/${safeSlugName}_${Date.now()}.${ext}`;
+
+                        const { data: sData, error: sErr } = await supabaseClient.storage
+                            .from('wedding-photobooth')
+                            .upload(path, file, { contentType: file.type || 'font/ttf' });
+                        if (sErr) throw sErr;
+
+                        const { data: u } = supabaseClient.storage.from('wedding-photobooth').getPublicUrl(sData.path);
+                        fontUrl = u.publicUrl;
+                    }
+
+                    const newFont = {
+                        name: fontName,
+                        category,
+                        label: `${fontName}${fontUrl ? ' (Custom File)' : ' (Google Font)'}`,
+                        cssValue: FontCatalogHelper.buildCssValue(fontName, category),
+                        url: fontUrl
+                    };
+
+                    const existingClientFonts = FontCatalogHelper.normalizeFontList(FEATURE_FLAGS.custom_fonts || []);
+                    const updatedClientFonts = FontCatalogHelper.normalizeFontList([...existingClientFonts, newFont]);
+                    FEATURE_FLAGS = { ...FEATURE_FLAGS, custom_fonts: updatedClientFonts };
+
+                    const { error } = await supabaseClient
+                        .from('event_settings')
+                        .upsert({
+                            event_slug: CURRENT_EVENT_SLUG,
+                            font_cover_title: newFont.cssValue,
+                            feature_flags: FEATURE_FLAGS
+                        }, { onConflict: 'event_slug' });
+
+                    if (error) throw error;
+
+                    document.getElementById('adm-custom-font-name').value = '';
+                    if (fileInput) fileInput.value = '';
+
+                    await this.loadStyleSettingsFromDB();
+                    this.updateStorageQuotaBadge();
+                    alert(`✅ Font "${fontName}" berhasil ditambahkan dan diterapkan pada judul cover!`);
+                } catch (e) {
+                    alert("Gagal menambahkan font kustom: " + e.message);
+                }
+            },
+
+            async deleteClientCustomFont(idx) {
+                if (!confirm("Hapus font kustom ini dari daftar?")) return;
+                try {
+                    const existingClientFonts = FontCatalogHelper.normalizeFontList(FEATURE_FLAGS.custom_fonts || []);
+                    existingClientFonts.splice(idx, 1);
+                    FEATURE_FLAGS = { ...FEATURE_FLAGS, custom_fonts: existingClientFonts };
+
+                    const { error } = await supabaseClient
+                        .from('event_settings')
+                        .upsert({
+                            event_slug: CURRENT_EVENT_SLUG,
+                            feature_flags: FEATURE_FLAGS
+                        }, { onConflict: 'event_slug' });
+
+                    if (error) throw error;
+                    await this.loadStyleSettingsFromDB();
+                } catch (e) {
+                    alert("Gagal menghapus font kustom: " + e.message);
+                }
             },
 
             syncColorInputs(colorInputId, hexInputId) {
@@ -2940,7 +3581,10 @@
                         if (st.polaroid_url) document.getElementById('display-cover-image').src = st.polaroid_url;
 
                         const fontVal = st.font_cover_title || "'Great Vibes', cursive";
-                        document.getElementById('adm-font-title').value = fontVal;
+                        const globalFonts = await FontCatalogHelper.fetchGlobalFonts();
+                        const clientFonts = FontCatalogHelper.normalizeFontList(FEATURE_FLAGS.custom_fonts || []);
+                        FontCatalogHelper.renderSelectOptions(document.getElementById('adm-font-title'), globalFonts, clientFonts, fontVal);
+                        this.renderClientCustomFontsChips(globalFonts, clientFonts);
                         document.documentElement.style.setProperty('--font-cover-title', fontVal);
 
                         if (st.color_bg_cover) {
@@ -2972,6 +3616,9 @@
                             document.documentElement.style.setProperty('--color-surface', st.color_surface);
                         }
                     } else {
+                        const globalFonts = await FontCatalogHelper.fetchGlobalFonts();
+                        FontCatalogHelper.renderSelectOptions(document.getElementById('adm-font-title'), globalFonts, [], "'Great Vibes', cursive");
+                        this.renderClientCustomFontsChips(globalFonts, []);
                         document.documentElement.style.setProperty('--font-cover-title', "'Great Vibes', cursive");
                     }
                     return true;
