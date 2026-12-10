@@ -119,7 +119,7 @@
         .layout-card { flex: 0 0 75%; max-width: 220px; scroll-snap-align: center; background: var(--color-surface-card); border: 2px solid var(--color-border); border-radius: var(--radius-card); padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: pointer; transition: all var(--transition-speed); position: relative; box-shadow: 0 6px 16px rgba(0,0,0,0.03); }
         .layout-card:hover, .layout-card.selected { border-color: var(--color-primary); background: #fff5f2; transform: translateY(-3px); box-shadow: 0 10px 24px rgba(224, 122, 95, 0.18); }
         .layout-preview-box { width: 100%; aspect-ratio: 9/16; background: #eae2d6; border: 1.5px dashed var(--color-secondary); border-radius: 12px; display: grid; padding: 14px 14px 44px 14px; gap: 8px; background-size: cover; background-repeat: no-repeat; background-position: center; position: relative; overflow: hidden; }
-        .layout-preview-box .slot-box { background: rgba(224, 122, 95, 0.35); border: 1px dashed var(--color-primary); border-radius: 4px; position: relative; z-index: 2; }
+        .layout-preview-box .slot-box { background: rgba(224, 122, 95, 0.35); border: 1px dashed var(--color-primary); border-radius: 10px; position: relative; z-index: 2; }
         .layout-preview-box .layout-ornament-overlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 3; }
         .layer-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: 800; }
         .layer-pill-bg { background: #e0f2fe; color: #0369a1; }
@@ -2022,7 +2022,23 @@
 
                 const { slots, marginBottomY } = this.calculateCustomGridSlots(this.layoutType, W, H);
 
-                // LAYER 2 (TENGAH): FOTO TAMU SESUAI GRID
+                // LAYER 2 (TENGAH): FOTO TAMU SESUAI GRID DENGAN SUDUT ROUNDED HALUS
+                const slotCornerRadius = 28;
+                const traceRoundedRect = (ctx, x, y, w, h, r) => {
+                    const radius = Math.min(r, w / 2, h / 2);
+                    ctx.beginPath();
+                    ctx.moveTo(x + radius, y);
+                    ctx.lineTo(x + w - radius, y);
+                    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+                    ctx.lineTo(x + w, y + h - radius);
+                    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+                    ctx.lineTo(x + radius, y + h);
+                    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+                    ctx.lineTo(x, y + radius);
+                    ctx.quadraticCurveTo(x, y, x + radius, y);
+                    ctx.closePath();
+                };
+
                 this.bitmaps.forEach((item, idx) => {
                     const slot = slots[idx];
                     if (!slot || !item) return;
@@ -2031,8 +2047,7 @@
                     const shouldMirror = item.isMirrored !== undefined ? item.isMirrored : true;
 
                     this.ctx.save();
-                    this.ctx.beginPath();
-                    this.ctx.rect(slot.x, slot.y, slot.width, slot.height);
+                    traceRoundedRect(this.ctx, slot.x, slot.y, slot.width, slot.height, slotCornerRadius);
                     this.ctx.clip();
 
                     const centerX = slot.x + slot.width / 2; const centerY = slot.y + slot.height / 2;
@@ -2048,9 +2063,12 @@
                     this.ctx.restore();
 
                     if (!this.ornamentImg) {
+                        this.ctx.save();
+                        traceRoundedRect(this.ctx, slot.x, slot.y, slot.width, slot.height, slotCornerRadius);
                         this.ctx.strokeStyle = "rgba(0, 0, 0, 0.08)";
                         this.ctx.lineWidth = 4;
-                        this.ctx.strokeRect(slot.x, slot.y, slot.width, slot.height);
+                        this.ctx.stroke();
+                        this.ctx.restore();
                     }
                 });
 
