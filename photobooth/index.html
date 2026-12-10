@@ -236,9 +236,9 @@
         </div>
 
         <div style="margin-top: 40px; display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 320px;">
-            <p class="cover-subtitle" id="display-cover-subtitle">Abadikan momen berkesanmu di Perayaan Spesial Kami</p>
+            <p class="cover-subtitle" id="display-cover-subtitle">Abadikan momen bersama Kami</p>
             <button class="btn btn-primary" style="padding: 16px 36px; font-size: 1rem; width: 100%;" onclick="AppRouter.enterAppFromCover()">
-                ✨ Sesi Pemotretan ✨
+                 Sesi Pemotretan 
             </button>
         </div>
     </div>
@@ -246,7 +246,7 @@
     <!-- APP HEADER -->
     <header>
         <div style="font-weight: 900; font-size: 1.25rem; color: var(--color-primary); letter-spacing: -0.5px; display: flex; align-items: center; gap: 8px;">
-            <span>🌸</span> <span id="header-event-name">Kayuna Photobooth</span>
+            <span id="header-event-name">Kayuna Photobooth</span>
         </div>
         <button class="btn btn-secondary btn-sm" onclick="AuthEngine.toggleAdminModal()">
             🔒 Admin Access
@@ -273,7 +273,7 @@
                     <div class="slider-dots" id="slider-dots-container"></div>
                 </div>
 
-                <button class="btn btn-primary" style="margin-top: 14px; padding: 16px; font-size: 1rem;" onclick="LayoutController.startPhotoboothSession()">🚀 Mulai Pemotretan</button>
+                <button class="btn btn-primary" style="margin-top: 14px; padding: 16px; font-size: 1rem;" onclick="LayoutController.startPhotoboothSession()">Mulai Pemotretan</button>
             </div>
         </section>
 
@@ -293,7 +293,7 @@
                 </div>
 
                 <div class="btn-group">
-                    <button id="btn-photo-snap" class="btn btn-primary" onclick="CameraEngine.triggerSnapSequence()">📸 Potret Gambar</button>
+                    <button id="btn-photo-snap" class="btn btn-primary" onclick="CameraEngine.triggerSnapSequence()">Ambil Gambar</button>
                     <button id="btn-photo-retake" class="btn btn-secondary" style="display: none;" onclick="CameraEngine.resetPhotoStage()">🔄 Ulangi Sesi</button>
                     <button id="btn-photo-accept" class="btn btn-success" style="display: none;" onclick="AppRouter.openGuestbookStep()">✅ Konfirmasi & Tulis Pesan</button>
                 </div>
@@ -306,7 +306,7 @@
                 <div class="card-header">📝 Pesan Ucapan & Publikasi Media</div>
                 
                 <div id="box-rec-options" style="background: var(--color-surface-card); border: 1px solid var(--color-border); padding: 16px; border-radius: var(--radius-btn); display: flex; flex-direction: column; gap: 12px;">
-                    <div><strong>🎥 / 🎙️ Tambahkan Rekaman Pesan Spesial (Opsional):</strong></div>
+                    <div><strong>🎥 / 🎙️ Tambahkan Pesan Spesial:</strong></div>
                     <div class="btn-group">
                         <button id="btn-opt-video" class="btn btn-secondary btn-sm" onclick="AppRouter.toggleVideoRecorder()">🎥 Rekam Video Ucapan</button>
                         <button id="btn-opt-audio" class="btn btn-secondary btn-sm" onclick="AppRouter.toggleAudioRecorder()">🎙️ Rekam Pesan Suara</button>
@@ -331,7 +331,7 @@
                         <audio id="audio-playback-result" controls style="display: none; width: 100%;"></audio>
                     </div>
                     <div class="btn-group">
-                        <button id="btn-audio-rec-start" class="btn btn-danger btn-sm" onclick="AudioEngine.startRecording()">🎙️ Mulai Rekam Audio</button>
+                        <button id="btn-audio-rec-start" class="btn btn-danger btn-sm" onclick="AudioEngine.startRecording()">🎙️ Mulai Rekam Pesan</button>
                         <button id="btn-audio-rec-stop" class="btn btn-secondary btn-sm" style="display: none;" onclick="AudioEngine.stopRecording()">⏹️ Hentikan Rekam Audio</button>
                     </div>
                 </div>
@@ -346,8 +346,8 @@
                 </div>
 
                 <div class="btn-group" style="margin-top: 6px;">
-                    <button id="btn-submit-upload" class="btn btn-primary" style="padding: 16px; flex: 2;" onclick="UploadController.executeUploadProcess()">🚀 Kirim ke Digital Guestbook</button>
-                    <button id="btn-share-ig-guestbook" class="btn btn-instagram" style="padding: 16px; flex: 1.2;" onclick="SocialShareEngine.shareResultToInstagram()">📸 Bagikan ke Social Media</button>
+                    <button id="btn-submit-upload" class="btn btn-primary" style="padding: 16px; flex: 2;" onclick="UploadController.executeUploadProcess()">Kirim ke Digital Guestbook</button>
+                    <button id="btn-share-ig-guestbook" class="btn btn-instagram" style="padding: 16px; flex: 1.2;" onclick="SocialShareEngine.shareResultToInstagram()">Bagikan ke Media Sosial</button>
                 </div>
             </div>
         </section>
@@ -357,7 +357,7 @@
             <div class="card">
                 <div class="card-header">🖼️ Galeri Photobooth</div>
                 <p style="font-size: 0.85rem; color: var(--color-text-muted);">
-                    Preview hasil pemotretan dari perangkat ini.
+                    Hasil Foto.
                 </p>
                 <div class="gallery-grid-layout" id="gallery-grid-container"></div>
             </div>
