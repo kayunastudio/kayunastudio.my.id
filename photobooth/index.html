@@ -58,7 +58,7 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-family-base); }
         body { background-color: var(--color-bg-app); color: var(--color-text-main); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
 
-        header { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.02); }
+        header { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.02); gap: 10px; flex-wrap: wrap; }
         main { flex: 1; width: 100%; max-width: 1000px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
         footer { border-top: 1px solid var(--color-border); padding: 20px; text-align: center; font-size: 0.8rem; color: var(--color-text-muted); margin-top: auto; background: var(--color-surface); }
 
@@ -245,12 +245,16 @@
 
     <!-- APP HEADER -->
     <header>
-        <div style="font-weight: 900; font-size: 1.25rem; color: var(--color-primary); letter-spacing: -0.5px; display: flex; align-items: center; gap: 8px;">
+        <div style="font-weight: 900; font-size: 1.25rem; color: var(--color-primary); letter-spacing: -0.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <span id="header-event-name">Kayuna Photobooth</span>
+            <span id="header-slug-pill" style="font-size: 0.72rem; font-weight: 800; background: #f3ece1; color: var(--color-secondary); padding: 3px 9px; border-radius: 999px; font-family: monospace;"></span>
         </div>
-        <button class="btn btn-secondary btn-sm" onclick="AuthEngine.toggleAdminModal()">
-            🔒 Admin Access
-        </button>
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <span id="header-sync-indicator" title="Koneksi Sinkronisasi Real-time" style="font-size: 0.72rem; font-weight: 700; color: #166534; background: #dcfce7; padding: 4px 10px; border-radius: 999px;">🟢 Live Sync</span>
+            <button class="btn btn-secondary btn-sm" onclick="AuthEngine.toggleAdminModal()">
+                🔒 Admin Access
+            </button>
+        </div>
     </header>
 
     <!-- MAIN APP CONTAINER -->
@@ -344,6 +348,8 @@
                     <label class="form-label">Pesan & Doa Restu</label>
                     <textarea id="input-guest-message" class="form-textarea" placeholder="Tuliskan harapan terbaik..."></textarea>
                 </div>
+
+                <div id="upload-progress-status" style="display: none; background: #fff5f2; border: 1.5px solid var(--color-primary); color: var(--color-text-main); padding: 12px 14px; border-radius: 12px; font-size: 0.84rem; font-weight: 700;"></div>
 
                 <div class="btn-group" style="margin-top: 6px;">
                     <button id="btn-submit-upload" class="btn btn-primary" style="padding: 16px; flex: 2;" onclick="UploadController.executeUploadProcess()">Kirim ke Digital Guestbook</button>
@@ -1026,27 +1032,76 @@
             storage_limit_mb: 500
         };
 
-        /* HELPER: PENGHITUNG & VALIDASI KAPASITAS PENYIMPANAN PER KLIEN */
+        /* HELPER: GENERATOR ID UNIK ANTI-BENTROK & RETRY UNTUK MULTI-USER CONCURRENCY */
+        const ConcurrencyHelper = {
+            getDeviceId() {
+                let devId = localStorage.getItem('kayuna_pb_device_id');
+                if (!devId) {
+                    devId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+                        ? crypto.randomUUID().slice(0, 8)
+                        : Math.random().toString(36).substring(2, 10);
+                    localStorage.setItem('kayuna_pb_device_id', devId);
+                }
+                return devId;
+            },
+            uniqueToken() {
+                const rand = (typeof crypto !== 'undefined' && crypto.randomUUID)
+                    ? crypto.randomUUID().split('-')[0]
+                    : Math.random().toString(36).substring(2, 10);
+                return `${Date.now()}_${this.getDeviceId()}_${rand}`;
+            },
+            async withRetry(fn, retries = 3, delayMs = 600) {
+                let lastErr;
+                for (let attempt = 1; attempt <= retries; attempt++) {
+                    try {
+                        return await fn(attempt);
+                    } catch (err) {
+                        lastErr = err;
+                        if (attempt < retries) {
+                            await new Promise(r => setTimeout(r, delayMs * attempt));
+                        }
+                    }
+                }
+                throw lastErr;
+            }
+        };
+
+        /* HELPER: PENGHITUNG & VALIDASI KAPASITAS PENYIMPANAN PER KLIEN (PARALLEL & PAGINATED) */
         const StorageQuotaHelper = {
             formatMB(bytes) {
                 return (bytes / (1024 * 1024)).toFixed(2);
             },
 
+            async listAllFilesInFolder(prefix) {
+                let allFiles = [];
+                let offset = 0;
+                const pageSize = 1000;
+                while (true) {
+                    const { data: files, error } = await supabaseClient.storage
+                        .from('wedding-photobooth')
+                        .list(prefix, { limit: pageSize, offset });
+                    if (error || !Array.isArray(files) || files.length === 0) break;
+                    allFiles = allFiles.concat(files);
+                    if (files.length < pageSize) break;
+                    offset += pageSize;
+                }
+                return allFiles;
+            },
+
             async getEventStorageUsageBytes(eventSlug) {
                 let totalBytes = 0;
-
                 const subFolders = ['frames', 'cover', 'fonts', 'photos', 'videos', 'audios'];
-                for (const folder of subFolders) {
-                    const { data: files } = await supabaseClient.storage
-                        .from('wedding-photobooth')
-                        .list(`${eventSlug}/${folder}`, { limit: 1000 });
-                    if (Array.isArray(files)) {
-                        files.forEach(f => {
-                            const sz = f?.metadata?.size || 0;
-                            totalBytes += Number(sz) || 0;
-                        });
-                    }
-                }
+
+                const folderResults = await Promise.all(
+                    subFolders.map(folder => this.listAllFilesInFolder(`${eventSlug}/${folder}`))
+                );
+
+                folderResults.forEach(files => {
+                    files.forEach(f => {
+                        const sz = f?.metadata?.size || 0;
+                        totalBytes += Number(sz) || 0;
+                    });
+                });
 
                 const { data: mediaRows } = await supabaseClient
                     .from('media')
@@ -1269,24 +1324,26 @@
 
                 if (GDRIVE_WEBAPP_URL) {
                     const base64Data = await this.blobToBase64(originalBlob);
-                    const res = await fetch(GDRIVE_WEBAPP_URL, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({
-                            event_slug: eventSlug,
-                            media_type: mediaType,
-                            guest_name: guestName,
-                            guest_message: guestMessage,
-                            file_name: fileName,
-                            mime_type: originalBlob.type || 'application/octet-stream',
-                            file_base64: base64Data
-                        })
-                    });
+                    const json = await ConcurrencyHelper.withRetry(async () => {
+                        const res = await fetch(GDRIVE_WEBAPP_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify({
+                                event_slug: eventSlug,
+                                media_type: mediaType,
+                                guest_name: guestName,
+                                guest_message: guestMessage,
+                                file_name: fileName,
+                                mime_type: originalBlob.type || 'application/octet-stream',
+                                file_base64: base64Data
+                            })
+                        });
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        const parsed = await res.json();
+                        if (!parsed.ok) throw new Error(parsed.message || 'Gagal menyimpan');
+                        return parsed;
+                    }, 3, 800);
 
-                    const json = await res.json();
-                    if (!json.ok) {
-                        throw new Error(json.message || 'Gagal menyimpan');
-                    }
                     gdriveMeta = {
                         fileId: json.fileId,
                         path: json.path,
@@ -1301,10 +1358,16 @@
 
                 if (previewBlob) {
                     const sbPath = `${eventSlug}/${folder}/${fileName}`;
-                    const { data: sbData, error: sbErr } = await supabaseClient.storage
-                        .from('wedding-photobooth')
-                        .upload(sbPath, previewBlob, { contentType: previewBlob.type || originalBlob.type });
-                    if (sbErr) throw sbErr;
+                    const sbData = await ConcurrencyHelper.withRetry(async () => {
+                        const { data, error: sbErr } = await supabaseClient.storage
+                            .from('wedding-photobooth')
+                            .upload(sbPath, previewBlob, {
+                                contentType: previewBlob.type || originalBlob.type,
+                                upsert: false
+                            });
+                        if (sbErr) throw sbErr;
+                        return data;
+                    }, 3, 500);
                     previewStoragePath = sbData.path;
                 }
 
@@ -2045,19 +2108,40 @@
             }
         };
 
-        /* UPLOAD CONTROLLER & HYBRID STORAGE INTEGRATION */
+        /* UPLOAD CONTROLLER & HYBRID STORAGE INTEGRATION (CONCURRENCY SAFE) */
         const UploadController = {
+            isSubmitting: false,
+
+            setProgressStatus(msg, isVisible = true) {
+                const box = document.getElementById('upload-progress-status');
+                if (!box) return;
+                box.style.display = isVisible ? 'block' : 'none';
+                box.innerText = msg || '';
+            },
+
             async executeUploadProcess() {
+                if (this.isSubmitting) return;
                 if (!CameraEngine.finalMergedBlob) return alert("Foto belum diambil.");
 
                 const guestName = document.getElementById('input-guest-name').value.trim() || 'Tamu Kehormatan';
                 const guestMsg = document.getElementById('input-guest-message').value.trim() || '';
                 const btnSubmit = document.getElementById('btn-submit-upload');
 
+                this.isSubmitting = true;
                 btnSubmit.disabled = true;
                 btnSubmit.innerText = "⏳ Memproses Upload...";
+                this.setProgressStatus("⏳ Memeriksa status & kuota penyimpanan acara...");
 
                 try {
+                    const { data: latestEv } = await supabaseClient
+                        .from('events')
+                        .select('is_locked')
+                        .eq('slug', CURRENT_EVENT_SLUG)
+                        .maybeSingle();
+                    if (latestEv?.is_locked && !IS_MASTER_SLUG) {
+                        throw new Error("Akses event ini baru saja dikunci oleh penyedia layanan.");
+                    }
+
                     let incomingBytes = CameraEngine.finalMergedBlob.size || 0;
                     if (FEATURE_FLAGS.allow_video_guestbook && VideoEngine.videoBlob) incomingBytes += VideoEngine.videoBlob.size || 0;
                     if (FEATURE_FLAGS.allow_audio_guestbook && AudioEngine.audioBlob) incomingBytes += AudioEngine.audioBlob.size || 0;
@@ -2069,11 +2153,12 @@
                         );
                     }
 
-                    const timestamp = Date.now();
+                    const uniqueId = ConcurrencyHelper.uniqueToken();
                     const localKey = `my_photos_${CURRENT_EVENT_SLUG}`;
                     let localUploads = JSON.parse(localStorage.getItem(localKey) || '[]');
 
-                    const photoFileName = `photo_${timestamp}.jpg`;
+                    this.setProgressStatus("📤 Mengunggah foto resolusi tinggi ke galeri acara...");
+                    const photoFileName = `photo_${uniqueId}.jpg`;
                     const photoUp = await MediaStorageHelper.uploadMediaHybrid({
                         eventSlug: CURRENT_EVENT_SLUG,
                         mediaType: 'photo',
@@ -2106,7 +2191,8 @@
                     if (insertedPhoto?.id) localUploads.push(insertedPhoto.id);
 
                     if (FEATURE_FLAGS.allow_video_guestbook && VideoEngine.videoBlob && VideoEngine.videoBlob.size > 0) {
-                        const vFileName = `video_${timestamp}.webm`;
+                        this.setProgressStatus("🎥 Mengunggah rekaman video ucapan...");
+                        const vFileName = `video_${uniqueId}.webm`;
                         const vUp = await MediaStorageHelper.uploadMediaHybrid({
                             eventSlug: CURRENT_EVENT_SLUG,
                             mediaType: 'video',
@@ -2134,7 +2220,8 @@
                     }
 
                     if (FEATURE_FLAGS.allow_audio_guestbook && AudioEngine.audioBlob && AudioEngine.audioBlob.size > 0) {
-                        const aFileName = `audio_${timestamp}.webm`;
+                        this.setProgressStatus("🎙️ Mengunggah rekaman pesan suara...");
+                        const aFileName = `audio_${uniqueId}.webm`;
                         const aUp = await MediaStorageHelper.uploadMediaHybrid({
                             eventSlug: CURRENT_EVENT_SLUG,
                             mediaType: 'audio',
@@ -2163,15 +2250,25 @@
 
                     localStorage.setItem(localKey, JSON.stringify(localUploads));
 
+                    CameraEngine.finalMergedBlob = null;
+                    CameraEngine.capturedBitmaps = [];
+                    VideoEngine.videoBlob = null;
+                    AudioEngine.audioBlob = null;
+                    this.setProgressStatus("", false);
+
                     alert("🎉 Terima kasih! Foto & ucapan Anda berhasil tersimpan dalam Digital Guestbook.");
                     document.getElementById('input-guest-name').value = '';
                     document.getElementById('input-guest-message').value = '';
                     AppRouter.switchRoute('gallery');
 
-                } catch (err) { alert("Proses simpan gagal: " + err.message); }
+                } catch (err) {
+                    this.setProgressStatus(`⚠️ ${err.message}`, true);
+                    alert("Proses simpan gagal: " + err.message);
+                }
                 finally {
+                    this.isSubmitting = false;
                     btnSubmit.disabled = false;
-                    btnSubmit.innerText = "🚀 Kirim ke Digital Guestbook";
+                    btnSubmit.innerText = "Kirim ke Digital Guestbook";
                 }
             }
         };
@@ -2681,7 +2778,7 @@
                         const file = fileInput.files[0];
                         const ext = file.name.includes('.') ? file.name.split('.').pop() : 'ttf';
                         const safeSlugName = fontName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-                        const storagePath = `global/fonts/${safeSlugName}_${Date.now()}.${ext}`;
+                        const storagePath = `global/fonts/${safeSlugName}_${ConcurrencyHelper.uniqueToken()}.${ext}`;
 
                         const { data: sData, error: sErr } = await supabaseClient.storage
                             .from('wedding-photobooth')
@@ -3255,12 +3352,11 @@
                 btn.innerText = `⏳ Mengunggah ke ${selectedSlugs.length} klien...`;
 
                 try {
-                    const timestamp = Date.now();
                     const ext = file.name.includes('.') ? file.name.split('.').pop() : 'png';
 
                     for (let i = 0; i < selectedSlugs.length; i++) {
                         const targetSlug = selectedSlugs[i];
-                        const path = `${targetSlug}/frames/sa_frame_${timestamp}_${i}.${ext}`;
+                        const path = `${targetSlug}/frames/sa_frame_${ConcurrencyHelper.uniqueToken()}_${i}.${ext}`;
 
                         const { data: sData, error: sErr } = await supabaseClient.storage
                             .from('wedding-photobooth')
@@ -3414,7 +3510,7 @@
 
                         const ext = file.name.includes('.') ? file.name.split('.').pop() : 'ttf';
                         const safeSlugName = fontName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-                        const path = `${CURRENT_EVENT_SLUG}/fonts/${safeSlugName}_${Date.now()}.${ext}`;
+                        const path = `${CURRENT_EVENT_SLUG}/fonts/${safeSlugName}_${ConcurrencyHelper.uniqueToken()}.${ext}`;
 
                         const { data: sData, error: sErr } = await supabaseClient.storage
                             .from('wedding-photobooth')
@@ -3637,8 +3733,7 @@
                             return alert(`⚠️ Kapasitas penyimpanan Anda sudah penuh (${StorageQuotaHelper.formatMB(quotaCheck.usedBytes)} MB / ${quotaCheck.limitMb} MB).`);
                         }
 
-                        const timestamp = Date.now();
-                        const path = `${CURRENT_EVENT_SLUG}/cover/polaroid_${timestamp}.png`;
+                        const path = `${CURRENT_EVENT_SLUG}/cover/polaroid_${ConcurrencyHelper.uniqueToken()}.png`;
                         
                         const { data: sData, error: sErr } = await supabaseClient.storage.from('wedding-photobooth').upload(path, file, { contentType: file.type });
                         if (sErr) throw sErr;
@@ -3760,8 +3855,7 @@
                         return alert(`⚠️ Kapasitas penyimpanan Anda sudah penuh (${StorageQuotaHelper.formatMB(quotaCheck.usedBytes)} MB / ${quotaCheck.limitMb} MB). Hapus beberapa media/frame lama atau hubungi Superadmin untuk menambah kapasitas.`);
                     }
 
-                    const timestamp = Date.now();
-                    const path = `${CURRENT_EVENT_SLUG}/frames/frame_${timestamp}.png`;
+                    const path = `${CURRENT_EVENT_SLUG}/frames/frame_${ConcurrencyHelper.uniqueToken()}.png`;
 
                     const { data: sData, error: sErr } = await supabaseClient.storage.from('wedding-photobooth').upload(path, file, { contentType: file.type });
                     if (sErr) throw sErr;
@@ -3987,6 +4081,84 @@
             }
         };
 
+        /* REALTIME SYNC ENGINE (ISOLATED PER EVENT_SLUG) */
+        const RealtimeSyncEngine = {
+            channel: null,
+            subscribeToEvent(eventSlug) {
+                if (!supabaseClient || !supabaseClient.channel) return;
+                if (this.channel) {
+                    supabaseClient.removeChannel(this.channel);
+                }
+
+                const indicator = document.getElementById('header-sync-indicator');
+
+                this.channel = supabaseClient
+                    .channel(`pb-event-${eventSlug}`)
+                    .on(
+                        'postgres_changes',
+                        { event: '*', schema: 'public', table: 'media', filter: `event_slug=eq.${eventSlug}` },
+                        () => {
+                            const adminSec = document.getElementById('section-admin');
+                            if (adminSec && adminSec.classList.contains('active-section')) {
+                                AdminEngine.loadAdminMedia();
+                                AdminEngine.updateStorageQuotaBadge();
+                            }
+                            const saSec = document.getElementById('section-superadmin');
+                            if (saSec && saSec.classList.contains('active-section')) {
+                                SuperAdminEngine.loadDashboard();
+                            }
+                        }
+                    )
+                    .on(
+                        'postgres_changes',
+                        { event: '*', schema: 'public', table: 'frames', filter: `event_slug=eq.${eventSlug}` },
+                        () => {
+                            const homeSec = document.getElementById('section-home');
+                            if (homeSec && homeSec.classList.contains('active-section')) {
+                                LayoutController.loadPublicLayouts();
+                            }
+                            const adminSec = document.getElementById('section-admin');
+                            if (adminSec && adminSec.classList.contains('active-section')) {
+                                AdminEngine.loadAdminFrames();
+                            }
+                        }
+                    )
+                    .on(
+                        'postgres_changes',
+                        { event: '*', schema: 'public', table: 'event_settings', filter: `event_slug=eq.${eventSlug}` },
+                        async () => {
+                            await AdminEngine.loadStyleSettingsFromDB();
+                            const homeSec = document.getElementById('section-home');
+                            if (homeSec && homeSec.classList.contains('active-section')) {
+                                LayoutController.loadPublicLayouts();
+                            }
+                        }
+                    )
+                    .on(
+                        'postgres_changes',
+                        { event: 'UPDATE', schema: 'public', table: 'events', filter: `slug=eq.${eventSlug}` },
+                        async (payload) => {
+                            if (payload?.new) {
+                                CURRENT_EVENT_DATA = { ...CURRENT_EVENT_DATA, ...payload.new };
+                                await AdminEngine.loadStyleSettingsFromDB();
+                            }
+                        }
+                    )
+                    .subscribe((status) => {
+                        if (!indicator) return;
+                        if (status === 'SUBSCRIBED') {
+                            indicator.innerText = '🟢 Live Sync';
+                            indicator.style.background = '#dcfce7';
+                            indicator.style.color = '#166534';
+                        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                            indicator.innerText = '🟡 Reconnecting...';
+                            indicator.style.background = '#fef3c7';
+                            indicator.style.color = '#92400e';
+                        }
+                    });
+            }
+        };
+
         // INITIALIZATION CHECK (MENDUKUNG SLUG 'master' SECARA OTOMATIS)
         window.addEventListener('DOMContentLoaded', async () => {
             try {
@@ -3996,7 +4168,6 @@
                     .eq('slug', CURRENT_EVENT_SLUG)
                     .maybeSingle();
 
-                // Auto-provision slug 'master' jika belum terdaftar di database
                 if (!ev && CURRENT_EVENT_SLUG === MASTER_SLUG) {
                     const { data: createdMaster, error: createMasterErr } = await supabaseClient
                         .from('events')
@@ -4033,6 +4204,8 @@
 
                 CURRENT_EVENT_DATA = ev;
                 document.getElementById('header-event-name').innerText = 'Kayuna Photobooth';
+                const slugPill = document.getElementById('header-slug-pill');
+                if (slugPill) slugPill.innerText = `#${CURRENT_EVENT_SLUG}`;
 
                 const coverTitle = IS_MASTER_SLUG
                     ? 'Kayuna Photobooth'
@@ -4040,6 +4213,7 @@
                 document.getElementById('display-cover-title').innerText = coverTitle;
 
                 await AdminEngine.loadStyleSettingsFromDB();
+                RealtimeSyncEngine.subscribeToEvent(CURRENT_EVENT_SLUG);
             } catch(e) {
                 if (CURRENT_EVENT_SLUG !== MASTER_SLUG) {
                     document.getElementById('error-screen').style.display = 'flex';
