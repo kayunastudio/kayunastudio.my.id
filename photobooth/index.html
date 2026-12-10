@@ -119,7 +119,11 @@
         .layout-card { flex: 0 0 75%; max-width: 220px; scroll-snap-align: center; background: var(--color-surface-card); border: 2px solid var(--color-border); border-radius: var(--radius-card); padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: pointer; transition: all var(--transition-speed); position: relative; box-shadow: 0 6px 16px rgba(0,0,0,0.03); }
         .layout-card:hover, .layout-card.selected { border-color: var(--color-primary); background: #fff5f2; transform: translateY(-3px); box-shadow: 0 10px 24px rgba(224, 122, 95, 0.18); }
         .layout-preview-box { width: 100%; aspect-ratio: 9/16; background: #eae2d6; border: 1.5px dashed var(--color-secondary); border-radius: 12px; display: grid; padding: 14px 14px 44px 14px; gap: 8px; background-size: cover; background-repeat: no-repeat; background-position: center; position: relative; overflow: hidden; }
-        .layout-preview-box div { background: rgba(224, 122, 95, 0.35); border: 1px dashed var(--color-primary); border-radius: 4px; }
+        .layout-preview-box .slot-box { background: rgba(224, 122, 95, 0.35); border: 1px dashed var(--color-primary); border-radius: 4px; position: relative; z-index: 2; }
+        .layout-preview-box .layout-ornament-overlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 3; }
+        .layer-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: 800; }
+        .layer-pill-bg { background: #e0f2fe; color: #0369a1; }
+        .layer-pill-orn { background: #fce7f3; color: #be185d; }
 
         .slider-dots { display: flex; justify-content: center; gap: 8px; margin-top: 4px; }
         .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-border); transition: all 0.3s; }
@@ -231,7 +235,7 @@
                 <div class="polaroid-img-box">
                     <img id="display-cover-image" src="https://raw.githubusercontent.com/kayunastudio/kayunastudio.my.id/main/photobooth/polaroid.jpg" alt="Polaroid Memory" />
                 </div>
-                <div class="polaroid-caption">Photobooth Memories</div>
+                <div class="polaroid-caption">Our Memories</div>
             </div>
         </div>
 
@@ -490,33 +494,41 @@
                 <button class="btn btn-primary btn-sm" style="align-self: flex-start;" onclick="AdminEngine.saveStyleSettings()">💾 Simpan Pengaturan Tampilan</button>
             </div>
 
-            <!-- KARTU FRAME KLIEN (DIKONTROL OLEH allow_frame_upload & allow_multiframe) -->
+            <!-- KARTU FRAME KLIEN MULTI-LAYER (LAYER 1: BACKGROUND, LAYER 2: FOTO, LAYER 3: ORNAMEN TWIBBON) -->
             <div class="card" id="admin-frame-card">
-                <div class="card-header">🖼️ Frame Photobooth</div>
+                <div class="card-header">🖼️ Frame Photobooth (Multi-Layer Twibbon)</div>
+                <p style="font-size: 0.82rem; color: var(--color-text-muted); line-height: 1.5; margin-top: -8px;">
+                    Susunan lapisan kanvas (1080×1920): <strong>Layer 1 (Bawah)</strong> = Background dasar • <strong>Layer 2 (Tengah)</strong> = Foto tamu • <strong>Layer 3 (Atas)</strong> = Ornamen / Bingkai PNG transparan ala Twibbon. Anda dapat mengunggah salah satu atau keduanya sekaligus.
+                </p>
                 <div id="admin-frame-upload-controls" style="display: flex; flex-direction: column; gap: 12px;">
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;">
                         <div class="form-group">
-                            <label class="form-label">Nama / Variasi Background</label>
-                            <input type="text" id="adm-frame-title" class="form-input" placeholder="Misal: Theme Classic Floral (1080x1920)">
+                            <label class="form-label">Nama / Variasi Template Frame</label>
+                            <input type="text" id="adm-frame-title" class="form-input" placeholder="Misal: Classic Floral Twibbon (1080x1920)">
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Berkas Gambar (PNG/JPG 1080x1920)</label>
-                            <input type="file" id="adm-frame-file" class="form-input" accept="image/*">
+                            <label class="form-label">🟦 Layer 1: Background Bawah (PNG/JPG)</label>
+                            <input type="file" id="adm-frame-bg-file" class="form-input" accept="image/*">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">🩷 Layer 3: Ornamen Atas / Twibbon (PNG Transparan)</label>
+                            <input type="file" id="adm-frame-ornament-file" class="form-input" accept="image/png,image/webp,image/*">
                         </div>
                     </div>
-                    <button class="btn btn-primary btn-sm" style="align-self: flex-start;" onclick="AdminEngine.uploadFrame()">➕ Tambah Variasi Background</button>
+                    <button id="btn-adm-upload-frame" class="btn btn-primary btn-sm" style="align-self: flex-start;" onclick="AdminEngine.uploadFrame()">➕ Simpan Template Frame Multi-Layer</button>
                 </div>
                 <div id="admin-frame-locked-notice" style="display: none; background: #fef3c7; color: #92400e; padding: 12px 14px; border-radius: 10px; font-size: 0.82rem; font-weight: 700;">
                     🔒 Fitur unggah / hapus frame mandiri dinonaktifkan oleh Superadmin pada paket Anda.
                 </div>
 
                 <div class="table-container" style="margin-top: 6px;">
-                    <div style="padding: 12px 16px; font-weight: 700; color: var(--color-secondary); font-size: 0.85rem;">Daftar Background Aktif Event Ini:</div>
+                    <div style="padding: 12px 16px; font-weight: 700; color: var(--color-secondary); font-size: 0.85rem;">Daftar Template Frame Aktif Event Ini:</div>
                     <table>
                         <thead>
                             <tr>
-                                <th>Preview</th>
-                                <th>Nama Template</th>
+                                <th>Layer 1 (BG)</th>
+                                <th>Layer 3 (Ornamen)</th>
+                                <th>Nama Template & Komposisi</th>
                                 <th style="text-align: right;">Aksi</th>
                             </tr>
                         </thead>
@@ -855,12 +867,12 @@
                     </div>
                 </div>
 
-                <!-- UPLOAD FRAME UNTUK BEBERAPA KLIEN SEKALIGUS MELALUI SUPERADMIN -->
+                <!-- UPLOAD FRAME MULTI-LAYER UNTUK BEBERAPA KLIEN SEKALIGUS MELALUI SUPERADMIN -->
                 <div style="border: 1px solid var(--color-border); padding: 18px; border-radius: var(--radius-btn); background: var(--color-surface-card); display: flex; flex-direction: column; gap: 14px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                         <div>
-                            <strong style="color: var(--color-purple); font-size: 0.95rem;">🖼️ Upload & Distribusi Frame ke Beberapa Klien (Batch Frame)</strong>
-                            <p style="font-size: 0.78rem; color: var(--color-text-muted); margin-top: 2px;">Unggah 1 desain frame (1080x1920) dan distribusikan sekaligus ke banyak akun klien terpilih.</p>
+                            <strong style="color: var(--color-purple); font-size: 0.95rem;">🖼️ Upload & Distribusi Frame Multi-Layer ke Beberapa Klien (Batch Frame)</strong>
+                            <p style="font-size: 0.78rem; color: var(--color-text-muted); margin-top: 2px;">Unggah Layer 1 (Background Bawah) dan/atau Layer 3 (Ornamen PNG Transparan ala Twibbon, 1080×1920) lalu distribusikan ke banyak akun klien sekaligus.</p>
                         </div>
                         <div style="display: flex; gap: 6px;">
                             <button type="button" class="btn btn-secondary btn-sm" onclick="SuperAdminEngine.toggleAllBatchClients(true)">☑️ Pilih Semua</button>
@@ -868,14 +880,18 @@
                         </div>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;">
                         <div class="form-group">
                             <label class="form-label">Nama Template Frame</label>
-                            <input type="text" id="sa-batch-frame-title" class="form-input" placeholder="Misal: Gold Luxury Frame 2026">
+                            <input type="text" id="sa-batch-frame-title" class="form-input" placeholder="Misal: Gold Luxury Twibbon 2026">
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Berkas Frame (PNG/JPG 1080x1920)</label>
-                            <input type="file" id="sa-batch-frame-file" class="form-input" accept="image/*">
+                            <label class="form-label">🟦 Layer 1: Background Bawah (PNG/JPG)</label>
+                            <input type="file" id="sa-batch-frame-bg-file" class="form-input" accept="image/*">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">🩷 Layer 3: Ornamen Atas / Twibbon (PNG Transparan)</label>
+                            <input type="file" id="sa-batch-frame-ornament-file" class="form-input" accept="image/png,image/webp,image/*">
                         </div>
                     </div>
 
@@ -894,13 +910,14 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Preview</th>
-                                    <th>Nama Template</th>
+                                    <th>Layer 1 (BG)</th>
+                                    <th>Layer 3 (Ornamen)</th>
+                                    <th>Nama Template & Komposisi</th>
                                     <th style="text-align: right;">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="sa-client-frames-tbody">
-                                <tr><td colspan="3">Pilih klien pada tabel di atas untuk melihat daftar framenya.</td></tr>
+                                <tr><td colspan="4">Pilih klien pada tabel di atas untuk melihat daftar framenya.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -1130,6 +1147,69 @@
                 const limitBytes = limitMb * 1024 * 1024;
                 const allowed = (usedBytes + incomingBytes) <= limitBytes;
                 return { allowed, usedBytes, limitBytes, limitMb };
+            }
+        };
+
+        /* HELPER: MULTI-LAYER FRAME RESOLVER (LAYER 1: BACKGROUND, LAYER 2: PHOTO, LAYER 3: ORNAMENT TWIBBON) */
+        const FrameLayerHelper = {
+            resolveFrameLayers(frameRow) {
+                if (!frameRow) return { bgPath: null, ornamentPath: null, bgUrl: null, ornamentUrl: null };
+                let bgPath = frameRow.storage_path || null;
+                let ornamentPath = frameRow.ornament_storage_path || null;
+
+                // Fallback kompatibilitas jika ornament_storage_path disimpan dalam JSON pada storage_path (prefix "layers:")
+                if (typeof bgPath === 'string' && bgPath.startsWith('layers:')) {
+                    try {
+                        const parsed = JSON.parse(bgPath.slice(7));
+                        bgPath = parsed.bg || null;
+                        ornamentPath = parsed.ornament || ornamentPath || null;
+                    } catch (_) {}
+                }
+
+                const bgUrl = bgPath
+                    ? supabaseClient.storage.from('wedding-photobooth').getPublicUrl(bgPath).data.publicUrl
+                    : null;
+                const ornamentUrl = ornamentPath
+                    ? supabaseClient.storage.from('wedding-photobooth').getPublicUrl(ornamentPath).data.publicUrl
+                    : null;
+
+                return { bgPath, ornamentPath, bgUrl, ornamentUrl };
+            },
+
+            getStoragePathsToDelete(frameRow) {
+                const { bgPath, ornamentPath } = this.resolveFrameLayers(frameRow);
+                return [bgPath, ornamentPath].filter(Boolean);
+            },
+
+            async insertFrameRecord({ eventSlug, title, poseCount = 1, bgStoragePath = null, ornamentStoragePath = null }) {
+                const primaryPayload = {
+                    event_slug: eventSlug,
+                    title,
+                    pose_count: poseCount,
+                    storage_path: bgStoragePath,
+                    ornament_storage_path: ornamentStoragePath
+                };
+
+                const { error } = await supabaseClient.from('frames').insert([primaryPayload]);
+                if (!error) return;
+
+                // Fallback jika kolom ornament_storage_path belum dibuat di tabel frames
+                if (error.message && error.message.includes('ornament_storage_path')) {
+                    const serializedPath = (bgStoragePath && ornamentStoragePath)
+                        ? `layers:${JSON.stringify({ bg: bgStoragePath, ornament: ornamentStoragePath })}`
+                        : (ornamentStoragePath ? `layers:${JSON.stringify({ bg: null, ornament: ornamentStoragePath })}` : bgStoragePath);
+
+                    const { error: fallbackErr } = await supabaseClient.from('frames').insert([{
+                        event_slug: eventSlug,
+                        title,
+                        pose_count: poseCount,
+                        storage_path: serializedPath
+                    }]);
+                    if (fallbackErr) throw fallbackErr;
+                    return;
+                }
+
+                throw error;
             }
         };
 
@@ -1544,33 +1624,34 @@
                         .eq('event_slug', CURRENT_EVENT_SLUG)
                         .order('created_at', { ascending: false });
                     
-                    let availableBackgrounds = [];
+                    let availableFrameThemes = [];
                     if (customFrames && customFrames.length > 0 && FEATURE_FLAGS.allow_multiframe) {
-                        availableBackgrounds = customFrames.map(f => {
-                            const { data: u } = supabaseClient.storage.from('wedding-photobooth').getPublicUrl(f.storage_path);
-                            return { title: f.title, url: u.publicUrl };
+                        availableFrameThemes = customFrames.map(f => {
+                            const layers = FrameLayerHelper.resolveFrameLayers(f);
+                            return { title: f.title, backgroundUrl: layers.bgUrl, ornamentUrl: layers.ornamentUrl };
                         });
                     } else if (customFrames && customFrames.length > 0) {
-                        const { data: u } = supabaseClient.storage.from('wedding-photobooth').getPublicUrl(customFrames[0].storage_path);
-                        availableBackgrounds = [{ title: customFrames[0].title, url: u.publicUrl }];
+                        const layers = FrameLayerHelper.resolveFrameLayers(customFrames[0]);
+                        availableFrameThemes = [{ title: customFrames[0].title, backgroundUrl: layers.bgUrl, ornamentUrl: layers.ornamentUrl }];
                     } else {
-                        availableBackgrounds = [{ title: 'Standard Background', url: null }];
+                        availableFrameThemes = [{ title: 'Standard Background', backgroundUrl: null, ornamentUrl: null }];
                     }
 
                     const activeTemplates = this.getEffectiveGridTemplates();
 
                     const generatedLayoutList = [];
-                    availableBackgrounds.forEach((bg, bgIdx) => {
+                    availableFrameThemes.forEach((theme, bgIdx) => {
                         activeTemplates.forEach((gt) => {
                             generatedLayoutList.push({
                                 uniqueId: `${gt.id}_bg_${bgIdx}`,
                                 layoutId: gt.id,
-                                title: availableBackgrounds.length > 1 ? `${gt.title} - ${bg.title}` : gt.title,
+                                title: availableFrameThemes.length > 1 ? `${gt.title} - ${theme.title}` : gt.title,
                                 pose_count: gt.pose_count,
                                 rows: gt.rows || 'none',
                                 cols: gt.cols || 'none',
                                 customStyle: gt.customStyle || null,
-                                backgroundUrl: bg.url
+                                backgroundUrl: theme.backgroundUrl,
+                                ornamentUrl: theme.ornamentUrl
                             });
                         });
                     });
@@ -1598,23 +1679,28 @@
 
                         let previewContent = '';
                         if (item.customStyle === 'zigzag') {
-                            previewContent = `<div style="position:absolute; top:12px; left:12px; width:40%; height:38%;"></div>
-                                              <div style="position:absolute; bottom:44px; right:12px; width:40%; height:38%;"></div>`;
+                            previewContent = `<div class="slot-box" style="position:absolute; top:12px; left:12px; width:40%; height:38%;"></div>
+                                              <div class="slot-box" style="position:absolute; bottom:44px; right:12px; width:40%; height:38%;"></div>`;
                         } else if (item.customStyle === 'asymmetric') {
-                            previewContent = `<div style="position:absolute; top:12px; left:12px; right:12px; height:40%;"></div>
-                                              <div style="position:absolute; bottom:44px; left:12px; width:45%; height:38%;"></div>
-                                              <div style="position:absolute; bottom:44px; right:12px; width:45%; height:38%;"></div>`;
+                            previewContent = `<div class="slot-box" style="position:absolute; top:12px; left:12px; right:12px; height:40%;"></div>
+                                              <div class="slot-box" style="position:absolute; bottom:44px; left:12px; width:45%; height:38%;"></div>
+                                              <div class="slot-box" style="position:absolute; bottom:44px; right:12px; width:45%; height:38%;"></div>`;
                         } else {
                             for(let i=0; i<item.pose_count; i++) {
-                                previewContent += `<div></div>`;
+                                previewContent += `<div class="slot-box"></div>`;
                             }
                         }
+
+                        const ornamentOverlayHtml = item.ornamentUrl
+                            ? `<img src="${item.ornamentUrl}" class="layout-ornament-overlay" alt="Ornamen Layer 3" />`
+                            : '';
 
                         let gridStyle = item.customStyle ? '' : `grid-template-rows: ${item.rows}; grid-template-columns: ${item.cols};`;
 
                         card.innerHTML = `
                             <div class="layout-preview-box" style="${gridStyle} ${bgStyle}">
                                 ${previewContent}
+                                ${ornamentOverlayHtml}
                             </div>
                             <strong style="color: var(--color-text-main); font-size: 0.825rem; text-align:center;">${item.title}</strong>
                         `;
@@ -1653,7 +1739,8 @@
                         rows: fallback.rows,
                         cols: fallback.cols,
                         customStyle: null,
-                        backgroundUrl: null
+                        backgroundUrl: null,
+                        ornamentUrl: null
                     };
                     this.requiredPhotosCount = fallback.pose_count;
                 }
@@ -1800,11 +1887,12 @@
                         this.currentPoseIndex++;
                         this.updateSlotBadgeText();
                     } else {
-                        const config = LayoutController.selectedLayoutConfig || { backgroundUrl: null, layoutId: 'single_scaled_1' };
+                        const config = LayoutController.selectedLayoutConfig || { backgroundUrl: null, ornamentUrl: null, layoutId: 'single_scaled_1' };
                         OverlayCanvasEngine.processPhotosOnTemplate(
                             this.capturedBitmaps,
                             config.backgroundUrl,
-                            config.layoutId
+                            config.layoutId,
+                            config.ornamentUrl
                         );
                     }
                 } catch(err) { alert("Gagal memproses tangkapan gambar: " + err.message); }
@@ -1822,27 +1910,33 @@
             }
         };
 
-        /* ENGINE OVERLAY CANVAS */
+        /* ENGINE OVERLAY CANVAS MULTI-LAYER (LAYER 1: BACKGROUND, LAYER 2: FOTO, LAYER 3: ORNAMEN TWIBBON) */
         const OverlayCanvasEngine = {
-            canvas: null, ctx: null, templateImg: null, bitmaps: [], layoutType: 'single_scaled_1',
+            canvas: null, ctx: null, templateImg: null, ornamentImg: null, bitmaps: [], layoutType: 'single_scaled_1',
 
-            async processPhotosOnTemplate(capturedBitmaps, templateUrl, layoutType) {
+            loadCorsImage(url) {
+                if (!url) return Promise.resolve(null);
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    img.crossOrigin = "anonymous";
+                    img.onload = () => resolve(img);
+                    img.onerror = () => resolve(null);
+                    img.src = url;
+                });
+            },
+
+            async processPhotosOnTemplate(capturedBitmaps, templateUrl, layoutType, ornamentUrl = null) {
                 this.canvas = document.getElementById('photo-overlay-canvas');
                 this.ctx = this.canvas.getContext('2d');
                 this.bitmaps = capturedBitmaps;
                 this.layoutType = layoutType;
 
-                if (templateUrl) {
-                    this.templateImg = await new Promise((resolve) => {
-                        const img = new Image();
-                        img.crossOrigin = "anonymous";
-                        img.onload = () => resolve(img);
-                        img.onerror = () => resolve(null);
-                        img.src = templateUrl;
-                    });
-                } else {
-                    this.templateImg = null;
-                }
+                const [loadedBg, loadedOrnament] = await Promise.all([
+                    this.loadCorsImage(templateUrl),
+                    this.loadCorsImage(ornamentUrl)
+                ]);
+                this.templateImg = loadedBg;
+                this.ornamentImg = loadedOrnament;
 
                 this.canvas.width = 1080;
                 this.canvas.height = 1920;
@@ -1918,6 +2012,7 @@
                 const W = this.canvas.width; const H = this.canvas.height;
                 this.ctx.clearRect(0, 0, W, H);
 
+                // LAYER 1 (PALING BAWAH): BACKGROUND DASAR
                 if (this.templateImg) {
                     this.ctx.drawImage(this.templateImg, 0, 0, W, H);
                 } else {
@@ -1927,6 +2022,7 @@
 
                 const { slots, marginBottomY } = this.calculateCustomGridSlots(this.layoutType, W, H);
 
+                // LAYER 2 (TENGAH): FOTO TAMU SESUAI GRID
                 this.bitmaps.forEach((item, idx) => {
                     const slot = slots[idx];
                     if (!slot || !item) return;
@@ -1951,12 +2047,19 @@
                     this.ctx.drawImage(bmp, -drawW / 2, -drawH / 2, drawW, drawH);
                     this.ctx.restore();
 
-                    this.ctx.strokeStyle = "rgba(0, 0, 0, 0.08)";
-                    this.ctx.lineWidth = 4;
-                    this.ctx.strokeRect(slot.x, slot.y, slot.width, slot.height);
+                    if (!this.ornamentImg) {
+                        this.ctx.strokeStyle = "rgba(0, 0, 0, 0.08)";
+                        this.ctx.lineWidth = 4;
+                        this.ctx.strokeRect(slot.x, slot.y, slot.width, slot.height);
+                    }
                 });
 
-                if (!this.templateImg) {
+                // LAYER 3 (PALING ATAS): ORNAMEN PHOTOBOOTH / BINGKAI TWIBBON TRANSPARAN
+                if (this.ornamentImg) {
+                    this.ctx.drawImage(this.ornamentImg, 0, 0, W, H);
+                }
+
+                if (!this.templateImg && !this.ornamentImg) {
                     const titleCover = document.getElementById('display-cover-title').innerText;
                     const fontTitleStyle = getComputedStyle(document.documentElement).getPropertyValue('--font-cover-title').trim() || "'Great Vibes', cursive";
                     
@@ -1967,7 +2070,7 @@
 
                     this.ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-secondary').trim() || "#8d7b68";
                     this.ctx.font = "32px system-ui, sans-serif";
-                    this.ctx.fillText("Photobooth Memories", W / 2, marginBottomY + 180);
+                    this.ctx.fillText("Our Memories", W / 2, marginBottomY + 180);
                 }
 
                 if (FEATURE_FLAGS.show_watermark && WATERMARK_TEXT) {
@@ -1999,7 +2102,7 @@
                     if (!fileToShare) return alert("Tidak ada foto yang siap dibagikan.");
 
                     if (navigator.share && navigator.canShare && navigator.canShare({ files: [fileToShare] })) {
-                        await navigator.share({ files: [fileToShare], title: 'Photobooth Experience', text: 'Bahagianya mengabadikan momen ini! 💖' });
+                        await navigator.share({ files: [fileToShare], title: 'Our Memories', text: 'Bahagianya mengabadikan momen ini! 💖' });
                     } else {
                         saveAs(fileToShare, 'photobooth_layout.jpg');
                         alert("📲 Berkas gambar diunduh! Buka Instagram untuk berbagi Story.");
@@ -3076,7 +3179,9 @@
                     ]);
 
                     const pathsToRemove = [];
-                    (framesRes.data || []).forEach(f => { if (f.storage_path) pathsToRemove.push(f.storage_path); });
+                    (framesRes.data || []).forEach(f => {
+                        pathsToRemove.push(...FrameLayerHelper.getStoragePathsToDelete(f));
+                    });
                     (mediaRes.data || []).forEach(m => {
                         if (m.storage_path) pathsToRemove.push(m.storage_path);
                         if (m.preview_storage_path && m.preview_storage_path !== m.storage_path) {
@@ -3334,51 +3439,71 @@
                 });
             },
 
+            clientFramesCache: [],
+
             async uploadFrameToMultipleClients() {
                 const title = document.getElementById('sa-batch-frame-title').value.trim();
-                const fileInput = document.getElementById('sa-batch-frame-file');
+                const bgInput = document.getElementById('sa-batch-frame-bg-file');
+                const ornInput = document.getElementById('sa-batch-frame-ornament-file');
                 const selectedSlugs = Array.from(document.querySelectorAll('.sa-batch-client-cb:checked')).map(cb => cb.value);
 
-                if (!title || fileInput.files.length === 0) {
-                    return alert("Harap isi Nama Template Frame dan pilih berkas gambar terlebih dahulu.");
+                const bgFile = bgInput?.files?.[0] || null;
+                const ornFile = ornInput?.files?.[0] || null;
+
+                if (!title || (!bgFile && !ornFile)) {
+                    return alert("Harap isi Nama Template Frame dan unggah minimal 1 lapisan (Layer 1 Background atau Layer 3 Ornamen).");
                 }
                 if (selectedSlugs.length === 0) {
                     return alert("Pilih minimal 1 akun klien penerima frame.");
                 }
 
-                const file = fileInput.files[0];
                 const btn = document.getElementById('btn-sa-batch-upload-frame');
                 btn.disabled = true;
                 btn.innerText = `⏳ Mengunggah ke ${selectedSlugs.length} klien...`;
 
                 try {
-                    const ext = file.name.includes('.') ? file.name.split('.').pop() : 'png';
-
                     for (let i = 0; i < selectedSlugs.length; i++) {
                         const targetSlug = selectedSlugs[i];
-                        const path = `${targetSlug}/frames/sa_frame_${ConcurrencyHelper.uniqueToken()}_${i}.${ext}`;
+                        let uploadedBgPath = null;
+                        let uploadedOrnPath = null;
 
-                        const { data: sData, error: sErr } = await supabaseClient.storage
-                            .from('wedding-photobooth')
-                            .upload(path, file, { contentType: file.type });
-                        if (sErr) throw sErr;
+                        if (bgFile) {
+                            const bgExt = bgFile.name.includes('.') ? bgFile.name.split('.').pop() : 'png';
+                            const bgPath = `${targetSlug}/frames/sa_bg_${ConcurrencyHelper.uniqueToken()}_${i}.${bgExt}`;
+                            const { data: sBg, error: eBg } = await supabaseClient.storage
+                                .from('wedding-photobooth')
+                                .upload(bgPath, bgFile, { contentType: bgFile.type });
+                            if (eBg) throw eBg;
+                            uploadedBgPath = sBg.path;
+                        }
 
-                        const { error: dbErr } = await supabaseClient.from('frames').insert([{
-                            event_slug: targetSlug,
+                        if (ornFile) {
+                            const ornExt = ornFile.name.includes('.') ? ornFile.name.split('.').pop() : 'png';
+                            const ornPath = `${targetSlug}/frames/sa_orn_${ConcurrencyHelper.uniqueToken()}_${i}.${ornExt}`;
+                            const { data: sOrn, error: eOrn } = await supabaseClient.storage
+                                .from('wedding-photobooth')
+                                .upload(ornPath, ornFile, { contentType: ornFile.type });
+                            if (eOrn) throw eOrn;
+                            uploadedOrnPath = sOrn.path;
+                        }
+
+                        await FrameLayerHelper.insertFrameRecord({
+                            eventSlug: targetSlug,
                             title: title,
-                            pose_count: 1,
-                            storage_path: sData.path
-                        }]);
-                        if (dbErr) throw dbErr;
+                            poseCount: 1,
+                            bgStoragePath: uploadedBgPath,
+                            ornamentStoragePath: uploadedOrnPath
+                        });
                     }
 
                     document.getElementById('sa-batch-frame-title').value = '';
-                    fileInput.value = '';
+                    if (bgInput) bgInput.value = '';
+                    if (ornInput) ornInput.value = '';
                     if (this.selectedSlug) {
                         await this.loadSelectedClientFrames(this.selectedSlug);
                     }
                     await this.loadDashboard();
-                    alert(`✅ Frame "${title}" berhasil diunggah & diterapkan ke ${selectedSlugs.length} klien terpilih!`);
+                    alert(`✅ Frame Multi-Layer "${title}" berhasil diunggah & diterapkan ke ${selectedSlugs.length} klien terpilih!`);
                 } catch (e) {
                     alert("Gagal mendistribusikan frame ke klien: " + e.message);
                 } finally {
@@ -3393,7 +3518,7 @@
                 if (!tbody) return;
 
                 if (header) header.innerText = `Daftar Frame Aktif pada Klien: ${slug}`;
-                tbody.innerHTML = "<tr><td colspan='3'>Memuat daftar frame klien...</td></tr>";
+                tbody.innerHTML = "<tr><td colspan='4'>Memuat daftar frame klien...</td></tr>";
 
                 try {
                     const { data, error } = await supabaseClient
@@ -3403,35 +3528,54 @@
                         .order('created_at', { ascending: false });
 
                     if (error) throw error;
+                    this.clientFramesCache = data || [];
                     tbody.innerHTML = "";
                     if (!data || data.length === 0) {
-                        tbody.innerHTML = "<tr><td colspan='3'>Klien ini belum memiliki template frame.</td></tr>";
+                        tbody.innerHTML = "<tr><td colspan='4'>Klien ini belum memiliki template frame.</td></tr>";
                         return;
                     }
 
                     data.forEach(f => {
-                        const { data: u } = supabaseClient.storage.from('wedding-photobooth').getPublicUrl(f.storage_path);
+                        const layers = FrameLayerHelper.resolveFrameLayers(f);
+                        const bgThumb = layers.bgUrl
+                            ? `<img src="${layers.bgUrl}" style="height:44px; border-radius:6px; background:#1c1917;" />`
+                            : `<span style="font-size:0.72rem; color:var(--color-text-muted);">-</span>`;
+                        const ornThumb = layers.ornamentUrl
+                            ? `<img src="${layers.ornamentUrl}" style="height:44px; border-radius:6px; background:repeating-conic-gradient(#e5e7eb 0% 25%, #fff 0% 50%) 50% / 10px 10px;" />`
+                            : `<span style="font-size:0.72rem; color:var(--color-text-muted);">-</span>`;
+                        const badges = [
+                            layers.bgUrl ? `<span class="layer-pill layer-pill-bg">L1: BG</span>` : '',
+                            layers.ornamentUrl ? `<span class="layer-pill layer-pill-orn">L3: Ornamen</span>` : ''
+                        ].filter(Boolean).join(' ');
+
                         const tr = document.createElement('tr');
                         tr.innerHTML = `
-                            <td><img src="${u.publicUrl}" style="height:40px; border-radius:6px; background:#1c1917;" /></td>
-                            <td><strong>${f.title}</strong></td>
+                            <td>${bgThumb}</td>
+                            <td>${ornThumb}</td>
+                            <td>
+                                <div><strong>${f.title}</strong></div>
+                                <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap;">${badges}</div>
+                            </td>
                             <td style="text-align: right;">
-                                <button type="button" class="btn btn-danger btn-sm" onclick="SuperAdminEngine.deleteClientFrame('${slug}', '${f.id}', '${f.storage_path}')">🗑️ Hapus</button>
+                                <button type="button" class="btn btn-danger btn-sm" onclick="SuperAdminEngine.deleteClientFrame('${slug}', '${f.id}')">🗑️ Hapus</button>
                             </td>
                         `;
                         tbody.appendChild(tr);
                     });
                 } catch (e) {
-                    tbody.innerHTML = `<tr><td colspan='3' style='color:var(--color-danger);'>Gagal: ${e.message}</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan='4' style='color:var(--color-danger);'>Gagal: ${e.message}</td></tr>`;
                 }
             },
 
-            async deleteClientFrame(slug, frameId, storagePath) {
+            async deleteClientFrame(slug, frameId) {
                 if (!confirm("Hapus frame ini dari akun klien?")) return;
                 try {
+                    const targetRow = (this.clientFramesCache || []).find(item => String(item.id) === String(frameId));
+                    const paths = FrameLayerHelper.getStoragePathsToDelete(targetRow);
+
                     await supabaseClient.from('frames').delete().eq('id', frameId);
-                    if (storagePath) {
-                        await supabaseClient.storage.from('wedding-photobooth').remove([storagePath]);
+                    if (paths.length > 0) {
+                        await supabaseClient.storage.from('wedding-photobooth').remove(paths);
                     }
                     await this.loadSelectedClientFrames(slug);
                     await this.loadDashboard();
@@ -3799,9 +3943,11 @@
                 }
             },
 
+            framesCache: [],
+
             async loadAdminFrames() {
                 const tbody = document.getElementById('admin-frames-table-body');
-                tbody.innerHTML = "<tr><td colspan='3'>Memuat daftar background...</td></tr>";
+                tbody.innerHTML = "<tr><td colspan='4'>Memuat daftar template frame...</td></tr>";
                 const canManageFrames = FEATURE_FLAGS.allow_frame_upload !== false;
 
                 try {
@@ -3812,27 +3958,43 @@
                         .order('created_at', { ascending: false });
 
                     if (error) throw error;
+                    this.framesCache = data || [];
                     tbody.innerHTML = "";
                     if (!data || data.length === 0) {
-                        tbody.innerHTML = "<tr><td colspan='3'>Belum ada template background.</td></tr>";
+                        tbody.innerHTML = "<tr><td colspan='4'>Belum ada template frame.</td></tr>";
                         return;
                     }
 
                     data.forEach(f => {
-                        const { data: u } = supabaseClient.storage.from('wedding-photobooth').getPublicUrl(f.storage_path);
+                        const layers = FrameLayerHelper.resolveFrameLayers(f);
+                        const bgThumb = layers.bgUrl
+                            ? `<img src="${layers.bgUrl}" style="height:44px; border-radius:6px; background:#1c1917;" />`
+                            : `<span style="font-size:0.72rem; color:var(--color-text-muted);">-</span>`;
+                        const ornThumb = layers.ornamentUrl
+                            ? `<img src="${layers.ornamentUrl}" style="height:44px; border-radius:6px; background:repeating-conic-gradient(#e5e7eb 0% 25%, #fff 0% 50%) 50% / 10px 10px;" />`
+                            : `<span style="font-size:0.72rem; color:var(--color-text-muted);">-</span>`;
+                        const badges = [
+                            layers.bgUrl ? `<span class="layer-pill layer-pill-bg">L1: BG</span>` : '',
+                            layers.ornamentUrl ? `<span class="layer-pill layer-pill-orn">L3: Ornamen</span>` : ''
+                        ].filter(Boolean).join(' ');
+
                         const tr = document.createElement('tr');
                         tr.innerHTML = `
-                            <td><img src="${u.publicUrl}" style="height:40px; border-radius:6px; background:#1c1917;" /></td>
-                            <td><strong>${f.title}</strong></td>
+                            <td>${bgThumb}</td>
+                            <td>${ornThumb}</td>
+                            <td>
+                                <div><strong>${f.title}</strong></div>
+                                <div style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap;">${badges}</div>
+                            </td>
                             <td style="text-align: right;">
                                 ${canManageFrames
-                                    ? `<button class="btn btn-danger btn-sm" onclick="AdminEngine.deleteFrame('${f.id}', '${f.storage_path}')">🗑️ Hapus</button>`
+                                    ? `<button class="btn btn-danger btn-sm" onclick="AdminEngine.deleteFrame('${f.id}')">🗑️ Hapus</button>`
                                     : `<span style="font-size:0.75rem; color:var(--color-text-muted);">Dikelola Superadmin</span>`}
                             </td>
                         `;
                         tbody.appendChild(tr);
                     });
-                } catch(e) { tbody.innerHTML = `<tr><td colspan='3' style='color:var(--color-danger);'>Gagal: ${e.message}</td></tr>`; }
+                } catch(e) { tbody.innerHTML = `<tr><td colspan='4' style='color:var(--color-danger);'>Gagal: ${e.message}</td></tr>`; }
             },
 
             async uploadFrame() {
@@ -3841,50 +4003,89 @@
                 }
 
                 const title = document.getElementById('adm-frame-title').value.trim();
-                const fileInput = document.getElementById('adm-frame-file');
+                const bgInput = document.getElementById('adm-frame-bg-file');
+                const ornInput = document.getElementById('adm-frame-ornament-file');
 
-                if (!title || fileInput.files.length === 0) {
-                    return alert("Harap isi nama background dan pilih berkas gambar.");
+                const bgFile = bgInput?.files?.[0] || null;
+                const ornFile = ornInput?.files?.[0] || null;
+
+                if (!title || (!bgFile && !ornFile)) {
+                    return alert("Harap isi nama template dan pilih minimal 1 berkas lapisan (Layer 1 Background atau Layer 3 Ornamen).");
                 }
 
-                const file = fileInput.files[0];
+                const totalIncomingBytes = (bgFile?.size || 0) + (ornFile?.size || 0);
+                const btn = document.getElementById('btn-adm-upload-frame');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerText = "⏳ Mengunggah Lapisan Frame...";
+                }
 
                 try {
-                    const quotaCheck = await StorageQuotaHelper.checkCanUpload(CURRENT_EVENT_SLUG, file.size || 0);
+                    const quotaCheck = await StorageQuotaHelper.checkCanUpload(CURRENT_EVENT_SLUG, totalIncomingBytes);
                     if (!quotaCheck.allowed) {
                         return alert(`⚠️ Kapasitas penyimpanan Anda sudah penuh (${StorageQuotaHelper.formatMB(quotaCheck.usedBytes)} MB / ${quotaCheck.limitMb} MB). Hapus beberapa media/frame lama atau hubungi Superadmin untuk menambah kapasitas.`);
                     }
 
-                    const path = `${CURRENT_EVENT_SLUG}/frames/frame_${ConcurrencyHelper.uniqueToken()}.png`;
+                    let uploadedBgPath = null;
+                    let uploadedOrnPath = null;
 
-                    const { data: sData, error: sErr } = await supabaseClient.storage.from('wedding-photobooth').upload(path, file, { contentType: file.type });
-                    if (sErr) throw sErr;
+                    if (bgFile) {
+                        const bgExt = bgFile.name.includes('.') ? bgFile.name.split('.').pop() : 'png';
+                        const bgPath = `${CURRENT_EVENT_SLUG}/frames/bg_${ConcurrencyHelper.uniqueToken()}.${bgExt}`;
+                        const { data: sBg, error: eBg } = await supabaseClient.storage
+                            .from('wedding-photobooth')
+                            .upload(bgPath, bgFile, { contentType: bgFile.type });
+                        if (eBg) throw eBg;
+                        uploadedBgPath = sBg.path;
+                    }
 
-                    const { error: dbErr } = await supabaseClient.from('frames').insert([{
-                        event_slug: CURRENT_EVENT_SLUG,
+                    if (ornFile) {
+                        const ornExt = ornFile.name.includes('.') ? ornFile.name.split('.').pop() : 'png';
+                        const ornPath = `${CURRENT_EVENT_SLUG}/frames/ornament_${ConcurrencyHelper.uniqueToken()}.${ornExt}`;
+                        const { data: sOrn, error: eOrn } = await supabaseClient.storage
+                            .from('wedding-photobooth')
+                            .upload(ornPath, ornFile, { contentType: ornFile.type });
+                        if (eOrn) throw eOrn;
+                        uploadedOrnPath = sOrn.path;
+                    }
+
+                    await FrameLayerHelper.insertFrameRecord({
+                        eventSlug: CURRENT_EVENT_SLUG,
                         title: title,
-                        pose_count: 1,
-                        storage_path: sData.path
-                    }]);
+                        poseCount: 1,
+                        bgStoragePath: uploadedBgPath,
+                        ornamentStoragePath: uploadedOrnPath
+                    });
 
-                    if (dbErr) throw dbErr;
-
-                    alert("✅ Background Baru Berhasil Ditambahkan!");
+                    alert("✅ Template Frame Multi-Layer Berhasil Ditambahkan!");
                     document.getElementById('adm-frame-title').value = '';
-                    fileInput.value = '';
+                    if (bgInput) bgInput.value = '';
+                    if (ornInput) ornInput.value = '';
                     this.loadAdminFrames();
                     this.updateStorageQuotaBadge();
-                } catch(e) { alert("Gagal unggah frame: " + e.message); }
+                } catch(e) {
+                    alert("Gagal unggah frame: " + e.message);
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerText = "➕ Simpan Template Frame Multi-Layer";
+                    }
+                }
             },
 
-            async deleteFrame(id, storagePath) {
+            async deleteFrame(id) {
                 if (FEATURE_FLAGS.allow_frame_upload === false) {
                     return alert("Fitur hapus frame dinonaktifkan oleh Superadmin.");
                 }
-                if (!confirm("Hapus template background ini?")) return;
+                if (!confirm("Hapus template frame ini?")) return;
                 try {
+                    const targetRow = (this.framesCache || []).find(item => String(item.id) === String(id));
+                    const paths = FrameLayerHelper.getStoragePathsToDelete(targetRow);
+
                     await supabaseClient.from('frames').delete().eq('id', id);
-                    await supabaseClient.storage.from('wedding-photobooth').remove([storagePath]);
+                    if (paths.length > 0) {
+                        await supabaseClient.storage.from('wedding-photobooth').remove(paths);
+                    }
                     this.loadAdminFrames();
                     this.updateStorageQuotaBadge();
                 } catch(e) { alert("Gagal hapus frame: " + e.message); }
