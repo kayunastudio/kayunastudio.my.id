@@ -131,9 +131,6 @@
 
         .badge-overlay { position: absolute; top: 14px; left: 14px; background: rgba(0,0,0,0.65); color: white; padding: 6px 14px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; z-index: 4; backdrop-filter: blur(4px); }
         .slot-indicator-badge { position: absolute; top: 14px; right: 14px; background: var(--color-primary); color: white; padding: 6px 14px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; z-index: 4; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
-        .btn-switch-camera { position: absolute; bottom: 14px; right: 14px; background: rgba(0, 0, 0, 0.65); color: white; border: 1.5px solid rgba(255, 255, 255, 0.35); border-radius: 999px; padding: 8px 14px; font-size: 0.78rem; font-weight: 700; cursor: pointer; z-index: 6; backdrop-filter: blur(6px); display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease; }
-        .btn-switch-camera:hover { background: rgba(0, 0, 0, 0.85); transform: scale(1.03); }
-        .btn-switch-camera:active { transform: scale(0.97); }
         .countdown-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; font-size: 4.5rem; font-weight: 900; color: white; z-index: 10; backdrop-filter: blur(2px); }
 
         .form-group { display: flex; flex-direction: column; gap: 6px; }
@@ -287,9 +284,8 @@
                     <canvas id="photo-overlay-canvas" class="viewport-element" style="display: none;"></canvas>
                     
                     <div id="photo-countdown-layer" class="countdown-overlay">3</div>
-                    <div id="photo-badge" class="badge-overlay">📷 Kamera Depan</div>
+                    <div id="photo-badge" class="badge-overlay">📷 Live Camera Preview</div>
                     <div id="photo-slot-badge" class="slot-indicator-badge" style="display: none;">📍 Slot Foto 1</div>
-                    <button id="btn-photo-switch-cam" type="button" class="btn-switch-camera" onclick="CameraEngine.toggleCameraFacing()">🔄 Putar Kamera</button>
                 </div>
 
                 <div class="btn-group">
@@ -317,7 +313,6 @@
                     <div class="viewport-container">
                         <video id="video-camera-stream" class="viewport-element camera-mirror" autoplay playsinline muted></video>
                         <video id="video-playback-result" class="viewport-element" controls style="display: none;"></video>
-                        <button id="btn-video-switch-cam" type="button" class="btn-switch-camera" onclick="VideoEngine.toggleCameraFacing()">🔄 Putar Kamera</button>
                     </div>
                     <div class="btn-group">
                         <button id="btn-video-rec-start" class="btn btn-danger btn-sm" onclick="VideoEngine.startRecording()">🔴 Mulai Perekaman Video</button>
@@ -1358,10 +1353,9 @@
             }
         };
 
-        /* PHOTO ENGINE ADAPTIF SIZING & FRONT/BACK CAMERA SWITCH */
+        /* PHOTO ENGINE ADAPTIF SIZING */
         const CameraEngine = {
             stream: null, capturedBitmaps: [], currentPoseIndex: 1, finalMergedBlob: null,
-            facingMode: "user",
 
             slotPositionLabels: {
                 1: ["Slot Foto Utama (9:16)"],
@@ -1371,11 +1365,6 @@
                 6: ["Kiri Atas", "Kanan Atas", "Kiri Tengah", "Kanan Tengah", "Kiri Bawah", "Kanan Bawah"]
             },
 
-            async toggleCameraFacing() {
-                this.facingMode = this.facingMode === "user" ? "environment" : "user";
-                await this.startCamera();
-            },
-
             async startCamera() {
                 this.stopStream();
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -1383,51 +1372,21 @@
                     return;
                 }
 
-                const video = document.getElementById('photo-camera-stream');
-                const badge = document.getElementById('photo-badge');
-                const switchBtn = document.getElementById('btn-photo-switch-cam');
-
                 try {
-                    try {
-                        this.stream = await navigator.mediaDevices.getUserMedia({ 
-                            video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: { exact: this.facingMode } }, 
-                            audio: false 
-                        });
-                    } catch (_) {
-                        this.stream = await navigator.mediaDevices.getUserMedia({ 
-                            video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: this.facingMode }, 
-                            audio: false 
-                        });
-                    }
+                    this.stream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { width: { ideal: 1920 }, height: { ideal: 1080 }, facingMode: "user" }, 
+                        audio: false 
+                    });
                     
-                    const trackSettings = this.stream.getVideoTracks()[0]?.getSettings?.() || {};
-                    const activeFacing = trackSettings.facingMode || this.facingMode;
-                    this.facingMode = activeFacing === "environment" ? "environment" : "user";
-
-                    if (this.facingMode === "user") {
-                        video.classList.add('camera-mirror');
-                        if (badge) badge.innerText = "📷 Kamera Depan";
-                    } else {
-                        video.classList.remove('camera-mirror');
-                        if (badge) badge.innerText = "📷 Kamera Belakang";
-                    }
-
+                    const video = document.getElementById('photo-camera-stream');
                     video.srcObject = this.stream;
                     video.style.display = 'block';
                     document.getElementById('photo-overlay-canvas').style.display = 'none';
-                    if (switchBtn) switchBtn.style.display = 'inline-flex';
                     
                     this.adjustViewportRatio();
                     this.updateSlotBadgeText();
 
-                } catch (e) {
-                    if (this.facingMode === "environment") {
-                        this.facingMode = "user";
-                        alert("Kamera belakang tidak ditemukan pada perangkat ini. Kembali ke kamera depan.");
-                        return this.startCamera();
-                    }
-                    alert("Aplikasi gagal mengakses kamera: " + e.message);
-                }
+                } catch (e) { alert("Aplikasi gagal mengakses kamera: " + e.message); }
             },
 
             adjustViewportRatio() {
@@ -1489,18 +1448,14 @@
                 const video = document.getElementById('photo-camera-stream');
                 try {
                     const bitmap = await createImageBitmap(video);
-                    this.capturedBitmaps.push({ bitmap, isMirrored: this.facingMode === "user" });
+                    this.capturedBitmaps.push(bitmap);
 
                     if (this.capturedBitmaps.length < LayoutController.requiredPhotosCount) {
                         this.currentPoseIndex++;
                         this.updateSlotBadgeText();
                     } else {
                         const config = LayoutController.selectedLayoutConfig;
-                        OverlayCanvasEngine.processPhotosOnTemplate(
-                            this.capturedBitmaps,
-                            config.backgroundUrl,
-                            config.layoutId
-                        );
+                        OverlayCanvasEngine.processPhotosOnTemplate(this.capturedBitmaps, config.backgroundUrl, config.layoutId);
                     }
                 } catch(err) { alert("Gagal memproses tangkapan gambar: " + err.message); }
             },
@@ -1548,8 +1503,6 @@
                 document.getElementById('photo-camera-stream').style.display = 'none';
                 this.canvas.style.display = 'block';
                 document.getElementById('photo-slot-badge').style.display = 'none';
-                const switchCamBtn = document.getElementById('btn-photo-switch-cam');
-                if (switchCamBtn) switchCamBtn.style.display = 'none';
                 
                 document.getElementById('btn-photo-snap').style.display = 'none';
                 document.getElementById('btn-photo-retake').style.display = 'inline-flex';
@@ -1622,12 +1575,9 @@
 
                 const { slots, marginBottomY } = this.calculateCustomGridSlots(this.layoutType, W, H);
 
-                this.bitmaps.forEach((item, idx) => {
+                this.bitmaps.forEach((bmp, idx) => {
                     const slot = slots[idx];
-                    if (!slot || !item) return;
-
-                    const bmp = item.bitmap || item;
-                    const shouldMirror = item.isMirrored !== undefined ? item.isMirrored : true;
+                    if (!slot) return;
 
                     this.ctx.save();
                     this.ctx.beginPath();
@@ -1636,9 +1586,7 @@
 
                     const centerX = slot.x + slot.width / 2; const centerY = slot.y + slot.height / 2;
                     this.ctx.translate(centerX, centerY);
-                    if (shouldMirror) {
-                        this.ctx.scale(-1, 1);
-                    }
+                    this.ctx.scale(-1, 1);
 
                     const scale = Math.max(slot.width / bmp.width, slot.height / bmp.height);
                     const drawW = bmp.width * scale; const drawH = bmp.height * scale;
@@ -1705,40 +1653,15 @@
 
         /* VIDEO ENGINE */
         const VideoEngine = {
-            stream: null, mediaRecorder: null, recordedChunks: [], videoBlob: null, facingMode: "user",
-            async toggleCameraFacing() {
-                if (this.mediaRecorder && this.mediaRecorder.state === "recording") {
-                    return alert("Hentikan perekaman terlebih dahulu sebelum memutar kamera.");
-                }
-                this.facingMode = this.facingMode === "user" ? "environment" : "user";
-                await this.startCamera();
-            },
+            stream: null, mediaRecorder: null, recordedChunks: [], videoBlob: null,
             async startCamera() {
                 this.stopStream();
                 try {
-                    try {
-                        this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: this.facingMode } }, audio: true });
-                    } catch (_) {
-                        this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: this.facingMode }, audio: true });
-                    }
+                    this.stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
                     const video = document.getElementById('video-camera-stream');
-                    const switchBtn = document.getElementById('btn-video-switch-cam');
-                    if (this.facingMode === "user") {
-                        video.classList.add('camera-mirror');
-                    } else {
-                        video.classList.remove('camera-mirror');
-                    }
                     video.srcObject = this.stream; video.style.display = 'block';
                     document.getElementById('video-playback-result').style.display = 'none';
-                    if (switchBtn) switchBtn.style.display = 'inline-flex';
-                } catch(e) {
-                    if (this.facingMode === "environment") {
-                        this.facingMode = "user";
-                        alert("Kamera belakang tidak tersedia. Kembali ke kamera depan.");
-                        return this.startCamera();
-                    }
-                    alert("Gagal mengaktifkan video: " + e.message);
-                }
+                } catch(e) { alert("Gagal mengaktifkan video: " + e.message); }
             },
             stopStream() { if(this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; } },
             startRecording() {
@@ -1757,8 +1680,6 @@
                 this.mediaRecorder.start(200);
                 document.getElementById('btn-video-rec-start').style.display = 'none';
                 document.getElementById('btn-video-rec-stop').style.display = 'inline-flex';
-                const switchBtn = document.getElementById('btn-video-switch-cam');
-                if (switchBtn) switchBtn.style.display = 'none';
             },
             stopRecording() {
                 if(this.mediaRecorder && this.mediaRecorder.state !== "inactive") this.mediaRecorder.stop();
@@ -2065,7 +1986,7 @@
                 let baseSlug = (rawName || '')
                     .toLowerCase()
                     .normalize('NFD')
-                    .replace(/[̀-ͯ]/g, '')
+                    .replace(/[\u0300-\u036f]/g, '')
                     .replace(/[^a-z0-9]+/g, '_')
                     .replace(/^_+|_+$/g, '');
 
@@ -2517,8 +2438,7 @@
             copyClientLink(slug) {
                 const url = `${window.location.origin}${window.location.pathname}?event=${encodeURIComponent(slug)}`;
                 navigator.clipboard?.writeText(url).then(() => {
-                    alert("🔗 Link event klien disalin:
-" + url);
+                    alert("🔗 Link event klien disalin:\n" + url);
                 }).catch(() => {
                     prompt("Salin link event berikut:", url);
                 });
