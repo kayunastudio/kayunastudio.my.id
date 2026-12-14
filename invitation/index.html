@@ -79,6 +79,9 @@
                     <button id="tabBtnManager" onclick="switchAdminMenu('manager')" class="px-3.5 py-2 rounded-xl text-xs font-black transition bg-white text-slate-900 shadow-sm flex items-center gap-1.5">
                         <span>📂</span> <span>Kelola & Upload GitHub</span>
                     </button>
+                    <button id="tabBtnEditor" onclick="switchAdminMenu('editor')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                        <span>✏️</span> <span>Edit Tanpa Kode</span>
+                    </button>
                     <button id="tabBtnBuilder" onclick="switchAdminMenu('builder')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
                         <span>🎨</span> <span>Buat Undangan (Drag & Drop)</span>
                     </button>
@@ -491,6 +494,128 @@
                 </div>
             </div>
 
+            <!-- =========================================================
+                 VIEW C: EDITOR VISUAL TANPA KODE (TEMPLATE DARI GITHUB)
+                 ========================================================= -->
+            <div id="viewEditorWrapper" class="hidden space-y-3">
+                <style>
+                    #kxPanelBody summary { list-style: none; }
+                    #kxPanelBody summary::-webkit-details-marker { display: none; }
+                    .kx-flash { box-shadow: 0 0 0 3px #f59e0b !important; transition: box-shadow .3s; }
+                </style>
+
+                <!-- TOP BAR -->
+                <div class="glass-card px-4 py-3 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 bg-gradient-to-tr from-emerald-500 via-teal-500 to-sky-500 text-white rounded-xl flex items-center justify-center text-base shadow-md font-black">✎</div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h2 class="text-sm font-black text-slate-900">Editor Visual Tanpa Kode</h2>
+                                <span id="kxSourceBadge" class="text-[9px] font-black uppercase tracking-wider bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">Belum ada undangan dimuat</span>
+                            </div>
+                            <p class="text-[10px] text-slate-500">Pilih template dari GitHub, klik bagian di pratinjau, lalu ganti teks, foto, link, tanggal & warna tanpa menyentuh kode.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="kxBukaGaleri()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition shadow-sm">📑 Galeri Template GitHub</button>
+                        <select id="kxSourceSelect" onchange="kxPilihDariSelect()" class="border border-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 max-w-[220px]"></select>
+                        <button type="button" onclick="kxEl('kxFileInput').click()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs px-2.5 py-1.5 rounded-xl transition">📄 Buka .html</button>
+                        <input type="file" id="kxFileInput" accept=".html,.htm,text/html" class="hidden" onchange="kxOnFileChosen(event)">
+                        <input type="file" id="kxImgFile" accept="image/*" class="hidden" onchange="kxOnImgFileChosen(event)">
+                        <div class="h-5 w-[1px] bg-slate-200 mx-0.5"></div>
+                        <button type="button" onclick="kxUndo()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs px-2.5 py-1.5 rounded-xl transition">↩️ Undo</button>
+                        <button type="button" onclick="kxRedo()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs px-2.5 py-1.5 rounded-xl transition">↪️ Redo</button>
+                        <button type="button" onclick="kxDownload()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs px-3 py-1.5 rounded-xl transition">⬇️ .HTML</button>
+                        <button type="button" id="kxBtnSave" onclick="kxSimpan()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs px-3.5 py-1.5 rounded-xl shadow-md transition">💾 Simpan</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                    <!-- PANEL FIELD -->
+                    <div class="lg:col-span-5 glass-card rounded-3xl overflow-hidden flex flex-col">
+                        <div id="kxTabs" class="grid grid-cols-6 bg-slate-100 p-1 border-b border-slate-200 text-[10px] font-black"></div>
+                        <div class="px-3 pt-3">
+                            <input id="kxSearch" type="text" placeholder="🔍 Cari teks / gambar / link..." oninput="kxOnSearch(this.value)" class="w-full border border-slate-200 px-3 py-2 rounded-xl text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+                        </div>
+                        <div id="kxBanner" class="hidden mx-3 mt-3 bg-amber-50 border border-amber-200 rounded-xl p-2 text-[11px] text-amber-900"></div>
+                        <div id="kxPanelBody" class="p-3.5 max-h-[72vh] overflow-y-auto custom-scroll space-y-2.5 text-xs"></div>
+                    </div>
+
+                    <!-- KANVAS PRATINJAU -->
+                    <div class="lg:col-span-7 glass-card p-3.5 rounded-3xl space-y-2.5 lg:sticky lg:top-20">
+                        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-2">
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" id="kxBtnModeEdit" onclick="kxSetMode('edit')" class="text-[10px] font-bold px-2.5 py-1 rounded-lg studio-tab-active">✏️ Mode Edit</button>
+                                <button type="button" id="kxBtnModeLive" onclick="kxSetMode('live')" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">▶️ Mode Tayang</button>
+                            </div>
+                            <span class="text-[10px] text-slate-400 hidden md:inline">Klik = pilih · Klik 2× = ketik langsung · Alt+klik = foto latar</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" id="kxBtnDevMobile" onclick="kxSetDevice('mobile')" class="text-[10px] font-bold bg-slate-900 text-white px-2.5 py-1 rounded-lg">📱 HP</button>
+                                <button type="button" id="kxBtnDevDesktop" onclick="kxSetDevice('full')" class="text-[10px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">💻 Desktop</button>
+                            </div>
+                        </div>
+                        <div class="canvas-grid-bg bg-slate-200/70 rounded-2xl p-3 flex flex-col items-center justify-start overflow-hidden relative min-h-[320px]">
+                            <div id="kxCanvasEmpty" class="text-center py-16 text-xs text-slate-500 space-y-2">
+                                <div class="text-4xl">🖼️</div>
+                                <div class="font-bold text-slate-700">Belum ada undangan dimuat</div>
+                                <div>Buka <strong>Galeri Template GitHub</strong> atau pilih undangan dari daftar di atas.</div>
+                            </div>
+                            <div id="kxCanvasLoading" class="hidden absolute inset-0 z-10 bg-white/75 backdrop-blur-sm flex items-center justify-center text-xs font-bold text-slate-700">⏳ <span id="kxLoadingText" class="ml-1">Memuat...</span></div>
+                            <iframe id="kxIframe" class="hidden w-full max-w-[390px] h-[720px] bg-white rounded-2xl shadow-2xl border-2 border-slate-300 transition-all duration-300" sandbox="allow-same-origin allow-forms"></iframe>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL GALERI TEMPLATE DARI GITHUB -->
+    <div id="modalKxGaleri" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white rounded-3xl w-full max-w-6xl h-[88vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+            <div class="px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-black text-sm text-slate-900">📑 Galeri Template dari GitHub</h3>
+                    <p class="text-[10px] text-slate-500">Semua undangan di folder GitHub Anda. Beri ⭐ pada yang ingin dijadikan template andalan.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input id="kxGalSearch" type="text" oninput="kxRenderGaleri()" placeholder="🔍 Cari nama / slug..." class="border border-slate-200 px-3 py-1.5 rounded-xl text-xs bg-white w-44 focus:outline-none">
+                    <label class="flex items-center gap-1 text-[11px] font-bold text-slate-600 cursor-pointer"><input type="checkbox" id="kxGalStar" onchange="kxRenderGaleri()" class="rounded text-amber-500"> ⭐ Hanya template</label>
+                    <button onclick="kxTutupGaleri()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold leading-none">&times;</button>
+                </div>
+            </div>
+            <div id="kxGaleriGrid" class="flex-grow overflow-y-auto custom-scroll p-4 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 bg-slate-50 content-start"></div>
+        </div>
+    </div>
+
+    <!-- MODAL UNDANGAN BARU DARI TEMPLATE -->
+    <div id="modalKxNew" class="fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl max-w-md w-full p-6 space-y-3 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                <h3 class="font-black text-sm text-slate-900">📑 Pakai sebagai Template</h3>
+                <button onclick="kxTutupDialogBaru()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+            </div>
+            <div class="text-xs text-slate-600">Template: <strong id="kxNewTplName" class="text-slate-900">-</strong></div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Nama Pasangan / Klien Baru *</label>
+                <input type="text" id="kxNewName" oninput="kxNewAutoSlug()" placeholder="Contoh: Sinta & Bagas" class="w-full border border-slate-200 p-2.5 text-xs font-bold rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Slug (folder di GitHub) *</label>
+                <div class="flex items-center border border-slate-200 rounded-xl bg-slate-50 overflow-hidden">
+                    <span id="kxNewPrefix" class="px-2.5 py-2.5 text-[10px] font-mono text-slate-500 bg-slate-100 border-r border-slate-200">invitation/</span>
+                    <input type="text" id="kxNewSlug" oninput="kxNewManualSlug()" placeholder="sinta-dan-bagas" class="w-full p-2.5 text-xs font-mono font-bold text-indigo-700 bg-white focus:outline-none">
+                    <span class="px-2.5 py-2.5 text-[10px] font-mono text-slate-500 bg-slate-100 border-l border-slate-200">/index.html</span>
+                </div>
+            </div>
+            <p id="kxNewErr" class="hidden text-[11px] text-rose-600 font-bold bg-rose-50 border border-rose-200 rounded-xl p-2"></p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="kxTutupDialogBaru()" class="bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2 rounded-xl">Batal</button>
+                <button onclick="kxKonfirmasiBaru()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-xl">✏️ Mulai Mengedit</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL TEMPLATE PRESET UNDANGAN -->
     <div id="modalTemplatePreset" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="glass-card rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-2xl">
@@ -664,7 +789,7 @@
             }
         });
 
-        function switchAdminMenu(menu) {
+        function switchAdminMenuLegacy(menu) {
             const mainEl = document.getElementById('adminMainContainer');
             if (mainEl) {
                 if (menu === 'builder') {
@@ -1582,6 +1707,9 @@ ${linkGeneratorTamu}`);
                             </button>
                             <button onclick="bukaPreviewDariDatabase('${item.id}')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl border border-indigo-200 transition">
                                 👁️ Preview
+                            </button>
+                            <button onclick="bukaEditorVisual('${item.id}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl border border-emerald-200 transition">
+                                🎛️ Editor
                             </button>
                             <button onclick="mulaiEditUndangan('${item.id}')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px] px-2.5 py-1.5 rounded-xl border border-blue-200 transition">
                                 ✏️ Edit
@@ -3220,6 +3348,1361 @@ Terima kasih.`
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
+    </script>
+    <script id="kayunaVisualEditor">
+/* =========================================================
+   KAYUNA VISUAL EDITOR (TANPA KODE)
+   Memuat undangan .html dari GitHub/Supabase, mendeteksi semua bagian yang
+   bisa diganti (teks, foto, link, tanggal, warna), lalu menyimpan kembali.
+   ========================================================= */
+const kxEl = id => document.getElementById(id);
+const kxEsc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+const KX_ISO = /^(\d{4}-\d{2}-\d{2})(?:([T ])(\d{2}:\d{2})(?::(\d{2})(?:\.\d+)?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/;
+const KX_TEXT_SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'TEXTAREA', 'TITLE']);
+const KX_COLOR_ATTRS = ['fill', 'stroke', 'stop-color', 'flood-color', 'bgcolor', 'color'];
+const KX_HEX_RE = /#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])/g;
+const KX_EDITOR_CSS = [
+    'html,body{overflow-y:auto!important}',
+    '*,*::before,*::after{animation:none!important;transition:none!important}',
+    '.reveal,.reveal-sec,.fade-in,.fade-up,.fade-down,.animate-on-scroll,.scroll-reveal,.aos-init,[data-aos],[data-animate],[data-reveal]{opacity:1!important;transform:none!important;visibility:visible!important}',
+    '[data-kx-hidden]{display:none!important}',
+    '.kx-hover{outline:2px dashed #6366f1!important;outline-offset:2px!important;cursor:pointer!important}',
+    '.kx-selected{outline:3px solid #f59e0b!important;outline-offset:2px!important}',
+    '[contenteditable]{outline:3px solid #10b981!important;cursor:text!important;-webkit-user-select:text;user-select:text}'
+].join('\n');
+
+const KX_TABS = [
+    { id: 'text', icon: '📝', label: 'Teks' },
+    { id: 'image', icon: '🖼️', label: 'Gambar' },
+    { id: 'link', icon: '🔗', label: 'Link' },
+    { id: 'date', icon: '📆', label: 'Tanggal' },
+    { id: 'color', icon: '🎨', label: 'Warna' },
+    { id: 'tools', icon: '🧰', label: 'Alat' }
+];
+
+const KX_META = [
+    { key: 'title', label: 'Judul Tab Browser', get: d => d.title || '', set: (d, v) => { d.title = v; } },
+    { key: 'desc', label: 'Deskripsi Singkat (pencarian / WhatsApp)', sel: 'meta[name="description"]', attr: 'content', mk: ['meta', { name: 'description' }] },
+    { key: 'ogt', label: 'Judul Saat Link Dibagikan', sel: 'meta[property="og:title"]', attr: 'content', mk: ['meta', { property: 'og:title' }] },
+    { key: 'ogd', label: 'Deskripsi Saat Link Dibagikan', sel: 'meta[property="og:description"]', attr: 'content', mk: ['meta', { property: 'og:description' }] },
+    { key: 'ogi', label: 'Gambar Pratinjau Link (URL)', sel: 'meta[property="og:image"]', attr: 'content', mk: ['meta', { property: 'og:image' }] },
+    { key: 'ico', label: 'Ikon Tab (favicon, URL)', sel: 'link[rel~="icon"]', attr: 'href', mk: ['link', { rel: 'icon' }] }
+];
+
+const KX = {
+    doc: null, src: null, tab: 'text', q: '', mode: 'edit', device: 'mobile',
+    fields: { text: [], image: [], link: [], date: [], color: [] },
+    idx: { text: {}, image: {}, link: {} },
+    history: [], redo: [], savedSnap: '', dirty: false,
+    commitTimer: null, renderTimer: null,
+    hiddenIds: new Set(), autoOverlay: new Set(), partsInit: false, parts: [],
+    assetPreview: {}, htmlCache: {}, pendingImg: null,
+    previewBase: '', lastRenderMode: null
+};
+
+/* ---------- Utilitas umum ---------- */
+function kxToast(msg, type) {
+    let t = kxEl('kxToast');
+    if (!t) {
+        t = document.createElement('div');
+        t.id = 'kxToast';
+        t.className = 'fixed bottom-5 left-1/2 z-[70] px-4 py-2.5 rounded-2xl text-xs font-bold shadow-2xl max-w-[90vw]';
+        t.style.transform = 'translateX(-50%)';
+        t.style.transition = 'opacity .3s';
+        document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.style.background = type === 'ok' ? '#059669' : (type === 'err' ? '#e11d48' : '#0f172a');
+    t.style.color = '#fff';
+    t.style.opacity = '1';
+    clearTimeout(t._h);
+    t._h = setTimeout(() => { t.style.opacity = '0'; }, 3600);
+}
+
+function kxSetLoading(on, msg) {
+    kxEl('kxCanvasLoading').classList.toggle('hidden', !on);
+    if (msg) kxEl('kxLoadingText').textContent = msg;
+}
+
+function kxNormHex(h) {
+    let s = String(h).replace('#', '').toLowerCase();
+    if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
+    return '#' + s;
+}
+
+function kxDescribe(el) {
+    let s = el.tagName.toLowerCase();
+    const id = el.getAttribute('id');
+    if (id) s += '#' + id;
+    else if (el.classList && el.classList[0]) s += '.' + el.classList[0];
+    return s;
+}
+
+function kxHumanLabel(el) {
+    const id = el.getAttribute('id');
+    const tag = el.tagName.toLowerCase();
+    const names = { section: 'Seksi', header: 'Header', footer: 'Footer', article: 'Artikel', nav: 'Navigasi', aside: 'Samping', div: 'Blok' };
+    let base = id ? id.replace(/[-_]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2')
+        : (names[tag] || tag) + (el.classList && el.classList[0] ? ' · ' + el.classList[0] : '');
+    return base.replace(/\b\w/g, c => c.toUpperCase()).slice(0, 48);
+}
+
+function kxSectionOf(el) {
+    let cur = el;
+    const body = KX.doc.body;
+    while (cur && cur !== body && cur.tagName !== 'HTML') {
+        if (['SECTION', 'HEADER', 'FOOTER', 'ARTICLE', 'NAV', 'ASIDE'].includes(cur.tagName) || cur.getAttribute('id')) {
+            return { key: cur.getAttribute('data-kx-id'), label: kxHumanLabel(cur) };
+        }
+        cur = cur.parentElement;
+    }
+    return { key: 'root', label: 'Halaman Utama' };
+}
+
+function kxTagLabel(el) {
+    const t = el.tagName;
+    if (/^H[1-6]$/.test(t)) return 'Judul';
+    return ({ P: 'Paragraf', A: 'Link', BUTTON: 'Tombol', LI: 'Daftar', LABEL: 'Label', SPAN: 'Teks', STRONG: 'Teks tebal', B: 'Teks tebal', EM: 'Teks miring', SMALL: 'Teks kecil', TD: 'Tabel', TH: 'Tabel', OPTION: 'Pilihan', FIGCAPTION: 'Keterangan' })[t] || 'Teks';
+}
+
+/* ---------- Parsing & pemindaian field ---------- */
+function kxAbsolutizeUrls(doc, dirUrl) {
+    const abs = v => {
+        if (!v) return v;
+        const s = v.trim();
+        if (/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(s)) return v;
+        try { return new URL(s, dirUrl).href; } catch (e) { return v; }
+    };
+    [['img', 'src'], ['img', 'data-src'], ['source', 'src'], ['video', 'src'], ['video', 'poster'], ['audio', 'src'], ['iframe', 'src'], ['script[src]', 'src'], ['link[href]', 'href']]
+        .forEach(([sel, at]) => doc.querySelectorAll(sel).forEach(el => { if (el.hasAttribute(at)) el.setAttribute(at, abs(el.getAttribute(at))); }));
+    const fixCss = css => css.replace(/url\(\s*(['"]?)([^'")]+?)\1\s*\)/g, (m, q, u) => 'url(' + q + abs(u) + q + ')');
+    doc.querySelectorAll('style').forEach(st => { st.textContent = fixCss(st.textContent); });
+    doc.querySelectorAll('[style*="url("]').forEach(el => el.setAttribute('style', fixCss(el.getAttribute('style'))));
+}
+
+function kxParse(html, absDir) {
+    KX.doc = new DOMParser().parseFromString(html, 'text/html');
+    if (absDir) kxAbsolutizeUrls(KX.doc, absDir);
+    let n = 0;
+    KX.doc.querySelectorAll('*').forEach(el => el.setAttribute('data-kx-id', 'k' + (n++)));
+    kxScan();
+}
+
+function kxScan() {
+    const doc = KX.doc;
+    const F = { text: [], image: [], link: [], date: [], color: [] };
+    const IDX = { text: {}, image: {}, link: {} };
+    const kxOf = el => el.getAttribute('data-kx-id');
+    const addIdx = (type, kx, i) => { (IDX[type][kx] = IDX[type][kx] || []).push(i); };
+
+    // --- TEKS
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+        const tn = walker.currentNode, p = tn.parentElement;
+        if (!p || KX_TEXT_SKIP.has(p.tagName)) continue;
+        const raw = tn.nodeValue;
+        if (!raw.trim()) continue;
+        F.text.push({
+            type: 'text', el: p, kx: kxOf(p), node: tn,
+            idx: Array.prototype.indexOf.call(p.childNodes, tn),
+            lead: raw.match(/^\s*/)[0], trail: raw.match(/\s*$/)[0],
+            value: raw.trim().replace(/\s+/g, ' '), sec: kxSectionOf(p)
+        });
+        addIdx('text', kxOf(p), F.text.length - 1);
+    }
+
+    // --- GAMBAR
+    const okUrl = u => u && !/\.(woff2?|ttf|otf|eot|css)(\?|#|$)/i.test(u) && !/fonts\.(googleapis|gstatic)\.com/i.test(u) && !u.startsWith('#') && !/^data:(?!image)/i.test(u);
+    doc.querySelectorAll('img').forEach(el => {
+        const attr = (el.getAttribute('src') || '').trim() ? 'src' : ((el.getAttribute('data-src') || '').trim() ? 'data-src' : null);
+        if (!attr) return;
+        const alt = el.getAttribute('alt');
+        F.image.push({ type: 'img', el, kx: kxOf(el), attr, value: el.getAttribute(attr).trim(), label: alt ? 'Foto: ' + alt.slice(0, 40) : 'Foto (' + kxDescribe(el) + ')' });
+        addIdx('image', kxOf(el), F.image.length - 1);
+    });
+    const urlScan = (str, make) => {
+        const re = /url\(\s*(['"]?)([^'")]+?)\1\s*\)/g;
+        const seen = new Set();
+        let m;
+        while ((m = re.exec(str))) {
+            if (!okUrl(m[2]) || seen.has(m[2])) continue;
+            seen.add(m[2]);
+            make(m[2], m.index);
+        }
+    };
+    doc.querySelectorAll('[style*="url("]').forEach(el => {
+        urlScan(el.getAttribute('style'), u => {
+            F.image.push({ type: 'bgstyle', el, kx: kxOf(el), value: u, label: 'Latar ' + kxDescribe(el) });
+            addIdx('image', kxOf(el), F.image.length - 1);
+        });
+    });
+    doc.querySelectorAll('style').forEach(st => {
+        const css = st.textContent;
+        urlScan(css, (u, at) => {
+            const before = css.slice(0, at);
+            const sel = before.slice(before.lastIndexOf('}') + 1, before.lastIndexOf('{')).replace(/\s+/g, ' ').trim();
+            F.image.push({ type: 'bgcss', el: st, kx: kxOf(st), value: u, label: 'Latar CSS' + (sel ? ': ' + sel.slice(0, 40) : '') });
+            addIdx('image', kxOf(st), F.image.length - 1);
+        });
+    });
+
+    // --- LINK & MEDIA
+    doc.querySelectorAll('a[href]').forEach(el => {
+        const href = el.getAttribute('href').trim();
+        if (!href || href.startsWith('#') || /^javascript:/i.test(href)) return;
+        const label = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50) || el.getAttribute('aria-label') || 'Link';
+        F.link.push({ type: 'a', el, kx: kxOf(el), attr: 'href', value: href, label });
+        addIdx('link', kxOf(el), F.link.length - 1);
+    });
+    doc.querySelectorAll('iframe[src]').forEach(el => {
+        F.link.push({ type: 'iframe', el, kx: kxOf(el), attr: 'src', value: el.getAttribute('src').trim(), label: 'Embed video / peta' });
+        addIdx('link', kxOf(el), F.link.length - 1);
+    });
+    doc.querySelectorAll('audio[src], audio source[src], video[src], video source[src]').forEach(el => {
+        F.link.push({ type: 'media', el, kx: kxOf(el), attr: 'src', value: el.getAttribute('src').trim(), label: 'Musik / video latar' });
+        addIdx('link', kxOf(el), F.link.length - 1);
+    });
+
+    // --- TANGGAL
+    doc.querySelectorAll('*').forEach(el => {
+        Array.prototype.forEach.call(el.attributes, a => {
+            if (a.name === 'data-kx-id') return;
+            if ((a.name.startsWith('data-') || a.name === 'datetime') && KX_ISO.test(a.value.trim())) {
+                F.date.push({ type: 'attr', el, kx: kxOf(el), attr: a.name, value: a.value.trim(), label: 'Atribut ' + a.name + ' pada ' + kxDescribe(el) });
+            }
+        });
+    });
+    doc.querySelectorAll('script:not([src])').forEach(sc => {
+        if ((sc.getAttribute('type') || '').indexOf('json') >= 0) return;
+        const txt = sc.textContent, seen = new Set();
+        const re1 = /new\s+Date\(\s*(['"`])([^'"`$\n]{6,60})\1\s*\)/g;
+        const re2 = /(['"`])(\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)\1/g;
+        let m;
+        while ((m = re1.exec(txt))) {
+            if (!seen.has(m[2]) && !isNaN(Date.parse(m[2]))) {
+                seen.add(m[2]);
+                F.date.push({ type: 'script', el: sc, kx: kxOf(sc), value: m[2], label: 'Hitung mundur / tanggal di script' });
+            }
+        }
+        while ((m = re2.exec(txt))) {
+            if (!seen.has(m[2])) {
+                seen.add(m[2]);
+                F.date.push({ type: 'script', el: sc, kx: kxOf(sc), value: m[2], label: 'Tanggal di script' });
+            }
+        }
+    });
+
+    // --- WARNA
+    const count = {};
+    const addC = s => {
+        const re = new RegExp(KX_HEX_RE.source, 'g');
+        let m;
+        while ((m = re.exec(s || ''))) { const n = kxNormHex(m[0]); count[n] = (count[n] || 0) + 1; }
+    };
+    doc.querySelectorAll('style').forEach(st => addC(st.textContent));
+    doc.querySelectorAll('[style]').forEach(el => addC(el.getAttribute('style')));
+    KX_COLOR_ATTRS.forEach(at => doc.querySelectorAll('[' + at + ']').forEach(el => addC(el.getAttribute(at))));
+    F.color = Object.keys(count).sort((a, b) => count[b] - count[a]).slice(0, 30).map(h => ({ hex: h, current: h, count: count[h] }));
+
+    KX.fields = F;
+    KX.idx = IDX;
+}
+
+function kxSerialize() {
+    const clone = KX.doc.documentElement.cloneNode(true);
+    clone.querySelectorAll('[data-kx-id]').forEach(e => e.removeAttribute('data-kx-id'));
+    clone.removeAttribute('data-kx-id');
+    return '<!DOCTYPE html>\n' + clone.outerHTML;
+}
+
+/* ---------- Pemuatan sumber (GitHub / Supabase / file lokal) ---------- */
+async function kxEnsureList() {
+    if (typeof daftarUndanganSemua !== 'undefined' && daftarUndanganSemua.length === 0) await muatDaftarUndangan();
+}
+
+async function kxFetchHtml(item) {
+    const hit = KX.htmlCache[item.id];
+    if (hit) return hit;
+    const cfg = getGithubConfig();
+    let html = null, sha = null;
+    if (cfg && cfg.owner && cfg.repo && cfg.token && item.github_path) {
+        try {
+            const r = await fetch('https://api.github.com/repos/' + cfg.owner + '/' + cfg.repo + '/contents/' + item.github_path + '?ref=' + (cfg.branch || 'main'), {
+                headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json' }
+            });
+            if (r.ok) {
+                const j = await r.json();
+                sha = j.sha;
+                if (j.content && j.encoding === 'base64') html = base64ToUtf8(j.content);
+                else if (j.download_url) { const rr = await fetch(j.download_url + (j.download_url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now()); if (rr.ok) html = await rr.text(); }
+            }
+        } catch (e) { /* lanjut ke sumber berikutnya */ }
+    }
+    if (!html && item.github_raw_url) {
+        try { const r = await fetch(item.github_raw_url + '?t=' + Date.now()); if (r.ok) html = await r.text(); } catch (e) { }
+    }
+    if (!html) {
+        const { data } = await supabaseClient.from('digital_invitations').select('html_content').eq('id', item.id).single();
+        html = data && data.html_content;
+    }
+    if (!html || (html.trim().indexOf('<!-- GitHub File:') === 0 && html.trim().length < 200)) {
+        throw new Error('Isi file undangan tidak dapat dimuat. Periksa konfigurasi GitHub lalu klik Scan.');
+    }
+    const res = { html, sha };
+    KX.htmlCache[item.id] = res;
+    return res;
+}
+
+function kxPublicDirFor(path) {
+    return getBaseUrlUndangan() + '/' + String(path || '').replace(/^\/+/, '').replace(/[^/]*$/, '');
+}
+
+function kxPreviewBaseFor(path) {
+    const cfg = getGithubConfig();
+    if (!path || !cfg) return '';
+    if (cfg.baseUrl && cfg.baseUrl.trim()) return kxPublicDirFor(path);
+    if (cfg.owner && cfg.repo) return 'https://raw.githubusercontent.com/' + cfg.owner + '/' + cfg.repo + '/' + (cfg.branch || 'main') + '/' + String(path).replace(/^\/+/, '').replace(/[^/]*$/, '');
+    return '';
+}
+
+function kxMakeUniqueSlug(base) {
+    let slug = buatSlugDariTeks(base) || 'undangan-baru';
+    if (daftarUndanganSemua.some(i => i.slug === slug)) slug += '-' + Math.floor(100 + Math.random() * 900);
+    return slug;
+}
+
+function kxConfirmDiscard() {
+    return !KX.dirty || confirm('Perubahan di editor belum disimpan. Lanjutkan dan buang perubahan?');
+}
+
+function kxBeginSession(html, src, absDir) {
+    KX.src = src;
+    KX.previewBase = src.previewBase || '';
+    KX.assetPreview = {};
+    KX.hiddenIds = new Set();
+    KX.autoOverlay = new Set();
+    KX.partsInit = false;
+    KX.tab = 'text';
+    KX.q = '';
+    kxEl('kxSearch').value = '';
+    kxParse(html, absDir);
+    KX.savedSnap = kxSerialize();
+    KX.history = [KX.savedSnap];
+    KX.redo = [];
+    KX.dirty = false;
+    kxRenderAll();
+}
+
+async function kxMulaiEdit(id) {
+    if (!kxConfirmDiscard()) { kxPopulateSources(); return; }
+    await kxEnsureList();
+    const item = daftarUndanganSemua.find(x => String(x.id) === String(id));
+    if (!item) { kxToast('Undangan tidak ditemukan.', 'err'); return; }
+    kxSetLoading(true, 'Memuat ' + item.client_name + '...');
+    try {
+        const { html, sha } = await kxFetchHtml(item);
+        const targetPath = item.github_path || buildGithubFilePath(item.slug);
+        kxBeginSession(html, { mode: 'edit', item, name: item.client_name, slug: item.slug, targetPath, sha, previewBase: kxPreviewBaseFor(targetPath) }, null);
+        kxTutupGaleri();
+        kxToast('Siap diedit: ' + item.client_name, 'ok');
+    } catch (e) {
+        kxToast('Gagal memuat: ' + e.message, 'err');
+    } finally {
+        kxSetLoading(false);
+        kxPopulateSources();
+    }
+}
+
+async function bukaEditorVisual(id) {
+    switchAdminMenu('editor');
+    await kxMulaiEdit(id);
+}
+
+/* --- Dialog "pakai sebagai template" --- */
+function kxBukaDialogBaru(id) {
+    const item = daftarUndanganSemua.find(x => String(x.id) === String(id));
+    if (!item) return;
+    KX.pendingTemplate = item;
+    kxEl('kxNewTplName').textContent = item.client_name + ' (' + (item.github_path || item.slug) + ')';
+    kxEl('kxNewName').value = '';
+    kxEl('kxNewSlug').value = '';
+    KX.newSlugManual = false;
+    kxEl('kxNewPrefix').textContent = (getActiveGithubFolder() ? getActiveGithubFolder() + '/' : '');
+    kxEl('kxNewErr').classList.add('hidden');
+    kxEl('modalKxNew').classList.remove('hidden');
+    setTimeout(() => kxEl('kxNewName').focus(), 50);
+}
+
+function kxTutupDialogBaru() { kxEl('modalKxNew').classList.add('hidden'); }
+
+function kxNewAutoSlug() {
+    if (KX.newSlugManual) return;
+    kxEl('kxNewSlug').value = buatSlugDariTeks(kxEl('kxNewName').value);
+}
+
+function kxNewManualSlug() {
+    KX.newSlugManual = true;
+    const inp = kxEl('kxNewSlug');
+    inp.value = buatSlugDariTeks(inp.value);
+}
+
+async function kxKonfirmasiBaru() {
+    const name = kxEl('kxNewName').value.trim();
+    const slug = buatSlugDariTeks(kxEl('kxNewSlug').value);
+    const err = kxEl('kxNewErr');
+    const fail = m => { err.textContent = m; err.classList.remove('hidden'); };
+    if (!name) return fail('Nama klien wajib diisi.');
+    if (!slug) return fail('Slug tidak boleh kosong.');
+    if (daftarUndanganSemua.some(i => i.slug === slug)) return fail('Slug "' + slug + '" sudah dipakai undangan lain.');
+    if (!kxConfirmDiscard()) return;
+    const item = KX.pendingTemplate;
+    kxTutupDialogBaru();
+    kxSetLoading(true, 'Menyalin template ' + item.client_name + '...');
+    try {
+        const { html } = await kxFetchHtml(item);
+        const targetPath = buildGithubFilePath(slug);
+        const absDir = item.github_path ? kxPublicDirFor(item.github_path) : null;
+        kxBeginSession(html, { mode: 'new', name, slug, targetPath, category: item.theme_category || 'Pernikahan', previewBase: '', kind: 'template' }, absDir);
+        kxTutupGaleri();
+        kxToast('Template disalin. Ganti teks & foto, lalu klik "Lanjut Simpan".', 'ok');
+    } catch (e) {
+        kxToast('Gagal menyalin template: ' + e.message, 'err');
+    } finally {
+        kxSetLoading(false);
+        kxPopulateSources();
+    }
+}
+
+function kxMulaiDariHtml(html, kind, nameHint) {
+    if (!kxConfirmDiscard()) { kxPopulateSources(); return; }
+    const probe = new DOMParser().parseFromString(html, 'text/html');
+    let name = (nameHint || (probe.title || '')).replace(/undangan\s*(digital|pernikahan|walimatul\s*ursy)?/gi, '').replace(/the\s*wedding\s*of/gi, '').replace(/[-|:—]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!name || name.length < 3) name = 'Undangan Baru';
+    const slug = kxMakeUniqueSlug(name);
+    kxBeginSession(html, { mode: 'new', name, slug, targetPath: buildGithubFilePath(slug), category: 'Pernikahan', previewBase: '', kind }, null);
+    kxPopulateSources();
+}
+
+function kxOnFileChosen(ev) {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => kxMulaiDariHtml(String(reader.result), 'file', file.name.replace(/\.(html|htm)$/i, '').replace(/[-_]/g, ' '));
+    reader.readAsText(file, 'UTF-8');
+    ev.target.value = '';
+}
+
+function kxPilihDariSelect() {
+    const v = kxEl('kxSourceSelect').value;
+    if (!v) return;
+    if (v === '__builder') {
+        kxMulaiDariHtml(generateCompleteHtmlFromBuilder(false), 'builder', kxEl('bldGlobalTitle').value);
+    } else {
+        kxMulaiEdit(v);
+    }
+}
+
+function kxPopulateSources() {
+    const sel = kxEl('kxSourceSelect');
+    if (!sel) return;
+    const cur = KX.src && KX.src.mode === 'edit' ? String(KX.src.item.id) : '';
+    sel.innerHTML = '<option value="">— Pilih undangan untuk diedit —</option>' +
+        (typeof daftarUndanganSemua !== 'undefined' ? daftarUndanganSemua : []).map(i => '<option value="' + kxEsc(i.id) + '">' + kxEsc(i.client_name) + ' · ' + kxEsc(i.slug) + '</option>').join('') +
+        '<option value="__builder">🎨 Hasil Studio Builder saat ini</option>';
+    sel.value = cur;
+}
+
+function kxUpdateBadge() {
+    const b = kxEl('kxSourceBadge'), btn = kxEl('kxBtnSave');
+    if (!KX.src || !KX.doc) {
+        b.textContent = 'Belum ada undangan dimuat';
+        b.className = 'text-[9px] font-black uppercase tracking-wider bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full';
+        btn.innerHTML = '💾 Simpan';
+        return;
+    }
+    const dot = KX.dirty ? ' ● belum disimpan' : '';
+    if (KX.src.mode === 'edit') {
+        b.textContent = '✏️ Edit langsung: ' + KX.src.name + dot;
+        b.className = 'text-[9px] font-black tracking-wider bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full';
+        btn.innerHTML = '💾 Simpan ke GitHub';
+    } else {
+        b.textContent = '📑 Undangan baru: ' + KX.src.name + ' → ' + KX.src.slug + dot;
+        b.className = 'text-[9px] font-black tracking-wider bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full';
+        btn.innerHTML = '🚀 Lanjut Simpan Undangan Baru';
+    }
+}
+
+/* ---------- Render panel ---------- */
+function kxRenderAll() {
+    kxUpdateBadge();
+    kxRenderTabs();
+    kxRenderPanel();
+    kxRenderPreview();
+    kxUpdateModeButtons();
+}
+
+function kxRenderTabs() {
+    kxEl('kxTabs').innerHTML = KX_TABS.map(t => {
+        const n = KX.doc && KX.fields[t.id] ? KX.fields[t.id].length : null;
+        const active = KX.tab === t.id;
+        return '<button type="button" onclick="kxSwitchTab(\'' + t.id + '\')" class="py-2 rounded-xl transition flex flex-col items-center gap-0.5 ' + (active ? 'studio-tab-active' : 'text-slate-600 hover:text-slate-900') + '"><span>' + t.icon + '</span><span>' + t.label + (n !== null ? ' (' + n + ')' : '') + '</span></button>';
+    }).join('');
+}
+
+function kxSwitchTab(id) {
+    KX.tab = id;
+    kxRenderTabs();
+    kxRenderPanel();
+}
+
+function kxOnSearch(v) {
+    KX.q = v;
+    kxRenderPanel();
+}
+
+function kxRenderPanel() {
+    const body = kxEl('kxPanelBody');
+    kxEl('kxSearch').classList.toggle('hidden', !KX.doc || ['text', 'image', 'link'].indexOf(KX.tab) < 0);
+    if (!KX.doc) {
+        body.innerHTML = '<div class="text-center py-10 space-y-3"><div class="text-4xl">🎛️</div><h3 class="text-sm font-black text-slate-900">Edit undangan tanpa menyentuh kode</h3><p class="text-[11px] text-slate-500 max-w-xs mx-auto">Pilih undangan atau template dari GitHub. Semua teks, foto, link, tanggal, dan warna yang bisa diganti akan otomatis muncul di panel ini.</p><button onclick="kxBukaGaleri()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-4 py-2.5 rounded-xl">📑 Buka Galeri Template</button></div>';
+        return;
+    }
+    const top = body.scrollTop;
+    const fn = { text: kxHtmlText, image: kxHtmlImage, link: kxHtmlLink, date: kxHtmlDate, color: kxHtmlColor, tools: kxHtmlTools }[KX.tab];
+    body.innerHTML = fn();
+    body.scrollTop = top;
+}
+
+const KX_EMPTY = m => '<p class="text-center text-slate-400 italic text-[11px] py-6">' + m + '</p>';
+const KX_INPUT = 'w-full border border-slate-200 p-2 rounded-xl bg-white text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/30';
+
+function kxHtmlText() {
+    const q = KX.q.toLowerCase().trim();
+    const list = KX.fields.text;
+    if (!list.length) return KX_EMPTY('Tidak ada teks yang bisa diedit di file ini.');
+    const groups = [], map = {};
+    list.forEach((f, i) => {
+        if (q && f.value.toLowerCase().indexOf(q) < 0) return;
+        if (!map[f.sec.key]) { map[f.sec.key] = { label: f.sec.label, items: [] }; groups.push(map[f.sec.key]); }
+        map[f.sec.key].items.push([f, i]);
+    });
+    if (!groups.length) return KX_EMPTY('Tidak ada teks yang cocok dengan pencarian.');
+    const openAll = !!q || list.length <= 80;
+    return '<p class="text-[10px] text-slate-500">Ketik di kotak mana pun, pratinjau berubah langsung. Atau klik teks di pratinjau.</p>' + groups.map((g, gi) =>
+        '<details ' + (openAll || gi === 0 ? 'open' : '') + ' class="rounded-2xl border border-slate-200 bg-white"><summary class="cursor-pointer px-3 py-2 text-[11px] font-black text-slate-700 flex justify-between items-center"><span>📦 ' + kxEsc(g.label) + '</span><span class="text-[10px] font-mono text-slate-400">' + g.items.length + '</span></summary><div class="p-2.5 pt-0 space-y-2">' +
+        g.items.map(([f, i]) =>
+            '<div><span class="text-[9px] font-bold uppercase tracking-wider text-slate-400">' + kxTagLabel(f.el) + '</span><textarea id="kxf-text-' + i + '" rows="' + Math.max(1, Math.min(6, Math.ceil(f.value.length / 46))) + '" oninput="kxOnText(' + i + ',this.value)" onchange="kxCommitNow()" onfocus="kxHighlight(\'' + f.kx + '\',true)" class="' + KX_INPUT + '">' + kxEsc(f.value) + '</textarea></div>'
+        ).join('') + '</div></details>'
+    ).join('');
+}
+
+function kxThumb(f) {
+    const v = KX.assetPreview[f.value] || f.value;
+    if (!v) return '';
+    if (/^(data:|blob:|https?:|\/\/)/i.test(v)) return v;
+    try { return new URL(v, KX.previewBase || location.href).href; } catch (e) { return v; }
+}
+
+function kxCanUploadGithub() {
+    const cfg = getGithubConfig();
+    return !!(cfg && cfg.owner && cfg.repo && cfg.token && KX.src && KX.src.targetPath);
+}
+
+function kxHtmlImage() {
+    const q = KX.q.toLowerCase().trim();
+    const list = KX.fields.image;
+    const can = kxCanUploadGithub();
+    let html = '<label class="flex items-start gap-2 bg-indigo-50 border border-indigo-200 rounded-xl p-2.5 text-[10px] text-indigo-900 ' + (can ? '' : 'opacity-60') + '"><input type="checkbox" id="kxChkGhAsset" ' + (can ? 'checked' : 'disabled') + ' class="mt-0.5 rounded text-indigo-600"><span><strong>Simpan foto baru sebagai file di GitHub</strong> (folder assets/ milik undangan ini) agar file undangan tetap ringan. ' + (can ? 'Jika dimatikan, foto ditanam di dalam file .html.' : 'Hubungkan GitHub dulu; saat ini foto ditanam di dalam file .html.') + '</span></label>';
+    if (!list.length) return html + KX_EMPTY('Tidak ada gambar yang terdeteksi.');
+    let n = 0;
+    list.forEach((f, i) => {
+        if (q && (f.value + ' ' + f.label).toLowerCase().indexOf(q) < 0) return;
+        n++;
+        const isData = /^data:/i.test(f.value);
+        html += '<div id="kxf-image-' + i + '" class="flex gap-2.5 bg-white border border-slate-200 rounded-2xl p-2.5"><div class="w-16 h-16 flex-shrink-0 rounded-xl bg-slate-100 overflow-hidden border border-slate-200"><img src="' + kxEsc(kxThumb(f)) + '" class="w-full h-full object-cover" onerror="this.style.display=\'none\'"></div><div class="min-w-0 flex-1 space-y-1.5"><div class="text-[10px] font-bold text-slate-500 truncate">' + kxEsc(f.label) + '</div><input type="text" value="' + (isData ? '' : kxEsc(f.value)) + '" placeholder="' + (isData ? 'Gambar tertanam — tempel URL baru untuk mengganti' : 'https://...') + '" onchange="kxOnImageUrl(' + i + ',this.value)" onfocus="kxHighlight(\'' + f.kx + '\',true)" class="' + KX_INPUT + ' font-mono text-[10px]"><button type="button" onclick="kxPilihFotoUntuk(' + i + ')" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] px-2.5 py-1 rounded-lg">📤 Ganti Foto</button></div></div>';
+    });
+    return html + (n ? '' : KX_EMPTY('Tidak ada gambar yang cocok.'));
+}
+
+function kxLinkIcon(v) {
+    v = v.toLowerCase();
+    if (/maps|goo\.gl\/maps/.test(v)) return '📍';
+    if (/wa\.me|whatsapp/.test(v)) return '💬';
+    if (/youtube|youtu\.be/.test(v)) return '▶️';
+    if (/instagram/.test(v)) return '📷';
+    if (/^tel:/.test(v)) return '📞';
+    if (/^mailto:/.test(v)) return '✉️';
+    if (/calendar\.google/.test(v)) return '📆';
+    return '🔗';
+}
+
+function kxMetaVal(def) {
+    if (def.get) return def.get(KX.doc);
+    const el = KX.doc.head.querySelector(def.sel);
+    return el ? (el.getAttribute(def.attr) || '') : '';
+}
+
+function kxHtmlLink() {
+    const q = KX.q.toLowerCase().trim();
+    let html = '<div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2"><h4 class="text-[11px] font-black text-slate-800">🔎 Judul & Tampilan Saat Dibagikan</h4>' +
+        KX_META.map(m => '<div><label class="block text-[10px] font-bold text-slate-500 mb-0.5">' + m.label + '</label><input type="text" value="' + kxEsc(kxMetaVal(m)) + '" oninput="kxOnMeta(\'' + m.key + '\',this.value)" onchange="kxCommitNow()" class="' + KX_INPUT + '"></div>').join('') + '</div>';
+    const list = KX.fields.link;
+    let n = 0;
+    list.forEach((f, i) => {
+        if (q && (f.value + ' ' + f.label).toLowerCase().indexOf(q) < 0) return;
+        n++;
+        html += '<div id="kxf-link-' + i + '" class="bg-white border border-slate-200 rounded-2xl p-2.5 space-y-1"><div class="text-[10px] font-bold text-slate-600 truncate">' + kxLinkIcon(f.value) + ' ' + kxEsc(f.label) + '</div><input type="text" value="' + kxEsc(f.value) + '" onchange="kxOnLink(' + i + ',this.value,this)" onfocus="kxHighlight(\'' + f.kx + '\',true)" class="' + KX_INPUT + ' font-mono text-[10px]">' + (f.type === 'iframe' ? '<p class="text-[9px] text-slate-400">Tempel link YouTube biasa — otomatis diubah ke format embed.</p>' : '') + '</div>';
+    });
+    if (!n) html += KX_EMPTY(list.length ? 'Tidak ada link yang cocok.' : 'Tidak ada link/media yang terdeteksi.');
+    return html;
+}
+
+function kxIsoToLocalInput(v) {
+    const m = v.match(KX_ISO);
+    if (m) return { type: m[3] ? 'datetime-local' : 'date', value: m[3] ? m[1] + 'T' + m[3] : m[1] };
+    const ts = Date.parse(v);
+    if (isNaN(ts)) return { type: 'text', value: v };
+    const d = new Date(ts), p = n => String(n).padStart(2, '0');
+    return { type: 'datetime-local', value: d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) };
+}
+
+function kxHtmlDate() {
+    const list = KX.fields.date;
+    if (!list.length) return KX_EMPTY('Tidak ada tanggal / hitung mundur yang terdeteksi. Gunakan tab Teks untuk tanggal yang tertulis biasa, atau Alat → Cari & Ganti.');
+    return '<p class="text-[10px] text-slate-500">Tanggal yang dipakai hitung mundur dan pengingat di dalam undangan. Teks tanggal yang terlihat (mis. "Sabtu, 20 Desember") diganti lewat tab Teks.</p>' + list.map((f, i) => {
+        const inp = kxIsoToLocalInput(f.value);
+        return '<div id="kxf-date-' + i + '" class="bg-white border border-slate-200 rounded-2xl p-2.5 space-y-1"><div class="text-[10px] font-bold text-slate-600">' + kxEsc(f.label) + '</div><input type="' + inp.type + '" value="' + kxEsc(inp.value) + '" onchange="kxOnDate(' + i + ',this.value,this.type)" class="' + KX_INPUT + ' font-mono"><div class="text-[9px] text-slate-400 font-mono truncate">Nilai di file: ' + kxEsc(f.value) + '</div></div>';
+    }).join('');
+}
+
+function kxHtmlColor() {
+    const list = KX.fields.color;
+    if (!list.length) return KX_EMPTY('Tidak ada warna hex yang terdeteksi di CSS file ini.');
+    return '<p class="text-[10px] text-slate-500">Mengganti satu warna akan mengubahnya di seluruh halaman. Warna yang ditulis lewat class (mis. Tailwind) tidak terdeteksi.</p><div class="grid grid-cols-2 gap-2">' + list.map((f, i) =>
+        '<div class="bg-white border border-slate-200 rounded-2xl p-2.5 flex items-center gap-2"><input type="color" value="' + f.current + '" oninput="kxOnColor(' + i + ',this.value)" onchange="kxCommitNow()" class="w-10 h-10 rounded-lg border border-slate-200 cursor-pointer flex-shrink-0"><div class="min-w-0"><div id="kxcol-hex-' + i + '" class="text-[11px] font-mono font-bold text-slate-800">' + f.current + '</div><div class="text-[9px] text-slate-400">dipakai ' + f.count + '×</div></div></div>'
+    ).join('') + '</div>';
+}
+
+function kxHtmlTools() {
+    const parts = (KX.mode === 'edit' && KX.parts.length) ? KX.parts.map(p =>
+        '<label class="flex items-start gap-2 p-2 rounded-xl border border-slate-200 bg-white cursor-pointer"><input type="checkbox" ' + (KX.hiddenIds.has(p.kx) ? '' : 'checked') + ' onchange="kxTogglePart(\'' + p.kx + '\',!this.checked)" class="mt-0.5 rounded text-emerald-600"><span class="min-w-0"><span class="text-[11px] font-bold text-slate-800">' + kxEsc(p.label) + '</span>' + (p.overlay ? ' <span class="text-[9px] bg-amber-100 text-amber-800 px-1.5 rounded-full font-bold">layar penuh</span>' : '') + '<br><span class="text-[10px] text-slate-400 truncate block">' + kxEsc(p.snippet) + '</span></span></label>'
+    ).join('') : KX_EMPTY(KX.mode === 'edit' ? 'Daftar bagian muncul setelah pratinjau selesai dimuat.' : 'Tersedia di Mode Edit.');
+    return '<div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2"><h4 class="text-[11px] font-black text-slate-800">🔍 Cari & Ganti Massal</h4><p class="text-[10px] text-slate-500">Cocok untuk mengganti nama pasangan, nomor WA/rekening, atau tanggal yang muncul di banyak tempat sekaligus.</p>' +
+        '<input id="kxFind" type="text" placeholder="Cari teks..." class="' + KX_INPUT + '"><input id="kxReplace" type="text" placeholder="Ganti dengan..." class="' + KX_INPUT + '">' +
+        '<div class="grid grid-cols-2 gap-1 text-[10px] font-bold text-slate-600"><label class="flex items-center gap-1"><input type="checkbox" id="kxScText" checked> Teks halaman</label><label class="flex items-center gap-1"><input type="checkbox" id="kxScAttr" checked> Link, alt & atribut</label><label class="flex items-center gap-1"><input type="checkbox" id="kxScCss"> CSS / style</label><label class="flex items-center gap-1"><input type="checkbox" id="kxScJs"> Di dalam script</label></div>' +
+        '<label class="flex items-center gap-1 text-[10px] font-bold text-slate-600"><input type="checkbox" id="kxCase"> Peka huruf besar/kecil</label>' +
+        '<div class="flex gap-2"><button type="button" onclick="kxFindReplace(false)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px] px-3 py-1.5 rounded-lg border border-slate-200">Hitung</button><button type="button" onclick="kxFindReplace(true)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg">Ganti Semua</button></div><p id="kxFrResult" class="text-[10px] font-bold text-indigo-700"></p></div>' +
+        '<div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2"><h4 class="text-[11px] font-black text-slate-800">👁️ Tampilkan / Sembunyikan Bagian</h4><p class="text-[10px] text-slate-500">Hanya memengaruhi pratinjau, bukan hasil file. Berguna bila sampul layar penuh menutupi isi undangan.</p><div class="space-y-1.5">' + parts + '</div></div>';
+}
+
+/* ---------- Pratinjau ---------- */
+function kxBuildPreviewHtml(edit) {
+    const pdoc = new DOMParser().parseFromString('<!DOCTYPE html>' + KX.doc.documentElement.outerHTML, 'text/html');
+    if (KX.previewBase && !pdoc.querySelector('base[href]')) {
+        const b = pdoc.createElement('base');
+        b.setAttribute('href', KX.previewBase);
+        pdoc.head.insertBefore(b, pdoc.head.firstChild);
+    }
+    if (edit) {
+        const st = pdoc.createElement('style');
+        st.id = 'kx-editor-style';
+        st.textContent = KX_EDITOR_CSS;
+        pdoc.head.appendChild(st);
+    } else {
+        const sc = pdoc.createElement('script');
+        sc.textContent = "document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^=\"#\"]');if(a){e.preventDefault();var id=a.getAttribute('href').slice(1);var t=id&&document.getElementById(id);if(t)t.scrollIntoView({behavior:'smooth'});}},true);";
+        pdoc.body.appendChild(sc);
+    }
+    let html = '<!DOCTYPE html>\n' + pdoc.documentElement.outerHTML;
+    Object.keys(KX.assetPreview).forEach(rel => { if (html.indexOf(rel) >= 0) html = html.split(rel).join(KX.assetPreview[rel]); });
+    return html;
+}
+
+function kxPreviewDoc() {
+    if (KX.mode !== 'edit') return null;
+    try { const d = kxEl('kxIframe').contentDocument; return d && d.body ? d : null; } catch (e) { return null; }
+}
+
+function kxRenderPreview() {
+    const ifr = kxEl('kxIframe'), empty = kxEl('kxCanvasEmpty');
+    if (!KX.doc) { ifr.classList.add('hidden'); empty.classList.remove('hidden'); return; }
+    ifr.classList.remove('hidden');
+    empty.classList.add('hidden');
+    const edit = KX.mode === 'edit';
+    let sy = null;
+    try { if (KX.lastRenderMode === 'edit' && ifr.contentWindow) sy = ifr.contentWindow.scrollY; } catch (e) { }
+    ifr.onload = () => kxAfterPreviewLoad(sy);
+    ifr.setAttribute('sandbox', edit ? 'allow-same-origin allow-forms' : 'allow-scripts allow-forms allow-popups allow-modals');
+    ifr.srcdoc = kxBuildPreviewHtml(edit);
+    KX.lastRenderMode = edit ? 'edit' : 'live';
+}
+
+function kxScheduleRender() {
+    clearTimeout(KX.renderTimer);
+    KX.renderTimer = setTimeout(kxRenderPreview, 700);
+}
+
+function kxAfterPreviewLoad(sy) {
+    if (KX.mode !== 'edit') return;
+    const d = kxPreviewDoc();
+    if (!d) return;
+    const w = d.defaultView;
+    if (!KX.partsInit && w.innerWidth > 100) {
+        d.querySelectorAll('body *').forEach(el => {
+            let cs;
+            try { cs = w.getComputedStyle(el); } catch (e) { return; }
+            if (cs.position === 'fixed') {
+                const r = el.getBoundingClientRect();
+                if (r.width >= w.innerWidth * 0.9 && r.height >= w.innerHeight * 0.9) {
+                    const kx = el.getAttribute('data-kx-id');
+                    KX.hiddenIds.add(kx);
+                    KX.autoOverlay.add(kx);
+                }
+            }
+        });
+        KX.partsInit = true;
+    }
+    KX.parts = Array.prototype.filter.call(d.body.children, e => ['SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT', 'TEMPLATE'].indexOf(e.tagName) < 0).slice(0, 40).map(e => ({
+        kx: e.getAttribute('data-kx-id'), label: kxDescribe(e),
+        snippet: (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60) || '(tanpa teks)',
+        overlay: KX.autoOverlay.has(e.getAttribute('data-kx-id'))
+    }));
+    KX.autoOverlay.forEach(kx => {
+        if (!KX.parts.some(p => p.kx === kx)) {
+            const el = d.querySelector('[data-kx-id="' + kx + '"]');
+            if (el) KX.parts.push({ kx, label: kxDescribe(el), snippet: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60), overlay: true });
+        }
+    });
+    KX.hiddenIds.forEach(kx => { const el = d.querySelector('[data-kx-id="' + kx + '"]'); if (el) el.setAttribute('data-kx-hidden', '1'); });
+    kxAttachHandlers(d);
+    if (sy) w.scrollTo(0, sy);
+    if (KX.tab === 'tools') kxRenderPanel();
+}
+
+function kxTogglePart(kx, hide) {
+    if (hide) KX.hiddenIds.add(kx); else KX.hiddenIds.delete(kx);
+    const d = kxPreviewDoc();
+    const el = d && d.querySelector('[data-kx-id="' + kx + '"]');
+    if (el) { if (hide) el.setAttribute('data-kx-hidden', '1'); else el.removeAttribute('data-kx-hidden'); }
+}
+
+function kxSetMode(mode) {
+    if (!KX.doc) { KX.mode = mode; kxUpdateModeButtons(); return; }
+    KX.mode = mode;
+    kxUpdateModeButtons();
+    kxRenderPreview();
+    if (KX.tab === 'tools') kxRenderPanel();
+}
+
+function kxUpdateModeButtons() {
+    const a = 'text-[10px] font-bold px-2.5 py-1 rounded-lg studio-tab-active', n = 'text-[10px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700';
+    kxEl('kxBtnModeEdit').className = KX.mode === 'edit' ? a : n;
+    kxEl('kxBtnModeLive').className = KX.mode === 'live' ? a : n;
+}
+
+function kxSetDevice(dev) {
+    KX.device = dev;
+    kxEl('kxIframe').style.maxWidth = dev === 'mobile' ? '390px' : '100%';
+    kxEl('kxBtnDevMobile').className = 'text-[10px] font-bold px-2.5 py-1 rounded-lg ' + (dev === 'mobile' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700');
+    kxEl('kxBtnDevDesktop').className = 'text-[10px] font-bold px-2.5 py-1 rounded-lg ' + (dev !== 'mobile' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700');
+}
+
+function kxHighlight(kx, scroll) {
+    const d = kxPreviewDoc();
+    if (!d) return;
+    d.querySelectorAll('.kx-selected').forEach(e => e.classList.remove('kx-selected'));
+    const el = d.querySelector('[data-kx-id="' + kx + '"]');
+    if (!el) return;
+    el.classList.add('kx-selected');
+    if (scroll) {
+        const w = d.defaultView, r = el.getBoundingClientRect();
+        if (r.width || r.height) w.scrollTo({ top: Math.max(0, r.top + w.scrollY - w.innerHeight * 0.3), behavior: 'smooth' });
+    }
+}
+
+/* ---------- Interaksi klik di kanvas ---------- */
+function kxPick(t, preferImage) {
+    if (t && t.nodeType !== 1) t = t.parentElement;
+    for (let el = t; el && el.tagName && el.tagName !== 'BODY' && el.tagName !== 'HTML'; el = el.parentElement) {
+        const kx = el.getAttribute('data-kx-id');
+        if (preferImage) { if (KX.idx.image[kx]) return { type: 'image', el, kx }; continue; }
+        if (el.tagName === 'IMG' && KX.idx.image[kx]) return { type: 'image', el, kx };
+        if (KX.idx.text[kx]) return { type: 'text', el, kx };
+        if (KX.idx.image[kx]) return { type: 'image', el, kx };
+    }
+    const a = t && t.closest ? t.closest('a[href]') : null;
+    if (a && KX.idx.link[a.getAttribute('data-kx-id')]) return { type: 'link', el: a, kx: a.getAttribute('data-kx-id') };
+    return null;
+}
+
+function kxAttachHandlers(d) {
+    if (d.__kxBound) return;
+    d.__kxBound = true;
+    let hov = null;
+    d.addEventListener('mouseover', e => {
+        const p = kxPick(e.target, e.altKey);
+        if (hov) hov.classList.remove('kx-hover');
+        hov = p ? p.el : null;
+        if (hov) hov.classList.add('kx-hover');
+    }, true);
+    d.addEventListener('click', e => {
+        if (e.target.closest && e.target.closest('[contenteditable]')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const p = kxPick(e.target, e.altKey);
+        if (p) kxSelectFromCanvas(p);
+    }, true);
+    d.addEventListener('dblclick', e => {
+        const p = kxPick(e.target, false);
+        if (p && p.type === 'text') kxInlineEdit(p.el);
+    }, true);
+    d.addEventListener('submit', e => e.preventDefault(), true);
+}
+
+function kxSelectFromCanvas(p) {
+    const list = KX.idx[p.type][p.kx];
+    kxSelectField(p.type, list[0]);
+    const a = p.el.closest ? p.el.closest('a[href]') : null;
+    const banner = kxEl('kxBanner');
+    if (a && p.type !== 'link' && KX.idx.link[a.getAttribute('data-kx-id')]) {
+        const li = KX.idx.link[a.getAttribute('data-kx-id')][0];
+        banner.innerHTML = '🔗 Elemen ini adalah link. <button type="button" onclick="kxSelectField(\'link\',' + li + ')" class="font-bold underline">Edit tujuan link-nya</button>';
+        banner.classList.remove('hidden');
+    } else {
+        banner.classList.add('hidden');
+    }
+}
+
+function kxSelectField(type, i) {
+    if (i == null) return;
+    KX.tab = type;
+    KX.q = '';
+    kxEl('kxSearch').value = '';
+    kxRenderTabs();
+    kxRenderPanel();
+    const f = KX.fields[type][i];
+    if (f) kxHighlight(f.kx, false);
+    const el = kxEl('kxf-' + type + '-' + i);
+    if (!el) return;
+    const det = el.closest('details');
+    if (det) det.open = true;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const box = type === 'text' ? el : el;
+    box.classList.add('kx-flash');
+    setTimeout(() => box.classList.remove('kx-flash'), 1400);
+    if (type === 'text') { el.focus(); try { el.setSelectionRange(0, el.value.length); } catch (e) { } }
+}
+
+function kxInlineEdit(el) {
+    const kx = el.getAttribute('data-kx-id');
+    const ids = KX.idx.text[kx] || [];
+    const onlyText = Array.prototype.every.call(el.childNodes, n => n.nodeType === 3 || n.nodeType === 8);
+    if (ids.length !== 1 || !onlyText) {
+        kxToast('Bagian ini berisi beberapa teks — ubah lewat panel Teks.');
+        if (ids.length) kxSelectField('text', ids[0]);
+        return;
+    }
+    const i = ids[0], f = KX.fields.text[i];
+    el.contentEditable = 'plaintext-only';
+    if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
+    el.focus();
+    const d = el.ownerDocument, w = d.defaultView;
+    const r = d.createRange();
+    r.selectNodeContents(el);
+    const sel = w.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    const onInput = () => {
+        const v = el.textContent.replace(/\s+/g, ' ').trim();
+        f.value = v;
+        f.node.nodeValue = f.lead + v + f.trail;
+        const ta = kxEl('kxf-text-' + i);
+        if (ta) ta.value = v;
+        kxScheduleCommit();
+    };
+    const onKey = ev => { if (ev.key === 'Enter') { ev.preventDefault(); el.blur(); } };
+    el.addEventListener('input', onInput);
+    el.addEventListener('keydown', onKey);
+    el.addEventListener('blur', () => {
+        el.removeAttribute('contenteditable');
+        el.removeEventListener('input', onInput);
+        el.removeEventListener('keydown', onKey);
+        const pn = el.childNodes[f.idx];
+        if (!pn || pn.nodeType !== 3) el.textContent = f.lead + f.value + f.trail;
+        kxCommitNow();
+    }, { once: true });
+}
+
+/* ---------- Penerapan edit ---------- */
+function kxAfterEditLive() { if (KX.mode === 'live') kxScheduleRender(); }
+
+function kxOnText(i, val) {
+    const f = KX.fields.text[i];
+    f.value = val;
+    f.node.nodeValue = f.lead + val + f.trail;
+    const d = kxPreviewDoc();
+    if (d) {
+        const pe = d.querySelector('[data-kx-id="' + f.kx + '"]');
+        const pn = pe && pe.childNodes[f.idx];
+        if (pn && pn.nodeType === 3) pn.nodeValue = f.lead + val + f.trail; else kxScheduleRender();
+    } else kxAfterEditLive();
+    kxScheduleCommit();
+}
+
+function kxEncCssUrl(v) {
+    return /[\s()'"]/.test(v) ? v.replace(/ /g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27').replace(/"/g, '%22') : v;
+}
+
+function kxImgReplaceIn(doc, f, oldV, newV) {
+    const el = doc.querySelector('[data-kx-id="' + f.kx + '"]');
+    if (!el) return false;
+    if (f.type === 'img') {
+        el.setAttribute(f.attr, newV);
+        if (f.attr === 'src') el.removeAttribute('srcset');
+        return true;
+    }
+    const nv = kxEncCssUrl(newV);
+    if (f.type === 'bgstyle') { el.setAttribute('style', (el.getAttribute('style') || '').split(oldV).join(nv)); return true; }
+    if (f.type === 'bgcss') { el.textContent = el.textContent.split(oldV).join(nv); return true; }
+    return false;
+}
+
+function kxApplyImage(i, newVal, previewVal) {
+    const f = KX.fields.image[i];
+    const curPv = KX.assetPreview[f.value] || f.value;
+    const newPv = previewVal || KX.assetPreview[newVal] || newVal;
+    if (previewVal && previewVal !== newVal) KX.assetPreview[newVal] = previewVal;
+    kxImgReplaceIn(KX.doc, f, f.value, newVal);
+    const pd = kxPreviewDoc();
+    if (pd) kxImgReplaceIn(pd, f, curPv, newPv); else kxAfterEditLive();
+    f.value = f.type === 'img' ? newVal : kxEncCssUrl(newVal);
+    kxScheduleCommit();
+}
+
+function kxOnImageUrl(i, val) {
+    val = val.trim();
+    if (!val) return;
+    kxApplyImage(i, val, null);
+    kxCommitNow();
+    kxRenderPanel();
+}
+
+function kxPilihFotoUntuk(i) {
+    KX.pendingImg = i;
+    const inp = kxEl('kxImgFile');
+    inp.value = '';
+    inp.click();
+}
+
+function kxCompressImage(file) {
+    return new Promise((resolve, reject) => {
+        if (!/^image\//.test(file.type)) return reject(new Error('File harus berupa gambar.'));
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file.'));
+        reader.onload = () => {
+            if (/svg|gif/.test(file.type)) return resolve({ dataUrl: reader.result, ext: file.type.indexOf('svg') >= 0 ? 'svg' : 'gif' });
+            const img = new Image();
+            img.onerror = () => reject(new Error('Gambar tidak dapat dibaca.'));
+            img.onload = () => {
+                const MAX = 1600;
+                const s = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+                const w = Math.round(img.naturalWidth * s), h = Math.round(img.naturalHeight * s);
+                const c = document.createElement('canvas');
+                c.width = w; c.height = h;
+                const ctx = c.getContext('2d');
+                const isPng = file.type === 'image/png';
+                if (!isPng) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve({ dataUrl: c.toDataURL(isPng ? 'image/png' : 'image/jpeg', 0.84), ext: isPng ? 'png' : 'jpg' });
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+async function kxPushBinary(path, base64, message) {
+    const cfg = getGithubConfig();
+    const res = await fetch('https://api.github.com/repos/' + cfg.owner + '/' + cfg.repo + '/contents/' + path, {
+        method: 'PUT',
+        headers: { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, content: base64, branch: cfg.branch || 'main' })
+    });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.message || 'Upload aset ke GitHub gagal.');
+    return j;
+}
+
+async function kxUploadAsset(name, dataUrl, ext) {
+    const dir = KX.src.targetPath.replace(/[^/]*$/, '');
+    const base = name.replace(/\.[^.]+$/, '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'foto';
+    const fileName = base + '-' + Date.now().toString(36) + '.' + ext;
+    await kxPushBinary(dir + 'assets/' + fileName, dataUrl.split(',')[1], 'Tambah aset ' + fileName + ' untuk ' + KX.src.name);
+    return 'assets/' + fileName;
+}
+
+async function kxOnImgFileChosen(ev) {
+    const file = ev.target.files[0];
+    const i = KX.pendingImg;
+    if (!file || i == null) return;
+    try {
+        kxToast('Memproses foto...');
+        const { dataUrl, ext } = await kxCompressImage(file);
+        let rel = dataUrl;
+        const chk = kxEl('kxChkGhAsset');
+        if (chk && chk.checked && kxCanUploadGithub()) {
+            try { kxToast('Mengunggah foto ke GitHub...'); rel = await kxUploadAsset(file.name, dataUrl, ext); }
+            catch (e) { kxToast('Upload GitHub gagal, foto ditanam di file: ' + e.message, 'err'); rel = dataUrl; }
+        }
+        kxApplyImage(i, rel, rel === dataUrl ? null : dataUrl);
+        kxCommitNow();
+        kxRenderPanel();
+        kxToast('Foto diganti.', 'ok');
+    } catch (e) {
+        kxToast(e.message, 'err');
+    }
+}
+
+function kxOnLink(i, val, inputEl) {
+    const f = KX.fields.link[i];
+    let v = val.trim();
+    if (f.type === 'iframe') { v = extractYoutubeEmbedUrl(v); if (inputEl) inputEl.value = v; }
+    f.value = v;
+    f.el.setAttribute(f.attr, v);
+    const d = kxPreviewDoc();
+    const pe = d && d.querySelector('[data-kx-id="' + f.kx + '"]');
+    if (pe) pe.setAttribute(f.attr, v); else kxAfterEditLive();
+    kxScheduleCommit();
+}
+
+function kxOnMeta(key, val) {
+    const def = KX_META.find(m => m.key === key);
+    if (def.set) def.set(KX.doc, val);
+    else {
+        let el = KX.doc.head.querySelector(def.sel);
+        if (!el) {
+            el = KX.doc.createElement(def.mk[0]);
+            Object.keys(def.mk[1]).forEach(k => el.setAttribute(k, def.mk[1][k]));
+            KX.doc.head.appendChild(el);
+        }
+        el.setAttribute(def.attr, val);
+    }
+    kxScheduleCommit();
+}
+
+function kxOnDate(i, val, type) {
+    const f = KX.fields.date[i];
+    if (!val) return;
+    const old = f.value;
+    const m = old.match(KX_ISO);
+    let nv;
+    if (type === 'date') nv = val;
+    else if (m) nv = m[1] === undefined ? val : val.slice(0, 10) + (m[2] || 'T') + val.slice(11, 16) + (m[4] !== undefined ? ':' + (m[4] || '00') : '') + (m[5] || '');
+    else nv = val + ':00';
+    if (type === 'datetime-local' && m && !m[3]) nv = val.slice(0, 10);
+    if (f.type === 'attr') {
+        f.el.setAttribute(f.attr, nv);
+        const d = kxPreviewDoc();
+        const pe = d && d.querySelector('[data-kx-id="' + f.kx + '"]');
+        if (pe) pe.setAttribute(f.attr, nv);
+    } else {
+        f.el.textContent = f.el.textContent.split(old).join(nv);
+    }
+    f.value = nv;
+    kxAfterEditLive();
+    kxScheduleCommit();
+    kxCommitNow();
+}
+
+function kxRecolor(doc, oldN, newHex) {
+    const sub = s => s.replace(new RegExp(KX_HEX_RE.source, 'g'), m => kxNormHex(m) === oldN ? newHex : m);
+    doc.querySelectorAll('style').forEach(st => { const t = st.textContent, n = sub(t); if (n !== t) st.textContent = n; });
+    doc.querySelectorAll('[style]').forEach(el => { const t = el.getAttribute('style'), n = sub(t); if (n !== t) el.setAttribute('style', n); });
+    KX_COLOR_ATTRS.forEach(at => doc.querySelectorAll('[' + at + ']').forEach(el => { const t = el.getAttribute(at), n = sub(t); if (n !== t) el.setAttribute(at, n); }));
+}
+
+function kxOnColor(i, hex) {
+    const f = KX.fields.color[i];
+    const old = kxNormHex(f.current), nh = kxNormHex(hex);
+    kxRecolor(KX.doc, old, nh);
+    const d = kxPreviewDoc();
+    if (d) kxRecolor(d, old, nh); else kxAfterEditLive();
+    f.current = nh;
+    const lbl = kxEl('kxcol-hex-' + i);
+    if (lbl) lbl.textContent = nh;
+    kxScheduleCommit();
+}
+
+/* ---------- Cari & ganti massal ---------- */
+function kxReplaceInDoc(doc, re, rep, sc, apply) {
+    let count = 0;
+    const handle = s => {
+        const m = s.match(re);
+        if (!m) return s;
+        count += m.length;
+        return apply ? s.replace(re, () => rep) : s;
+    };
+    if (sc.text) {
+        const w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), nodes = [];
+        while (w.nextNode()) nodes.push(w.currentNode);
+        nodes.forEach(n => {
+            const p = n.parentElement;
+            if (!p || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].indexOf(p.tagName) >= 0) return;
+            const nv = handle(n.nodeValue);
+            if (apply && nv !== n.nodeValue) n.nodeValue = nv;
+        });
+        const tt = doc.querySelector('title');
+        if (tt) { const nv = handle(tt.textContent); if (apply && nv !== tt.textContent) tt.textContent = nv; }
+    }
+    if (sc.attr) {
+        doc.querySelectorAll('*').forEach(el => {
+            Array.prototype.slice.call(el.attributes).forEach(a => {
+                if (a.name === 'data-kx-id' || a.name === 'style' || a.name.indexOf('on') === 0) return;
+                const nv = handle(a.value);
+                if (apply && nv !== a.value) el.setAttribute(a.name, nv);
+            });
+        });
+    }
+    if (sc.css) {
+        doc.querySelectorAll('style').forEach(st => { const nv = handle(st.textContent); if (apply && nv !== st.textContent) st.textContent = nv; });
+        doc.querySelectorAll('[style]').forEach(el => { const v = el.getAttribute('style'), nv = handle(v); if (apply && nv !== v) el.setAttribute('style', nv); });
+    }
+    if (sc.js) {
+        doc.querySelectorAll('script').forEach(s => { const nv = handle(s.textContent); if (apply && nv !== s.textContent) s.textContent = nv; });
+    }
+    return count;
+}
+
+function kxFindReplace(apply) {
+    const find = kxEl('kxFind').value, rep = kxEl('kxReplace').value;
+    const out = kxEl('kxFrResult');
+    if (!find) { out.textContent = 'Isi kolom "Cari" terlebih dahulu.'; return; }
+    const sc = { text: kxEl('kxScText').checked, attr: kxEl('kxScAttr').checked, css: kxEl('kxScCss').checked, js: kxEl('kxScJs').checked };
+    const re = new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), kxEl('kxCase').checked ? 'g' : 'gi');
+    const count = kxReplaceInDoc(KX.doc, re, rep, sc, apply);
+    if (!apply) { out.textContent = count + ' kemunculan ditemukan.'; return; }
+    if (!count) { out.textContent = 'Tidak ada yang diganti.'; return; }
+    const d = kxPreviewDoc();
+    if (d) kxReplaceInDoc(d, re, rep, sc, true); else kxAfterEditLive();
+    kxScan();
+    kxRenderTabs();
+    kxCommitNow();
+    out.textContent = '✓ ' + count + ' kemunculan diganti.';
+}
+
+/* ---------- Riwayat (undo/redo) ---------- */
+function kxScheduleCommit() {
+    clearTimeout(KX.commitTimer);
+    KX.commitTimer = setTimeout(kxCommitNow, 700);
+    if (!KX.dirty) { KX.dirty = true; kxUpdateBadge(); }
+}
+
+function kxCommitNow() {
+    clearTimeout(KX.commitTimer);
+    if (!KX.doc) return;
+    const snap = kxSerialize();
+    if (snap !== KX.history[KX.history.length - 1]) {
+        KX.history.push(snap);
+        KX.redo = [];
+        const max = snap.length > 2e6 ? 6 : 25;
+        while (KX.history.length > max) KX.history.shift();
+    }
+    KX.dirty = snap !== KX.savedSnap;
+    kxUpdateBadge();
+}
+
+function kxRestore(snap) {
+    kxParse(snap, null);
+    KX.dirty = snap !== KX.savedSnap;
+    kxRenderAll();
+}
+
+function kxUndo() {
+    if (!KX.doc) return;
+    kxCommitNow();
+    if (KX.history.length < 2) { kxToast('Tidak ada yang bisa di-undo.'); return; }
+    KX.redo.push(KX.history.pop());
+    kxRestore(KX.history[KX.history.length - 1]);
+}
+
+function kxRedo() {
+    if (!KX.doc || !KX.redo.length) return;
+    const s = KX.redo.pop();
+    KX.history.push(s);
+    kxRestore(s);
+}
+
+/* ---------- Simpan ---------- */
+function kxDownload() {
+    if (!KX.doc) return;
+    const blob = new Blob([kxSerialize()], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (KX.src ? KX.src.slug : 'undangan') + '.html';
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+async function kxSimpan() {
+    if (!KX.doc || !KX.src) { kxToast('Muat undangan terlebih dahulu.'); return; }
+    kxCommitNow();
+    if (KX.src.mode === 'new') return kxKirimKeForm();
+    const item = KX.src.item, html = kxSerialize();
+    const cfg = getGithubConfig();
+    const hasGh = !!(cfg && cfg.owner && cfg.repo && cfg.token);
+    if (item.github_path && !hasGh) {
+        kxToast('Undangan ini tersimpan di GitHub. Hubungkan GitHub dulu.', 'err');
+        bukaModalGithubConfig();
+        return;
+    }
+    const btn = kxEl('kxBtnSave');
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Menyimpan...';
+    try {
+        const payload = { html_content: html };
+        if (hasGh) {
+            const gh = await pushFileHtmlKeGithub(KX.src.targetPath, html, 'Edit visual undangan ' + item.client_name + ' (' + KX.src.targetPath + ')', item.github_sha || KX.src.sha || null);
+            payload.github_path = gh.path;
+            payload.github_sha = gh.sha;
+            payload.github_raw_url = gh.rawUrl;
+        }
+        const { error } = await supabaseClient.from('digital_invitations').update(payload).eq('id', item.id);
+        if (error) throw new Error('File masuk GitHub, tetapi database gagal diperbarui: ' + error.message);
+        delete KX.htmlCache[item.id];
+        KX.savedSnap = html;
+        KX.dirty = false;
+        await muatDaftarUndangan();
+        KX.src.item = daftarUndanganSemua.find(x => String(x.id) === String(item.id)) || item;
+        kxToast('Tersimpan' + (hasGh ? ' ke GitHub: ' + KX.src.targetPath : ' (database)') + '.', 'ok');
+    } catch (e) {
+        kxToast(e.message, 'err');
+    } finally {
+        btn.disabled = false;
+        kxUpdateBadge();
+    }
+}
+
+function kxKirimKeForm() {
+    const html = kxSerialize(), s = KX.src;
+    switchAdminMenu('manager');
+    resetFormUndangan();
+    uploadedHtmlContent = html;
+    kxEl('inputClientName').value = s.name;
+    kxEl('chkAutoSlug').checked = false;
+    kxEl('inputSlug').value = s.slug;
+    if (s.category) kxEl('inputThemeCategory').value = s.category;
+    kxEl('lblNamaFileHtml').innerText = '✏️ Hasil Editor Visual: ' + s.slug + '.html';
+    kxEl('lblUkuranFileHtml').innerText = 'Ukuran: ' + (html.length / 1024).toFixed(1) + ' KB — siap di-commit ke GitHub';
+    kxEl('boxStatusHtmlReady').classList.remove('hidden');
+    kxEl('lblHtmlCharCount').innerText = html.length.toLocaleString('id-ID');
+    updatePreviewLinkText();
+    KX.savedSnap = html;
+    KX.dirty = false;
+    kxUpdateBadge();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    kxToast('Atur masa sewa lalu klik "Simpan ke GitHub & Terbitkan Link".', 'ok');
+}
+
+/* ---------- Galeri template ---------- */
+function kxGetStars() { try { return JSON.parse(localStorage.getItem('kayuna_template_ids') || '[]').map(String); } catch (e) { return []; } }
+
+function kxToggleStar(id) {
+    const st = kxGetStars(), k = String(id), i = st.indexOf(k);
+    if (i >= 0) st.splice(i, 1); else st.push(k);
+    try { localStorage.setItem('kayuna_template_ids', JSON.stringify(st)); } catch (e) { }
+    kxRenderGaleri();
+}
+
+async function kxBukaGaleri() {
+    await kxEnsureList();
+    kxEl('modalKxGaleri').classList.remove('hidden');
+    kxRenderGaleri();
+}
+
+function kxTutupGaleri() { kxEl('modalKxGaleri').classList.add('hidden'); }
+
+function kxStaticPreviewHtml(html, item) {
+    const base = item.github_path ? kxPreviewBaseFor(item.github_path) : '';
+    const inject = (base ? '<base href="' + base + '">' : '') + '<style>' + KX_EDITOR_CSS + '</style>';
+    if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, m => m + inject);
+    return inject + html;
+}
+
+function kxRenderGaleri() {
+    const grid = kxEl('kxGaleriGrid');
+    const q = kxEl('kxGalSearch').value.toLowerCase().trim();
+    const only = kxEl('kxGalStar').checked;
+    const stars = kxGetStars();
+    const list = daftarUndanganSemua.filter(i => (!only || stars.indexOf(String(i.id)) >= 0) && (!q || ((i.client_name || '') + ' ' + (i.slug || '') + ' ' + (i.github_path || '')).toLowerCase().indexOf(q) >= 0));
+    if (!list.length) {
+        grid.innerHTML = '<div class="col-span-full text-center py-16 text-xs text-slate-400 italic">' + (only ? 'Belum ada template berbintang ⭐.' : 'Tidak ada undangan ditemukan. Klik "Scan" untuk memuat file dari GitHub.') + '</div>';
+        return;
+    }
+    grid.innerHTML = list.map(i => {
+        const starred = stars.indexOf(String(i.id)) >= 0;
+        return '<div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm flex flex-col"><div class="relative h-[300px] bg-slate-100 overflow-hidden" data-kx-thumb="' + kxEsc(i.id) + '"><div data-kx-spin class="absolute inset-0 flex items-center justify-center text-[11px] text-slate-400">⏳ Memuat...</div><iframe sandbox="" class="absolute top-0 left-0 border-0 bg-white pointer-events-none" style="width:390px;height:700px;transform-origin:top left;"></iframe></div><div class="p-3 space-y-2"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="text-xs font-black text-slate-900 truncate">' + kxEsc(i.client_name) + '</div><div class="text-[10px] font-mono text-slate-400 truncate">' + kxEsc(i.github_path || i.slug) + '</div></div><button type="button" onclick="kxToggleStar(\'' + kxEsc(i.id) + '\')" class="text-lg leading-none flex-shrink-0" title="Tandai sebagai template">' + (starred ? '⭐' : '☆') + '</button></div><div class="grid grid-cols-2 gap-1.5"><button type="button" onclick="kxMulaiEdit(\'' + kxEsc(i.id) + '\')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-[10px] py-1.5 rounded-lg">✏️ Edit Langsung</button><button type="button" onclick="kxBukaDialogBaru(\'' + kxEsc(i.id) + '\')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] py-1.5 rounded-lg">📑 Jadikan Template</button></div></div></div>';
+    }).join('');
+    const io = new IntersectionObserver(entries => entries.forEach(en => {
+        if (en.isIntersecting) { io.unobserve(en.target); kxLoadThumb(en.target); }
+    }), { root: grid, rootMargin: '200px' });
+    grid.querySelectorAll('[data-kx-thumb]').forEach(el => io.observe(el));
+}
+
+async function kxLoadThumb(box) {
+    const id = box.getAttribute('data-kx-thumb');
+    const item = daftarUndanganSemua.find(x => String(x.id) === String(id));
+    const ifr = box.querySelector('iframe');
+    if (!item || !ifr) return;
+    try {
+        const { html } = await kxFetchHtml(item);
+        const scale = (box.clientWidth || 260) / 390;
+        ifr.style.height = (300 / scale) + 'px';
+        ifr.style.transform = 'scale(' + scale + ')';
+        ifr.srcdoc = kxStaticPreviewHtml(html, item);
+        const sp = box.querySelector('[data-kx-spin]');
+        if (sp) sp.remove();
+    } catch (e) {
+        box.innerHTML = '<div class="absolute inset-0 flex items-center justify-center text-[11px] text-rose-500 px-3 text-center">Tidak dapat memuat pratinjau</div>';
+    }
+}
+
+/* ---------- Navigasi tab ---------- */
+function switchAdminMenu(menu) {
+    const mainEl = kxEl('adminMainContainer');
+    const tabEd = kxEl('tabBtnEditor'), vEd = kxEl('viewEditorWrapper');
+    const ACTIVE = 'px-3.5 py-2 rounded-xl text-xs font-black transition bg-white text-slate-900 shadow-sm flex items-center gap-1.5';
+    const INACTIVE = 'px-3.5 py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+    if (menu === 'editor') {
+        kxEl('viewManagerWrapper').classList.add('hidden');
+        kxEl('viewBuilderWrapper').classList.add('hidden');
+        vEd.classList.remove('hidden');
+        kxEl('tabBtnManager').className = INACTIVE;
+        kxEl('tabBtnBuilder').className = INACTIVE;
+        tabEd.className = ACTIVE;
+        mainEl.classList.remove('max-w-7xl');
+        mainEl.classList.add('max-w-[1600px]');
+        kxOnEnterEditor();
+    } else {
+        vEd.classList.add('hidden');
+        tabEd.className = INACTIVE;
+        switchAdminMenuLegacy(menu);
+    }
+}
+
+async function kxOnEnterEditor() {
+    await kxEnsureList();
+    kxPopulateSources();
+    kxRenderTabs();
+    kxRenderPanel();
+    if (KX.doc) kxRenderPreview();
+}
+
+window.addEventListener('beforeunload', e => {
+    if (KX.dirty) { e.preventDefault(); e.returnValue = ''; }
+});
+
     </script>
 </body>
 </html>
