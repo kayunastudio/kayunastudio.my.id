@@ -953,7 +953,16 @@
                         </div>
 
                         <div class="border rounded-xl p-3 bg-slate-50 space-y-2">
-                            <label class="block font-bold text-slate-700 uppercase">📷 Upload Foto Dokumentasi Lapangan</label>
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="block font-bold text-slate-700 uppercase">📷 Upload Foto Dokumentasi Lapangan</label>
+                                <span class="text-[9px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">Kompresi Otomatis</span>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">📍 Titik / Lokasi Pengambilan Foto (Untuk Slider Progres)</label>
+                                <input type="text" id="dailyLokasiTitik" list="listTitikLokasiProyek" maxlength="60" placeholder="Mis. Tampak Depan / Ruang Tamu / Kolom K1" class="w-full border border-slate-200 p-2 rounded-lg bg-white font-medium text-xs">
+                                <datalist id="listTitikLokasiProyek"></datalist>
+                                <p class="text-[9px] text-slate-400 mt-0.5">Gunakan nama titik yang sama di tanggal berbeda untuk membandingkan progres pada slider perbandingan.</p>
+                            </div>
                             <input type="file" id="dailyFotoInput" accept="image/*" multiple onchange="handlePreviewFotoDaily(this)" class="w-full text-[10px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-slate-900 file:text-white hover:file:bg-slate-800">
                             
                             <div id="previewFotoDailyContainer" class="grid grid-cols-3 gap-2 pt-2">
@@ -1034,6 +1043,110 @@
                 </div>
 
                 <div class="lg:col-span-2 space-y-4">
+                    <!-- SLIDER PERBANDINGAN PROGRES LOKASI / TITIK YANG SAMA -->
+                    <div id="progressCompareSliderCard" class="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-3 gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="font-black text-sm text-slate-900 uppercase">🎞️ Slider Perbandingan Progres (Titik & Lokasi Sama)</h3>
+                                    <span id="badgeSpotCompareMode" class="text-[9px] font-black bg-amber-100 text-amber-800 px-2 py-0.5 rounded uppercase">2D & 360°</span>
+                                </div>
+                                <p class="text-[10px] text-slate-400 mt-0.5">Geser slider pembatas (Before / After) atau pilih lini masa tanggal untuk memantau perubahan progres pekerjaan di sudut pandang yang sama.</p>
+                            </div>
+                            <span id="badgeJumlahTitikSpot" class="text-[10px] font-mono font-bold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg border">0 Titik</span>
+                        </div>
+
+                        <div id="progressSpotEmptyState" class="p-6 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200 text-xs text-slate-400 italic">
+                            Pilih proyek dan simpan minimal 1–2 laporan harian dengan foto (atau nama titik/area yang sama) untuk melihat slider perbandingan progres.
+                        </div>
+
+                        <div id="progressSpotInteractiveWrap" class="hidden space-y-3">
+                            <!-- Baris Kontrol Pilih Titik & Tanggal Before / After -->
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">📍 Pilih Titik / Area Lokasi</label>
+                                    <select id="selectSpotLokasi" onchange="ProgressSpotSlider.onChangeSpot()" class="w-full border border-slate-300 p-2 rounded-lg bg-white font-bold text-slate-800"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">⏪ Kondisi Awal (Before)</label>
+                                    <select id="selectSpotBefore" onchange="ProgressSpotSlider.onChangeDates()" class="w-full border border-slate-300 p-2 rounded-lg bg-white font-mono text-[11px] font-bold text-slate-700"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">⏩ Kondisi Progres (After)</label>
+                                    <select id="selectSpotAfter" onchange="ProgressSpotSlider.onChangeDates()" class="w-full border border-slate-300 p-2 rounded-lg bg-white font-mono text-[11px] font-bold text-amber-700"></select>
+                                </div>
+                            </div>
+
+                            <!-- Stage Perbandingan Interaktif (Before / After Split Slider) -->
+                            <div class="space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-bold text-slate-600">Posisi Geser Perbandingan: <strong id="lblSpotSplitPct" class="font-mono text-amber-700">50%</strong></span>
+                                        <button type="button" onclick="ProgressSpotSlider.setSplit(0)" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">100% Sesudah</button>
+                                        <button type="button" onclick="ProgressSpotSlider.setSplit(50)" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 font-bold text-amber-900">50 / 50</button>
+                                        <button type="button" onclick="ProgressSpotSlider.setSplit(100)" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">100% Sebelum</button>
+                                    </div>
+                                    <button type="button" id="btnSpotToggle360" onclick="ProgressSpotSlider.toggleMode360()" class="hidden px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-sm transition">
+                                        🌐 Mode Putar 360° Sinkron
+                                    </button>
+                                </div>
+
+                                <!-- Viewport Split 2D -->
+                                <div id="spotCompareStage2D" class="relative w-full rounded-xl overflow-hidden bg-slate-900 border border-slate-300 select-none shadow-inner" style="aspect-ratio:16/9; touch-action:none;">
+                                    <!-- Layer Bawah: AFTER (Sesudah) -->
+                                    <img id="imgSpotAfter" src="" alt="Sesudah" class="absolute inset-0 w-full h-full object-cover pointer-events-none">
+                                    <!-- Layer Atas: BEFORE (Sebelum) diklip dengan clip-path -->
+                                    <img id="imgSpotBefore" src="" alt="Sebelum" class="absolute inset-0 w-full h-full object-cover pointer-events-none" style="clip-path: inset(0 50% 0 0);">
+
+                                    <!-- Badge Label Tanggal -->
+                                    <span id="badgeSpotBeforeTag" class="absolute top-2.5 left-2.5 bg-slate-900/85 text-white text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg border border-white/20 shadow pointer-events-none">Sebelum</span>
+                                    <span id="badgeSpotAfterTag" class="absolute top-2.5 right-2.5 bg-amber-500/95 text-slate-950 text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg shadow pointer-events-none">Sesudah</span>
+
+                                    <!-- Garis & Pegangan Handle Vertikal -->
+                                    <div id="spotDividerLine" class="absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,0.8)] pointer-events-none" style="left:50%;">
+                                        <div class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white text-slate-900 border-2 border-amber-500 shadow-lg flex items-center justify-center font-black text-xs">
+                                            ⇄
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Viewport Split 360° Sinkron (khusus jika kedua titik adalah panorama 360°) -->
+                                <div id="spotCompareStage360" class="hidden relative w-full rounded-xl overflow-hidden bg-slate-900 border border-indigo-400 select-none shadow-inner" style="aspect-ratio:16/9;">
+                                    <div id="spotViewer360After" class="absolute inset-0 w-full h-full"></div>
+                                    <div id="spotViewer360BeforeWrap" class="absolute inset-0 w-full h-full pointer-events-none" style="clip-path: inset(0 50% 0 0);">
+                                        <div id="spotViewer360Before" class="w-full h-full"></div>
+                                    </div>
+                                    <span id="badgeSpot360BeforeTag" class="absolute top-2.5 left-2.5 z-20 bg-slate-900/85 text-white text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg border border-white/20 pointer-events-none">Sebelum</span>
+                                    <span id="badgeSpot360AfterTag" class="absolute top-2.5 right-2.5 z-20 bg-indigo-600/95 text-white text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg pointer-events-none">Sesudah</span>
+                                    <div id="spot360DividerLine" class="absolute top-0 bottom-0 z-20 w-0.5 bg-white shadow-[0_0_8px_rgba(0,0,0,0.8)] pointer-events-none" style="left:50%;">
+                                        <div class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-indigo-600 text-white border-2 border-white shadow-lg flex items-center justify-center font-black text-xs">
+                                            ⇄
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Range Slider Kontrol Cepat -->
+                                <div class="flex items-center gap-3 pt-1">
+                                    <span class="text-[10px] font-bold text-slate-500 shrink-0">Sebelum</span>
+                                    <input type="range" id="rangeSpotCompare" min="0" max="100" value="50" oninput="ProgressSpotSlider.setSplit(this.value)" class="flex-1 accent-amber-500 cursor-ew-resize">
+                                    <span class="text-[10px] font-bold text-amber-700 shrink-0">Sesudah</span>
+                                </div>
+
+                                <!-- Ringkasan Detail Pekerjaan Before vs After -->
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] pt-1">
+                                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                                        <span id="lblSpotBeforeMeta" class="font-mono font-bold text-slate-700 block">-</span>
+                                        <p id="lblSpotBeforeDesc" class="text-slate-500 mt-0.5 line-clamp-2">-</p>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200">
+                                        <span id="lblSpotAfterMeta" class="font-mono font-bold text-amber-800 block">-</span>
+                                        <p id="lblSpotAfterDesc" class="text-slate-700 mt-0.5 line-clamp-2">-</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-3 gap-2">
                             <div>
@@ -4916,27 +5029,149 @@
             reader.readAsArrayBuffer(file);
         }
 
-        function handlePreviewFotoDaily(input) {
-            dailyFotoBase64Array = [];
-            const container = document.getElementById('previewFotoDailyContainer'); container.innerHTML = "";
-            Array.from(input.files).forEach(file => {
+        // Helper kompresi gambar sebelum dikirim ke Supabase agar tidak gagal karena ukuran payload terlalu besar
+        function compressImageToDataURL(file, maxWidth = 1280, quality = 0.78) {
+            return new Promise((resolve, reject) => {
                 const reader = new FileReader();
-                reader.onload = function(e) {
-                    dailyFotoBase64Array.push(e.target.result);
-                    const img = document.createElement('img');
-                    img.src = e.target.result; img.className = "w-full h-20 object-cover rounded-lg border shadow-sm";
-                    container.appendChild(img);
+                reader.onload = function (ev) {
+                    const img = new Image();
+                    img.onload = function () {
+                        let w = img.naturalWidth;
+                        let h = img.naturalHeight;
+                        if (w > maxWidth) {
+                            h = Math.round((h * maxWidth) / w);
+                            w = maxWidth;
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = () => resolve(ev.target.result);
+                    img.src = ev.target.result;
                 };
+                reader.onerror = reject;
                 reader.readAsDataURL(file);
             });
         }
 
+        async function handlePreviewFotoDaily(input) {
+            dailyFotoBase64Array = [];
+            const container = document.getElementById('previewFotoDailyContainer');
+            container.innerHTML = `<span class="text-[10px] text-amber-600 font-bold col-span-3">⏳ Mengompresi foto...</span>`;
+
+            const files = Array.from(input.files || []);
+            if (files.length === 0) {
+                container.innerHTML = `<span class="text-[10px] text-slate-400 italic col-span-3">Belum ada foto dipilih.</span>`;
+                return;
+            }
+
+            try {
+                const compressedList = await Promise.all(files.map(f => compressImageToDataURL(f, 1280, 0.78)));
+                container.innerHTML = "";
+                compressedList.forEach(dataUrl => {
+                    dailyFotoBase64Array.push(dataUrl);
+                    const img = document.createElement('img');
+                    img.src = dataUrl;
+                    img.className = "w-full h-20 object-cover rounded-lg border shadow-sm";
+                    container.appendChild(img);
+                });
+            } catch (err) {
+                console.error("Gagal memproses foto:", err);
+                showToast("Gagal memproses foto lapangan.", "error");
+            }
+        }
+
         async function simpanLaporanHarian() {
-            if (!proyekAktif) return;
-            const payload = { id_proyek: proyekAktif.id, tanggal: document.getElementById('dailyTanggal').value, hari_ke: Math.round(getNumericValue('dailyHariKe', 1)), cuaca: document.getElementById('dailyCuaca').value, tenaga_kerja: document.getElementById('dailyTenaga').value, material: document.getElementById('dailyMaterial').value, kegiatan: document.getElementById('dailyKegiatan').value, kendala: document.getElementById('dailyKendala').value, foto_urls: dailyFotoBase64Array.concat(Pano360UI.getPendingEncoded()) };
-            const { error } = await supabaseClient.from('04_daily_report').insert([payload]);
-            if(!error) { showToast("Laporan harian tersimpan!"); dailyFotoBase64Array = []; Pano360UI.resetSetelahSimpan(); muatDataProyekSemua(); }
-            else showToast("Gagal menyimpan laporan: " + error.message, "error");
+            if (!proyekAktif) {
+                return showToast("Pilih proyek terlebih dahulu!", "error");
+            }
+
+            const tanggalVal = document.getElementById('dailyTanggal').value;
+            if (!tanggalVal) {
+                return showToast("Tanggal laporan wajib diisi!", "error");
+            }
+
+            const btnSubmit = document.getElementById('btnSimpanDaily');
+            const prevBtnText = btnSubmit ? btnSubmit.innerHTML : '';
+            if (btnSubmit) {
+                btnSubmit.disabled = true;
+                btnSubmit.innerHTML = "⏳ Menyimpan ke Supabase...";
+            }
+
+            try {
+                const pendingPanos = (typeof Pano360UI !== 'undefined' && typeof Pano360UI.getPendingEncoded === 'function')
+                    ? Pano360UI.getPendingEncoded()
+                    : [];
+
+                const namaAreaVal = (document.getElementById('dailyLokasiTitik')?.value || '').trim();
+                const fotoDenganTitik = namaAreaVal
+                    ? dailyFotoBase64Array.map(src => encodeFotoTitikEntry(namaAreaVal, src))
+                    : [...dailyFotoBase64Array];
+
+                const gabunganFoto = [...fotoDenganTitik, ...pendingPanos];
+
+                const payload = {
+                    id: Date.now(),
+                    id_proyek: String(proyekAktif.id),
+                    tanggal: tanggalVal,
+                    hari_ke: Math.max(1, Math.round(getNumericValue('dailyHariKe', 1))),
+                    cuaca: document.getElementById('dailyCuaca').value || 'Cerah',
+                    tenaga_kerja: document.getElementById('dailyTenaga').value.trim(),
+                    material: document.getElementById('dailyMaterial').value.trim(),
+                    kegiatan: document.getElementById('dailyKegiatan').value.trim(),
+                    kendala: document.getElementById('dailyKendala').value.trim(),
+                    foto_urls: gabunganFoto
+                };
+
+                let { error } = await supabaseClient.from('04_daily_report').insert([payload]);
+
+                // Fallback otomatis jika kolom foto_urls di Supabase bertipe TEXT (bukan JSONB)
+                if (error && /json|array|malformed|type|column/i.test(error.message || '')) {
+                    const fallbackPayload = { ...payload, foto_urls: JSON.stringify(gabunganFoto) };
+                    const retry = await supabaseClient.from('04_daily_report').insert([fallbackPayload]);
+                    error = retry.error;
+                }
+
+                if (error) {
+                    console.error("Supabase insert 04_daily_report error:", error);
+                    showToast("Gagal menyimpan laporan: " + error.message, "error", 5000);
+                    return;
+                }
+
+                // Reset input form setelah berhasil
+                dailyFotoBase64Array = [];
+                document.getElementById('dailyHariKe').value = '';
+                document.getElementById('dailyTenaga').value = '';
+                document.getElementById('dailyMaterial').value = '';
+                document.getElementById('dailyKegiatan').value = '';
+                document.getElementById('dailyKendala').value = '';
+                const titikInp = document.getElementById('dailyLokasiTitik');
+                if (titikInp) titikInp.value = '';
+                const fotoInp = document.getElementById('dailyFotoInput');
+                if (fotoInp) fotoInp.value = '';
+                const previewCont = document.getElementById('previewFotoDailyContainer');
+                if (previewCont) {
+                    previewCont.innerHTML = `<span class="text-[10px] text-slate-400 italic col-span-3">Belum ada foto dipilih.</span>`;
+                }
+
+                if (typeof Pano360UI !== 'undefined' && typeof Pano360UI.resetSetelahSimpan === 'function') {
+                    Pano360UI.resetSetelahSimpan();
+                }
+
+                showToast("Laporan harian berhasil disimpan ke Supabase!");
+                await muatDataProyekSemua();
+            } catch (err) {
+                console.error("Error simpanLaporanHarian:", err);
+                showToast("Terjadi kesalahan: " + (err.message || err), "error", 5000);
+            } finally {
+                if (btnSubmit) {
+                    btnSubmit.disabled = !proyekAktif;
+                    btnSubmit.innerHTML = prevBtnText || "💾 Simpan Laporan Harian";
+                }
+            }
         }
 
         function renderTabelLaporanHarian() {
@@ -4951,6 +5186,10 @@
                 const _panoBadge = (_fp.panos.length && hasFeatureAccess('photo360')) ? ` <span class="inline-block bg-indigo-100 text-indigo-700 text-[9px] font-black px-1.5 py-0.5 rounded" title="Foto 360° tersedia">🌐 ${_fp.panos.length}</span>` : '';
                 tbody.innerHTML += `<tr class="border-b"><td class="p-2 text-center font-bold">${idx+1}</td><td class="p-2 text-center font-mono text-[10px]">${d.tanggal}</td><td class="p-2 text-center font-bold">Ke-${d.hari_ke}</td><td class="p-2 text-center font-bold">${d.cuaca}</td><td class="p-2 line-clamp-2 max-w-[200px]">${d.kegiatan}</td><td class="p-2 text-center">${fotos.length} Foto${_panoBadge}</td><td class="p-2 text-center"><button onclick="bukaModalPrintDaily(${d.id})" class="text-blue-600 hover:underline mr-1">📄</button><button onclick="hapusDailyReport(${d.id})" class="text-rose-600 hover:underline">🗑️</button></td></tr>`;
             });
+
+            if (typeof ProgressSpotSlider !== 'undefined') {
+                ProgressSpotSlider.refresh();
+            }
         }
 
         async function hapusDailyReport(id) {
@@ -5679,6 +5918,21 @@
    ==================================================================== */
 
 const PANO_PREFIX = 'pano360|';
+const SPOT_FOTO_PREFIX = 'spot2d|';
+
+function encodeFotoTitikEntry(name, src) {
+    return SPOT_FOTO_PREFIX + encodeURIComponent(name || 'Dokumentasi Lapangan') + '|' + src;
+}
+
+function decodeFotoTitikEntry(s) {
+    if (typeof s !== 'string' || s.indexOf(SPOT_FOTO_PREFIX) !== 0) return null;
+    const rest = s.slice(SPOT_FOTO_PREFIX.length);
+    const idx = rest.indexOf('|');
+    if (idx < 0) return null;
+    let name = 'Dokumentasi Lapangan';
+    try { name = decodeURIComponent(rest.slice(0, idx)) || name; } catch (e) {}
+    return { name: name, src: rest.slice(idx + 1) };
+}
 
 function encodePanoEntry(p) {
     return PANO_PREFIX + (Number(p.coverage) || 1).toFixed(4) + '|' + encodeURIComponent(p.name || 'Panorama 360°') + '|' + p.src;
@@ -5696,17 +5950,29 @@ function decodePanoEntry(s) {
     return { coverage: Math.min(1, Math.max(0.05, isNaN(cov) ? 1 : cov)), name: name, src: rest.slice(i2 + 1) };
 }
 
-/** Memisahkan foto biasa dan panorama 360° dari isi kolom foto_urls */
+/** Memisahkan foto biasa (dengan label titik opsional) dan panorama 360° dari isi kolom foto_urls */
 function splitFotoLaporan(val) {
     const arr = (typeof safeJSONParse === 'function') ? safeJSONParse(val, []) : (Array.isArray(val) ? val : []);
     const list = Array.isArray(arr) ? arr : [];
-    const fotos = [], panos = [];
+    const fotos = [], fotoItems = [], panos = [];
     list.forEach(function (it) {
         const p = decodePanoEntry(it);
-        if (p) panos.push(p);
-        else if (typeof it === 'string' && it) fotos.push(it);
+        if (p) {
+            panos.push(p);
+            return;
+        }
+        const sp = decodeFotoTitikEntry(it);
+        if (sp && sp.src) {
+            fotos.push(sp.src);
+            fotoItems.push({ name: sp.name, src: sp.src });
+            return;
+        }
+        if (typeof it === 'string' && it) {
+            fotos.push(it);
+            fotoItems.push({ name: '', src: it });
+        }
     });
-    return { fotos: fotos, panos: panos };
+    return { fotos: fotos, fotoItems: fotoItems, panos: panos };
 }
 
 /* ====================================================================
@@ -6681,6 +6947,301 @@ async function aturFoto360SemuaKlien(aktif) {
     renderTabelAkunKlien();
     showToast('Fitur Foto 360° ' + (aktif ? 'diaktifkan' : 'dinonaktifkan') + ' untuk semua klien.');
 }
+
+/* ====================================================================
+   6) SLIDER PERBANDINGAN PROGRES PEKERJAAN PADA TITIK & LOKASI YANG SAMA
+   ==================================================================== */
+const ProgressSpotSlider = (function () {
+    let spotsMap = {};
+    let currentSpotKey = '';
+    let splitPct = 50;
+    let mode360 = false;
+    let viewerAfter = null;
+    let viewerBefore = null;
+    let syncTimer = null;
+    let pointerBound = false;
+
+    function destroy360() {
+        if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+        if (viewerAfter) { viewerAfter.destroy(); viewerAfter = null; }
+        if (viewerBefore) { viewerBefore.destroy(); viewerBefore = null; }
+    }
+
+    function bindDragEvents() {
+        if (pointerBound) return;
+        const stage = document.getElementById('spotCompareStage2D');
+        if (!stage) return;
+        pointerBound = true;
+
+        let active = false;
+        function updateFromClientX(clientX) {
+            const rect = stage.getBoundingClientRect();
+            if (!rect.width) return;
+            const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+            setSplit(Math.round(pct * 10) / 10);
+        }
+
+        stage.addEventListener('pointerdown', function (e) {
+            active = true;
+            stage.setPointerCapture(e.pointerId);
+            updateFromClientX(e.clientX);
+        });
+        stage.addEventListener('pointermove', function (e) {
+            if (!active) return;
+            updateFromClientX(e.clientX);
+        });
+        function stopDrag() { active = false; }
+        stage.addEventListener('pointerup', stopDrag);
+        stage.addEventListener('pointercancel', stopDrag);
+    }
+
+    function setSplit(val) {
+        splitPct = Math.max(0, Math.min(100, Number(val) || 0));
+        const rightInset = (100 - splitPct).toFixed(2) + '%';
+        const leftPos = splitPct.toFixed(2) + '%';
+
+        const imgBefore = document.getElementById('imgSpotBefore');
+        const divLine = document.getElementById('spotDividerLine');
+        if (imgBefore) imgBefore.style.clipPath = 'inset(0 ' + rightInset + ' 0 0)';
+        if (divLine) divLine.style.left = leftPos;
+
+        const wrap360Before = document.getElementById('spotViewer360BeforeWrap');
+        const line360 = document.getElementById('spot360DividerLine');
+        if (wrap360Before) wrap360Before.style.clipPath = 'inset(0 ' + rightInset + ' 0 0)';
+        if (line360) line360.style.left = leftPos;
+
+        const rangeEl = document.getElementById('rangeSpotCompare');
+        const lblEl = document.getElementById('lblSpotSplitPct');
+        if (rangeEl && Math.abs(Number(rangeEl.value) - splitPct) > 0.5) rangeEl.value = Math.round(splitPct);
+        if (lblEl) lblEl.textContent = Math.round(splitPct) + '%';
+    }
+
+    function buildSpotsFromReports() {
+        spotsMap = {};
+        if (!proyekAktif || !Array.isArray(listDailyMaster)) return spotsMap;
+
+        const reports = listDailyMaster
+            .filter(d => String(d.id_proyek) === String(proyekAktif.id))
+            .slice()
+            .sort((a, b) => {
+                const da = String(a.tanggal || '');
+                const db = String(b.tanggal || '');
+                if (da !== db) return da.localeCompare(db);
+                return (Number(a.hari_ke) || 0) - (Number(b.hari_ke) || 0);
+            });
+
+        const allow360 = (typeof hasFeatureAccess === 'function') && hasFeatureAccess('photo360');
+
+        reports.forEach(rep => {
+            const parsed = splitFotoLaporan(rep.foto_urls);
+            const tglLabel = rep.tanggal || '-';
+            const hariLabel = 'Hari ke-' + (rep.hari_ke || '-');
+
+            // 1. Masukkan panorama 360° berdasarkan nama area
+            if (allow360 && parsed.panos.length) {
+                parsed.panos.forEach((p, idx) => {
+                    const label = (p.name || ('Area 360° #' + (idx + 1))).trim();
+                    const key = label.toLowerCase();
+                    if (!spotsMap[key]) spotsMap[key] = { label: label, entries: [] };
+                    spotsMap[key].entries.push({
+                        reportId: rep.id,
+                        tanggal: tglLabel,
+                        hariKe: rep.hari_ke || '-',
+                        timeLabel: tglLabel + ' (' + hariLabel + ')',
+                        kegiatan: rep.kegiatan || '-',
+                        src: p.src,
+                        is360: true,
+                        coverage: p.coverage || 1
+                    });
+                });
+            }
+
+            // 2. Masukkan foto 2D berdasarkan titik/lokasi (atau fallback per indeks urutan foto jika belum diberi nama titik)
+            parsed.fotoItems.forEach((f, idx) => {
+                const label = (f.name && f.name.trim()) ? f.name.trim() : ('Titik Foto #' + (idx + 1));
+                const key = label.toLowerCase();
+                if (!spotsMap[key]) spotsMap[key] = { label: label, entries: [] };
+                spotsMap[key].entries.push({
+                    reportId: rep.id,
+                    tanggal: tglLabel,
+                    hariKe: rep.hari_ke || '-',
+                    timeLabel: tglLabel + ' (' + hariLabel + ')',
+                    kegiatan: rep.kegiatan || '-',
+                    src: f.src,
+                    is360: false,
+                    coverage: 1
+                });
+            });
+        });
+
+        // Update datalist rekomendasi titik di form input
+        const dl = document.getElementById('listTitikLokasiProyek');
+        if (dl) {
+            dl.innerHTML = Object.values(spotsMap)
+                .filter(s => !/^titik foto #\d+$/i.test(s.label))
+                .map(s => '<option value="' + s.label.replace(/"/g, '&quot;') + '"></option>')
+                .join('');
+        }
+
+        return spotsMap;
+    }
+
+    function refresh() {
+        bindDragEvents();
+        destroy360();
+        mode360 = false;
+
+        const emptyEl = document.getElementById('progressSpotEmptyState');
+        const wrapEl = document.getElementById('progressSpotInteractiveWrap');
+        const badgeCount = document.getElementById('badgeJumlahTitikSpot');
+        const selSpot = document.getElementById('selectSpotLokasi');
+        if (!emptyEl || !wrapEl || !selSpot) return;
+
+        buildSpotsFromReports();
+        const keys = Object.keys(spotsMap);
+        if (badgeCount) badgeCount.textContent = keys.length + ' Titik';
+
+        if (keys.length === 0) {
+            emptyEl.classList.remove('hidden');
+            wrapEl.classList.add('hidden');
+            return;
+        }
+
+        emptyEl.classList.add('hidden');
+        wrapEl.classList.remove('hidden');
+
+        // Prioritaskan titik yang memiliki >= 2 rekaman waktu agar langsung terlihat progresnya
+        keys.sort((a, b) => spotsMap[b].entries.length - spotsMap[a].entries.length);
+
+        const prevSpot = selSpot.value;
+        selSpot.innerHTML = keys.map(k => {
+            const sp = spotsMap[k];
+            const has360 = sp.entries.some(e => e.is360);
+            return '<option value="' + k.replace(/"/g, '&quot;') + '">' +
+                (has360 ? '🌐 ' : '📍 ') + sp.label + ' (' + sp.entries.length + ' waktu)</option>';
+        }).join('');
+
+        if (prevSpot && spotsMap[prevSpot]) {
+            selSpot.value = prevSpot;
+        }
+        onChangeSpot();
+    }
+
+    function onChangeSpot() {
+        const selSpot = document.getElementById('selectSpotLokasi');
+        const selBefore = document.getElementById('selectSpotBefore');
+        const selAfter = document.getElementById('selectSpotAfter');
+        if (!selSpot || !selBefore || !selAfter) return;
+
+        currentSpotKey = selSpot.value;
+        const spot = spotsMap[currentSpotKey];
+        if (!spot || !spot.entries.length) return;
+
+        const optsHtml = spot.entries.map((ent, idx) => {
+            return '<option value="' + idx + '">' + ent.timeLabel + (ent.is360 ? ' [360°]' : '') + '</option>';
+        }).join('');
+
+        selBefore.innerHTML = optsHtml;
+        selAfter.innerHTML = optsHtml;
+
+        // Default: indeks 0 (paling awal) vs indeks terakhir (paling baru)
+        selBefore.value = '0';
+        selAfter.value = String(spot.entries.length - 1);
+
+        onChangeDates();
+    }
+
+    function onChangeDates() {
+        const spot = spotsMap[currentSpotKey];
+        if (!spot) return;
+
+        const idxBefore = Math.max(0, Math.min(spot.entries.length - 1, parseInt(document.getElementById('selectSpotBefore').value, 10) || 0));
+        const idxAfter = Math.max(0, Math.min(spot.entries.length - 1, parseInt(document.getElementById('selectSpotAfter').value, 10) || 0));
+
+        const entBefore = spot.entries[idxBefore];
+        const entAfter = spot.entries[idxAfter];
+
+        document.getElementById('imgSpotBefore').src = entBefore.src;
+        document.getElementById('imgSpotAfter').src = entAfter.src;
+
+        document.getElementById('badgeSpotBeforeTag').textContent = 'Sebelum: ' + entBefore.timeLabel;
+        document.getElementById('badgeSpotAfterTag').textContent = 'Sesudah: ' + entAfter.timeLabel;
+
+        document.getElementById('lblSpotBeforeMeta').textContent = '⏪ ' + entBefore.timeLabel;
+        document.getElementById('lblSpotBeforeDesc').textContent = entBefore.kegiatan;
+        document.getElementById('lblSpotAfterMeta').textContent = '⏩ ' + entAfter.timeLabel;
+        document.getElementById('lblSpotAfterDesc').textContent = entAfter.kegiatan;
+
+        const btn360 = document.getElementById('btnSpotToggle360');
+        const can360 = entBefore.is360 && entAfter.is360 && (typeof Pano360Viewer !== 'undefined');
+        if (btn360) {
+            btn360.classList.toggle('hidden', !can360);
+        }
+
+        if (!can360 && mode360) {
+            mode360 = false;
+        }
+        renderStageMode(entBefore, entAfter);
+        setSplit(splitPct);
+    }
+
+    function toggleMode360() {
+        const spot = spotsMap[currentSpotKey];
+        if (!spot) return;
+        const idxBefore = parseInt(document.getElementById('selectSpotBefore').value, 10) || 0;
+        const idxAfter = parseInt(document.getElementById('selectSpotAfter').value, 10) || 0;
+        mode360 = !mode360;
+        renderStageMode(spot.entries[idxBefore], spot.entries[idxAfter]);
+        setSplit(splitPct);
+    }
+
+    function renderStageMode(entBefore, entAfter) {
+        const stage2D = document.getElementById('spotCompareStage2D');
+        const stage360 = document.getElementById('spotCompareStage360');
+        const btn360 = document.getElementById('btnSpotToggle360');
+
+        destroy360();
+
+        if (!mode360) {
+            if (stage2D) stage2D.classList.remove('hidden');
+            if (stage360) stage360.classList.add('hidden');
+            if (btn360) btn360.textContent = '🌐 Mode Putar 360° Sinkron';
+            return;
+        }
+
+        if (stage2D) stage2D.classList.add('hidden');
+        if (stage360) stage360.classList.remove('hidden');
+        if (btn360) btn360.textContent = '🖼️ Kembali ke Mode Geser 2D';
+
+        document.getElementById('badgeSpot360BeforeTag').textContent = 'Sebelum: ' + entBefore.timeLabel;
+        document.getElementById('badgeSpot360AfterTag').textContent = 'Sesudah: ' + entAfter.timeLabel;
+
+        const elAfter = document.getElementById('spotViewer360After');
+        const elBefore = document.getElementById('spotViewer360Before');
+        viewerAfter = new Pano360Viewer(elAfter, { src: entAfter.src, coverage: entAfter.coverage || 1, autoRotate: false });
+        viewerBefore = new Pano360Viewer(elBefore, { src: entBefore.src, coverage: entBefore.coverage || 1, autoRotate: false, controls: false });
+
+        // Sinkronkan sudut pandang yaw, pitch, dan fov antara panorama Sebelum & Sesudah
+        syncTimer = setInterval(function () {
+            if (!viewerAfter || !viewerBefore || !viewerAfter.ready || !viewerBefore.ready) return;
+            if (viewerBefore.yaw !== viewerAfter.yaw || viewerBefore.pitch !== viewerAfter.pitch || viewerBefore.fov !== viewerAfter.fov) {
+                viewerBefore.yaw = viewerAfter.yaw;
+                viewerBefore.pitch = viewerAfter.pitch;
+                viewerBefore.fov = viewerAfter.fov;
+                viewerBefore.dirty = true;
+            }
+        }, 30);
+    }
+
+    return {
+        refresh: refresh,
+        onChangeSpot: onChangeSpot,
+        onChangeDates: onChangeDates,
+        setSplit: setSplit,
+        toggleMode360: toggleMode360
+    };
+})();
+
     </script>
 </body>
 </html>
