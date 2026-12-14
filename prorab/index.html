@@ -961,6 +961,72 @@
                             </div>
                         </div>
 
+                        <!-- FOTO 360° (GABUNGAN BEBERAPA FOTO) — dikontrol Superadmin via fitur "photo360" -->
+                        <div data-feature="photo360" id="panoBuilderBox" class="hidden border border-indigo-200 rounded-xl p-3 bg-indigo-50/70 space-y-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <label class="block font-bold text-indigo-900 uppercase">🌐 Foto 360° (Gabungan Beberapa Foto)</label>
+                                    <p class="text-[10px] text-indigo-700/80 mt-0.5 leading-snug">Berdiri di satu titik, putar badan pelan-pelan, ambil foto berurutan dengan tumpang-tindih ±30%. Sistem menggabungkannya menjadi satu panorama yang bisa diputar 360° di laporan.</p>
+                                </div>
+                                <span class="text-[9px] font-black bg-indigo-600 text-white px-1.5 py-0.5 rounded shrink-0">BARU</span>
+                            </div>
+
+                            <input type="text" id="panoNama" maxlength="60" placeholder="Nama area, mis. Ruang Tamu / Tampak Depan" class="w-full border border-indigo-200 p-2 rounded-lg bg-white font-medium">
+
+                            <div class="flex items-center justify-between gap-2">
+                                <input type="file" id="panoFileInput" accept="image/*" multiple onchange="Pano360UI.tambahFoto(this)" class="flex-1 min-w-0 text-[10px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
+                                <span id="panoSourceCount" class="text-[10px] font-mono font-bold text-indigo-700 shrink-0">0 foto</span>
+                            </div>
+                            <div id="panoThumbList" class="grid grid-cols-4 gap-2">
+                                <span class="text-[10px] text-indigo-400 italic col-span-4">Belum ada foto. Pilih 6–16 foto berurutan.</span>
+                            </div>
+                            <div class="flex gap-3 text-[10px] font-bold">
+                                <button type="button" onclick="Pano360UI.urutkanNama()" class="text-indigo-700 hover:underline">↕ Urutkan sesuai nama file</button>
+                                <button type="button" onclick="Pano360UI.kosongkanFoto()" class="text-rose-600 hover:underline">🗑️ Kosongkan</button>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 text-[10px]">
+                                <div>
+                                    <label class="block font-bold text-slate-600 uppercase mb-0.5">Tumpang-tindih foto</label>
+                                    <input type="range" id="panoOptOverlap" min="10" max="50" value="30" oninput="document.getElementById('panoOvLbl').textContent=this.value+'%'" class="w-full accent-indigo-600">
+                                    <span id="panoOvLbl" class="font-mono font-bold text-indigo-700">30%</span>
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-600 uppercase mb-0.5">Resolusi hasil</label>
+                                    <select id="panoOptRes" class="w-full border border-indigo-200 p-1.5 rounded-lg bg-white font-bold">
+                                        <option value="3072">Ringan (3072 px)</option>
+                                        <option value="4096" selected>Standar (4096 px)</option>
+                                        <option value="6144">Tinggi (6144 px)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="space-y-1 text-[11px] font-medium text-slate-700">
+                                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="panoOptLoop" checked onchange="Pano360UI.onLoopToggle()" class="rounded text-indigo-600"> <span>Putaran penuh 360° (foto terakhir menyambung ke foto pertama)</span></label>
+                                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="panoOptAlign" checked class="rounded text-indigo-600"> <span>Selaraskan otomatis (deteksi tumpang-tindih &amp; goyangan vertikal)</span></label>
+                                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="panoOptGain" checked class="rounded text-indigo-600"> <span>Samakan kecerahan antar foto</span></label>
+                            </div>
+                            <div id="panoHfovWrap" class="hidden text-[10px]">
+                                <label class="block font-bold text-slate-600 uppercase mb-0.5">Sudut pandang horizontal satu foto (°)</label>
+                                <input type="number" id="panoOptHfov" value="65" min="30" max="120" class="w-24 border border-indigo-200 p-1.5 rounded-lg bg-white font-mono font-bold">
+                                <span class="text-slate-400">Kamera HP biasa ±65–70°. Dipakai untuk panorama sebagian (bukan putaran penuh).</span>
+                            </div>
+
+                            <button type="button" id="btnBuatPano" onclick="Pano360UI.gabungkan()" class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-bold p-2.5 rounded-xl text-xs shadow transition">🧩 Gabungkan Jadi 360°</button>
+
+                            <div id="panoProgress" class="hidden space-y-1">
+                                <div class="h-2 bg-indigo-100 rounded-full overflow-hidden"><div id="panoProgressBar" class="h-full bg-indigo-600 transition-all" style="width:0%"></div></div>
+                                <p id="panoProgressText" class="text-[10px] font-bold text-indigo-700"></p>
+                            </div>
+
+                            <div id="panoPreviewBox" class="hidden space-y-1">
+                                <p id="panoPreviewTitle" class="text-[10px] font-bold text-indigo-900 uppercase">Pratinjau</p>
+                                <div id="panoPreviewViewer" class="relative w-full rounded-xl overflow-hidden bg-slate-900" style="aspect-ratio:16/9"></div>
+                                <p class="text-[9px] text-slate-500">Geser untuk memutar · cubit/scroll untuk zoom · klik dua kali untuk reset. Jika ada sambungan yang kurang pas, ulangi dengan mengubah tumpang-tindih.</p>
+                            </div>
+
+                            <div id="panoPendingList" class="space-y-1.5"></div>
+                        </div>
+
                         <button type="submit" id="btnSimpanDaily" disabled class="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white font-bold p-2.5 rounded-xl text-xs shadow transition">
                             💾 Simpan Laporan Harian
                         </button>
@@ -1197,6 +1263,22 @@
                 </div>
             </div>
 
+            <!-- KONTROL FITUR FOTO 360° (ADMIN) -->
+            <div class="bg-gradient-to-r from-indigo-950 to-slate-900 border border-indigo-800/60 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">🌐</span>
+                        <h3 class="text-xs sm:text-sm font-black text-white uppercase tracking-tight">Fitur Foto 360° pada Laporan Harian</h3>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1 max-w-2xl">Menggabungkan beberapa foto lapangan menjadi panorama yang bisa diputar 360°. Status bawaan <b class="text-slate-200">nonaktif</b> untuk klien. Aktifkan per klien lewat tombol <b class="text-indigo-300">Foto 360°</b> di tabel bawah, atau massal di sini. Superadmin selalu dapat memakainya.</p>
+                    <p id="lblStatistik360" class="text-[11px] font-mono font-bold text-indigo-300 mt-1.5">-</p>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                    <button type="button" onclick="aturFoto360SemuaKlien(true)" class="bg-indigo-500 hover:bg-indigo-400 text-white font-bold px-3 py-2 rounded-xl text-[11px] shadow transition">✅ Aktifkan Semua Klien</button>
+                    <button type="button" onclick="aturFoto360SemuaKlien(false)" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-3 py-2 rounded-xl text-[11px] shadow transition">⛔ Nonaktifkan Semua</button>
+                </div>
+            </div>
+
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <!-- FORM TAMBAH / EDIT AKUN KLIEN -->
                 <div class="lg:col-span-1 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
@@ -1311,6 +1393,10 @@
                                 <label class="flex items-center gap-2 cursor-pointer p-1 hover:bg-white rounded">
                                     <input type="checkbox" class="chk-client-feature rounded text-amber-500" value="export_excel" checked>
                                     <span>📊 Export Dokumen Excel (.xlsx)</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer p-1 bg-indigo-50 border border-indigo-100 hover:bg-indigo-100 rounded">
+                                    <input type="checkbox" class="chk-client-feature rounded text-indigo-600" value="photo360">
+                                    <span>🌐 Foto 360° pada Laporan Harian <span class="text-[9px] font-black text-indigo-600">(default nonaktif)</span></span>
                                 </label>
                             </div>
                         </div>
@@ -1502,6 +1588,18 @@
                 <button onclick="tutupModalPrintDaily()" class="text-slate-400 hover:text-slate-600 font-bold text-xl">&times;</button>
             </div>
 
+            <!-- VIEWER FOTO 360° (tidak ikut tercetak ke PDF; PDF memakai versi datar di bawah) -->
+            <div data-feature="photo360" class="hidden">
+                <div id="viewDailyPanoSection" class="hidden space-y-2 bg-indigo-50 border border-indigo-200 rounded-xl p-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <strong class="text-xs font-black text-indigo-900 uppercase">🌐 Foto 360° Lapangan</strong>
+                        <div id="viewDailyPanoTabs" class="flex gap-1 flex-wrap"></div>
+                    </div>
+                    <div id="viewDailyPanoViewer" class="relative w-full rounded-xl overflow-hidden bg-slate-900" style="aspect-ratio:16/9"></div>
+                    <p class="text-[9px] text-slate-500">Geser untuk memutar · cubit/scroll untuk zoom · tombol ⛶ untuk layar penuh.</p>
+                </div>
+            </div>
+
             <div id="areaCetakDaily" class="p-4 bg-slate-50 border rounded-xl space-y-4 text-xs text-slate-800">
                 <div class="border-b-2 border-slate-900 pb-2 flex justify-between items-center">
                     <div>
@@ -1535,6 +1633,8 @@
                     <div id="viewDailyFotoGallery" class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
                     </div>
                 </div>
+
+                <div id="viewDailyPanoPrint" class="hidden space-y-1"></div>
             </div>
 
             <div class="pt-2 flex gap-2">
@@ -1741,8 +1841,15 @@
             { key: 'productivity', label: 'Produktivitas', fullLabel: 'Analisis Produktivitas & Durasi' },
             { key: 'schedule', label: 'Jadwal/S-Curve', fullLabel: 'Jadwal, Gantt & Kurva S' },
             { key: 'export_pdf', label: 'PDF', fullLabel: 'Export PDF A4' },
-            { key: 'export_excel', label: 'Excel', fullLabel: 'Export Excel' }
+            { key: 'export_excel', label: 'Excel', fullLabel: 'Export Excel' },
+            { key: 'photo360', label: 'Foto 360°', fullLabel: 'Foto 360° pada Laporan Harian (Panorama Interaktif)' }
         ];
+
+        // Fitur "opt-in": default NONAKTIF untuk klien sampai diaktifkan Superadmin
+        const OPT_IN_FEATURE_KEYS = ['photo360'];
+        function defaultFiturKlien() {
+            return ALL_FEATURE_KEYS.map(f => f.key).filter(k => !OPT_IN_FEATURE_KEYS.includes(k));
+        }
 
         function parseLocalDate(dateStr) {
             if (!dateStr) return null;
@@ -2018,7 +2125,7 @@
                 return akun;
             }
             if (!Array.isArray(akun.features)) {
-                akun.features = [...allKeys];
+                akun.features = defaultFiturKlien();
             }
             return akun;
         }
@@ -2147,7 +2254,7 @@
             if (!currentUser) return false;
             if (isSuperadminUser(currentUser)) return true;
             const latestAccount = LIST_AKUN.find(a => a.userId === currentUser.userId) || currentUser;
-            const feats = Array.isArray(latestAccount.features) ? latestAccount.features : ALL_FEATURE_KEYS.map(f => f.key);
+            const feats = Array.isArray(latestAccount.features) ? latestAccount.features : defaultFiturKlien();
             return feats.includes(featureKey);
         }
 
@@ -3213,6 +3320,9 @@
             document.getElementById('inpClientRentUnit').value = 'months';
             perbaruiPreviewDurasiSewaForm();
             setSemuaCeklisFitur(true);
+            document.querySelectorAll('.chk-client-feature').forEach(chk => {
+                if (OPT_IN_FEATURE_KEYS.includes(chk.value)) chk.checked = false;
+            });
 
             document.getElementById('txtHeaderFormAkun').innerText = "➕ Tambah Akun Klien Baru";
             document.getElementById('btnSubmitAkunKlien').innerHTML = "💾 Simpan Akun Klien";
@@ -3225,7 +3335,7 @@
             if (!akun || isSuperadminUser(akun)) return;
 
             if (!Array.isArray(akun.features)) {
-                akun.features = ALL_FEATURE_KEYS.map(f => f.key);
+                akun.features = defaultFiturKlien();
             }
 
             if (akun.features.includes(featureKey)) {
@@ -3264,6 +3374,7 @@
         }
 
         function renderTabelAkunKlien() {
+            if (typeof renderPanel360Admin === 'function') renderPanel360Admin();
             const tbody = document.getElementById('tabelDaftarAkunKlien');
             if (!tbody) return;
 
@@ -3292,7 +3403,7 @@
 
                 const userFeats = isSuper
                     ? ALL_FEATURE_KEYS.map(f => f.key)
-                    : (Array.isArray(akun.features) ? akun.features : ALL_FEATURE_KEYS.map(f => f.key));
+                    : (Array.isArray(akun.features) ? akun.features : defaultFiturKlien());
 
                 let featurePillsHtml = ALL_FEATURE_KEYS.map(f => {
                     const enabled = userFeats.includes(f.key);
@@ -4822,9 +4933,9 @@
 
         async function simpanLaporanHarian() {
             if (!proyekAktif) return;
-            const payload = { id_proyek: proyekAktif.id, tanggal: document.getElementById('dailyTanggal').value, hari_ke: Math.round(getNumericValue('dailyHariKe', 1)), cuaca: document.getElementById('dailyCuaca').value, tenaga_kerja: document.getElementById('dailyTenaga').value, material: document.getElementById('dailyMaterial').value, kegiatan: document.getElementById('dailyKegiatan').value, kendala: document.getElementById('dailyKendala').value, foto_urls: dailyFotoBase64Array };
+            const payload = { id_proyek: proyekAktif.id, tanggal: document.getElementById('dailyTanggal').value, hari_ke: Math.round(getNumericValue('dailyHariKe', 1)), cuaca: document.getElementById('dailyCuaca').value, tenaga_kerja: document.getElementById('dailyTenaga').value, material: document.getElementById('dailyMaterial').value, kegiatan: document.getElementById('dailyKegiatan').value, kendala: document.getElementById('dailyKendala').value, foto_urls: dailyFotoBase64Array.concat(Pano360UI.getPendingEncoded()) };
             const { error } = await supabaseClient.from('04_daily_report').insert([payload]);
-            if(!error) { showToast("Laporan harian tersimpan!"); dailyFotoBase64Array = []; muatDataProyekSemua(); }
+            if(!error) { showToast("Laporan harian tersimpan!"); dailyFotoBase64Array = []; Pano360UI.resetSetelahSimpan(); muatDataProyekSemua(); }
             else showToast("Gagal menyimpan laporan: " + error.message, "error");
         }
 
@@ -4835,8 +4946,10 @@
             if(list.length === 0) return tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400 italic">Belum ada laporan harian.</td></tr>`;
 
             list.forEach((d, idx) => {
-                let fotos = safeJSONParse(d.foto_urls, []);
-                tbody.innerHTML += `<tr class="border-b"><td class="p-2 text-center font-bold">${idx+1}</td><td class="p-2 text-center font-mono text-[10px]">${d.tanggal}</td><td class="p-2 text-center font-bold">Ke-${d.hari_ke}</td><td class="p-2 text-center font-bold">${d.cuaca}</td><td class="p-2 line-clamp-2 max-w-[200px]">${d.kegiatan}</td><td class="p-2 text-center">${fotos.length} Foto</td><td class="p-2 text-center"><button onclick="bukaModalPrintDaily(${d.id})" class="text-blue-600 hover:underline mr-1">📄</button><button onclick="hapusDailyReport(${d.id})" class="text-rose-600 hover:underline">🗑️</button></td></tr>`;
+                const _fp = splitFotoLaporan(d.foto_urls);
+                let fotos = _fp.fotos;
+                const _panoBadge = (_fp.panos.length && hasFeatureAccess('photo360')) ? ` <span class="inline-block bg-indigo-100 text-indigo-700 text-[9px] font-black px-1.5 py-0.5 rounded" title="Foto 360° tersedia">🌐 ${_fp.panos.length}</span>` : '';
+                tbody.innerHTML += `<tr class="border-b"><td class="p-2 text-center font-bold">${idx+1}</td><td class="p-2 text-center font-mono text-[10px]">${d.tanggal}</td><td class="p-2 text-center font-bold">Ke-${d.hari_ke}</td><td class="p-2 text-center font-bold">${d.cuaca}</td><td class="p-2 line-clamp-2 max-w-[200px]">${d.kegiatan}</td><td class="p-2 text-center">${fotos.length} Foto${_panoBadge}</td><td class="p-2 text-center"><button onclick="bukaModalPrintDaily(${d.id})" class="text-blue-600 hover:underline mr-1">📄</button><button onclick="hapusDailyReport(${d.id})" class="text-rose-600 hover:underline">🗑️</button></td></tr>`;
             });
         }
 
@@ -4857,10 +4970,12 @@
             document.getElementById('viewDailyKegiatan').innerText = d.kegiatan;
             document.getElementById('viewDailyKendala').innerText = d.kendala || "Tidak ada kendala.";
             const gal = document.getElementById('viewDailyFotoGallery'); gal.innerHTML = "";
-            safeJSONParse(d.foto_urls, []).forEach(src => gal.innerHTML += `<img src="${src}" class="w-full h-24 object-cover rounded border">`);
+            const _fp = splitFotoLaporan(d.foto_urls);
+            _fp.fotos.forEach(src => gal.innerHTML += `<img src="${src}" class="w-full h-24 object-cover rounded border">`);
             document.getElementById('modalPrintDaily').classList.remove('hidden');
+            renderPanoLaporanModal(_fp.panos);
         }
-        function tutupModalPrintDaily() { document.getElementById('modalPrintDaily').classList.add('hidden'); }
+        function tutupModalPrintDaily() { destroyPanoLaporanModal(); document.getElementById('modalPrintDaily').classList.add('hidden'); }
         function cetakDokumenDailyPDF() {
             html2pdf().set({ margin: 10, filename: 'Laporan_Harian.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } }).from(document.getElementById('areaCetakDaily')).save();
         }
@@ -5553,6 +5668,1019 @@
             const { error } = await supabaseClient.from('project').insert([payload]);
             if(!error) { tutupModalBuatProyek(); showToast("Proyek baru dibuat!"); muatDataProyekSemua(); }
         }
+    </script>
+
+    <!-- ============ MODUL FOTO 360° (penggabungan foto, viewer panorama, kontrol admin) ============ -->
+    <script>
+/* ====================================================================
+   FOTO 360° — PENGGABUNGAN FOTO + VIEWER PANORAMA + KONTROL ADMIN
+   Modul mandiri (tanpa library tambahan). Disimpan di kolom foto_urls
+   dengan format:  pano360|<coverage>|<nama(URI)>|<dataURL JPEG>
+   ==================================================================== */
+
+const PANO_PREFIX = 'pano360|';
+
+function encodePanoEntry(p) {
+    return PANO_PREFIX + (Number(p.coverage) || 1).toFixed(4) + '|' + encodeURIComponent(p.name || 'Panorama 360°') + '|' + p.src;
+}
+
+function decodePanoEntry(s) {
+    if (typeof s !== 'string' || s.indexOf(PANO_PREFIX) !== 0) return null;
+    const rest = s.slice(PANO_PREFIX.length);
+    const i1 = rest.indexOf('|');
+    const i2 = rest.indexOf('|', i1 + 1);
+    if (i1 < 0 || i2 < 0) return null;
+    let name = 'Panorama 360°';
+    try { name = decodeURIComponent(rest.slice(i1 + 1, i2)) || name; } catch (e) {}
+    const cov = parseFloat(rest.slice(0, i1));
+    return { coverage: Math.min(1, Math.max(0.05, isNaN(cov) ? 1 : cov)), name: name, src: rest.slice(i2 + 1) };
+}
+
+/** Memisahkan foto biasa dan panorama 360° dari isi kolom foto_urls */
+function splitFotoLaporan(val) {
+    const arr = (typeof safeJSONParse === 'function') ? safeJSONParse(val, []) : (Array.isArray(val) ? val : []);
+    const list = Array.isArray(arr) ? arr : [];
+    const fotos = [], panos = [];
+    list.forEach(function (it) {
+        const p = decodePanoEntry(it);
+        if (p) panos.push(p);
+        else if (typeof it === 'string' && it) fotos.push(it);
+    });
+    return { fotos: fotos, panos: panos };
+}
+
+/* ====================================================================
+   1) STITCHER — menggabungkan beberapa foto menjadi panorama silinder
+   ==================================================================== */
+const Pano360Stitcher = (function () {
+    function mk(w, h) {
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w));
+        c.height = Math.max(1, Math.round(h));
+        return c;
+    }
+    function sleep0() { return new Promise(function (r) { setTimeout(r, 0); }); }
+    function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+    function isCanvas(o) { return o && typeof o.getContext === 'function'; }
+
+    /** Resize berkualitas baik (diperkecil bertahap, per setengah) */
+    function resizeTo(src, w, h) {
+        w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+        let cur = src;
+        while (cur.width > w * 2 && cur.height > h * 2) {
+            const nx = mk(Math.ceil(cur.width / 2), Math.ceil(cur.height / 2));
+            nx.getContext('2d').drawImage(cur, 0, 0, nx.width, nx.height);
+            cur = nx;
+        }
+        const out = mk(w, h);
+        const ctx = out.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(cur, 0, 0, w, h);
+        return out;
+    }
+
+    function loadImage(file, maxSide) {
+        return new Promise(function (resolve, reject) {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = function () {
+                const s = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+                const full = mk(img.naturalWidth, img.naturalHeight);
+                full.getContext('2d').drawImage(img, 0, 0);
+                const c = s < 1 ? resizeTo(full, img.naturalWidth * s, img.naturalHeight * s) : full;
+                URL.revokeObjectURL(url);
+                resolve(c);
+            };
+            img.onerror = function () {
+                URL.revokeObjectURL(url);
+                reject(new Error('Gagal membaca file: ' + (file.name || 'foto')));
+            };
+            img.src = url;
+        });
+    }
+
+    function toGray(canvas, hs) {
+        const w = Math.max(16, Math.round(canvas.width * hs / canvas.height));
+        const t = resizeTo(canvas, w, hs);
+        const d = t.getContext('2d').getImageData(0, 0, w, hs).data;
+        const g = new Float32Array(w * hs);
+        for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
+        return { w: w, h: hs, g: g };
+    }
+
+    function meanCols(G, x0, n) {
+        let s = 0, c = 0;
+        for (let y = 0; y < G.h; y++) {
+            const r = y * G.w;
+            for (let x = x0; x < x0 + n && x < G.w; x++) { s += G.g[r + x]; c++; }
+        }
+        return c ? s / c : 128;
+    }
+
+    /**
+     * Mencari tumpang-tindih & pergeseran vertikal terbaik antara foto A (kiri) dan B (kanan)
+     * dengan template matching (SAD, dinormalisasi rata-rata agar kebal beda eksposur).
+     */
+    function matchPair(A, B, ovFrac) {
+        const hs = A.h;
+        const o = ovFrac * A.w;
+        const tw = Math.max(6, Math.round(o * 0.55));
+        const ovMin = Math.max(tw, Math.round(o * 0.6));
+        const ovMax = Math.min(A.w - 1, B.w - 1, Math.round(o * 1.5));
+        const dyMax = Math.max(2, Math.round(hs * 0.06));
+        if (ovMax < ovMin || tw >= B.w) return { ovFrac: ovFrac, dy: 0, score: 0 };
+
+        const r0 = dyMax, r1 = hs - dyMax, n = tw * (r1 - r0);
+        let best = { score: Infinity, ov: o, dy: 0 };
+        for (let ov = ovMin; ov <= ovMax; ov++) {
+            const ax0 = A.w - ov;
+            for (let dy = -dyMax; dy <= dyMax; dy++) {
+                let sa = 0, sb = 0;
+                for (let y = r0; y < r1; y++) {
+                    const ra = (y + dy) * A.w + ax0, rb = y * B.w;
+                    for (let x = 0; x < tw; x++) { sa += A.g[ra + x]; sb += B.g[rb + x]; }
+                }
+                const ma = sa / n, mb = sb / n;
+                let sad = 0;
+                for (let y = r0; y < r1; y++) {
+                    const ra = (y + dy) * A.w + ax0, rb = y * B.w;
+                    for (let x = 0; x < tw; x++) sad += Math.abs((A.g[ra + x] - ma) - (B.g[rb + x] - mb));
+                }
+                const score = sad / n + 1.0 * Math.abs(ov - o) / Math.max(1, o) + 0.04 * Math.abs(dy);
+                if (score < best.score) best = { score: score, ov: ov, dy: dy };
+            }
+        }
+        return { ovFrac: best.ov / A.w, dy: best.dy / hs, score: best.score };
+    }
+
+    function applyGain(canvas, g) {
+        if (Math.abs(g - 1) < 0.012) return;
+        const ctx = canvas.getContext('2d');
+        const id = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = id.data;
+        for (let i = 0; i < d.length; i += 4) {
+            d[i] = Math.min(255, d[i] * g);
+            d[i + 1] = Math.min(255, d[i + 1] * g);
+            d[i + 2] = Math.min(255, d[i + 2] * g);
+        }
+        ctx.putImageData(id, 0, 0);
+    }
+
+    function feather(canvas, widthPx, side) {
+        const w = canvas.width, h = canvas.height;
+        const fw = clamp(widthPx, 1, w);
+        const ctx = canvas.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, w, 0);
+        if (side === 'left') {
+            grad.addColorStop(0, 'rgba(0,0,0,0)');
+            grad.addColorStop(fw / w, 'rgba(0,0,0,1)');
+            grad.addColorStop(1, 'rgba(0,0,0,1)');
+        } else {
+            grad.addColorStop(0, 'rgba(0,0,0,1)');
+            grad.addColorStop(Math.max(0, (w - fw) / w), 'rgba(0,0,0,1)');
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+        }
+        ctx.globalCompositeOperation = 'destination-in';
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalCompositeOperation = 'source-over';
+    }
+
+    async function stitch(sources, options, onProgress) {
+        const opt = Object.assign({
+            overlap: 0.3, loop: true, align: true, gain: true,
+            targetWidth: 4096, hfov: 65, quality: 0.85
+        }, options || {});
+        const N = sources.length;
+        if (N < 2) throw new Error('Minimal 2 foto diperlukan untuk membuat panorama.');
+        const report = function (p, t) { if (onProgress) onProgress(clamp(p, 0, 1), t); };
+
+        // 1) Muat foto
+        const maxSide = N > 10 ? 1500 : 1900;
+        const imgs = [];
+        for (let i = 0; i < N; i++) {
+            report(0.02 + 0.25 * i / N, 'Memuat foto ' + (i + 1) + ' dari ' + N + '…');
+            imgs.push(isCanvas(sources[i]) ? sources[i] : await loadImage(sources[i], maxSide));
+            await sleep0();
+        }
+
+        // 2) Salinan grayscale kecil untuk analisis
+        const HS = 140;
+        const small = imgs.map(function (im) { return toGray(im, HS); });
+        report(0.3, 'Menganalisis tumpang-tindih…');
+        await sleep0();
+
+        // 3) Cari tumpang-tindih & pergeseran tiap pasangan
+        const pairCount = opt.loop ? N : N - 1;
+        const pairs = [];
+        const ovNom = clamp(opt.overlap, 0.08, 0.6);
+        for (let i = 0; i < pairCount; i++) {
+            const A = small[i], B = small[(i + 1) % N];
+            pairs.push(opt.align ? matchPair(A, B, ovNom) : { ovFrac: ovNom, dy: 0, score: 0 });
+            report(0.3 + 0.3 * (i + 1) / pairCount, 'Menyelaraskan foto ' + (i + 1) + '/' + pairCount + '…');
+            await sleep0();
+        }
+
+        // 4) Posisi (ruang unit: tinggi foto = 1000)
+        const U = 1000;
+        const wU = imgs.map(function (im) { return im.width / im.height * U; });
+        const x = [0], dyc = [0];
+        for (let i = 1; i < N; i++) {
+            const p = pairs[i - 1];
+            x[i] = x[i - 1] + wU[i - 1] - p.ovFrac * wU[i - 1];
+            dyc[i] = dyc[i - 1] + p.dy * U;
+        }
+        let totalW, closeOv = 0;
+        if (opt.loop) {
+            const p = pairs[N - 1];
+            totalW = x[N - 1] + wU[N - 1] - p.ovFrac * wU[N - 1];
+            closeOv = p.ovFrac * wU[N - 1];
+            const drift = dyc[N - 1] + p.dy * U;
+            for (let i = 0; i < N; i++) dyc[i] -= drift * i / N;
+        } else {
+            totalW = x[N - 1] + wU[N - 1];
+        }
+
+        let top = Math.max.apply(null, dyc);
+        let bottom = Math.min.apply(null, dyc.map(function (d) { return d + U; }));
+        let hCrop = bottom - top;
+        if (hCrop < 600) { for (let i = 0; i < N; i++) dyc[i] = 0; top = 0; hCrop = U; }
+
+        const nativeScale = Math.min.apply(null, imgs.map(function (im) { return im.height / U; }));
+        const f = Math.min(opt.targetWidth / totalW, nativeScale);
+        const W = Math.round(totalW * f), H = Math.round(hCrop * f);
+
+        // 5) Koreksi eksposur
+        const gains = new Array(N).fill(1);
+        if (opt.gain) {
+            const ratios = [];
+            for (let i = 0; i < pairCount; i++) {
+                const A = small[i], B = small[(i + 1) % N];
+                const ovPx = Math.max(3, Math.round(pairs[i].ovFrac * A.w));
+                const la = meanCols(A, A.w - ovPx, ovPx), lb = meanCols(B, 0, ovPx);
+                ratios.push(clamp(lb > 1 ? la / lb : 1, 0.8, 1.25));
+            }
+            for (let i = 1; i < N; i++) gains[i] = gains[i - 1] * ratios[i - 1];
+            if (opt.loop) {
+                const r = gains[N - 1] * ratios[N - 1];
+                for (let i = 0; i < N; i++) gains[i] /= Math.pow(r, i / N);
+            }
+            const mean = gains.reduce(function (a, b) { return a + b; }, 0) / N;
+            for (let i = 0; i < N; i++) gains[i] = clamp(gains[i] / mean, 0.7, 1.4);
+        }
+
+        // 6) Render + blending tepi
+        const out = mk(W, H);
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, W, H);
+
+        function tile(i) {
+            const dw = Math.round(wU[i] * f), dh = Math.round(U * f);
+            const t = resizeTo(imgs[i], dw, dh);
+            applyGain(t, gains[i]);
+            return t;
+        }
+
+        for (let i = 0; i < N; i++) {
+            report(0.62 + 0.3 * i / N, 'Menggabungkan foto ' + (i + 1) + '/' + N + '…');
+            const t = tile(i);
+            const px = Math.round(x[i] * f), py = Math.round((dyc[i] - top) * f);
+            if (i > 0) feather(t, pairs[i - 1].ovFrac * wU[i - 1] * f, 'left');
+            ctx.drawImage(t, px, py);
+
+            // Penutupan loop: ekor foto terakhir menyambung ke awal foto pertama
+            if (opt.loop && i === N - 1 && closeOv > 0) {
+                const t2 = tile(i);
+                feather(t2, closeOv * f, 'right');
+                ctx.drawImage(t2, px - W, py);
+            }
+            await sleep0();
+        }
+
+        // 7) Cakupan sudut
+        let coverage = 1;
+        if (!opt.loop) {
+            const meanW = wU.reduce(function (a, b) { return a + b; }, 0) / N;
+            coverage = clamp(opt.hfov * (totalW / meanW) / 360, 0.05, 1);
+        }
+
+        // 8) Ekspor JPEG (kompres bertahap bila terlalu besar)
+        report(0.95, 'Mengompres hasil…');
+        await sleep0();
+        let q = opt.quality;
+        let dataUrl = out.toDataURL('image/jpeg', q);
+        while (dataUrl.length > 3500000 && q > 0.55) {
+            q -= 0.08;
+            dataUrl = out.toDataURL('image/jpeg', q);
+        }
+        report(1, 'Selesai');
+        return {
+            dataUrl: dataUrl, coverage: coverage, width: W, height: H, count: N,
+            debug: { pairs: pairs, gains: gains, f: f, totalW: totalW }
+        };
+    }
+
+    return { stitch: stitch, matchPair: matchPair, toGray: toGray };
+})();
+
+/* ====================================================================
+   2) VIEWER — panorama silinder interaktif (WebGL + fallback software)
+   ==================================================================== */
+const Pano360Math = {
+    /** Parameter silinder dari ukuran gambar & cakupan */
+    cylinder: function (W, H, cover) {
+        const R = W / (2 * Math.PI * cover);
+        const rv = R / H;
+        const vertExtent = 2 * Math.atan(0.5 / rv);
+        return { R: R, rv: rv, vertExtent: vertExtent };
+    }
+};
+
+class Pano360Viewer {
+    constructor(el, options) {
+        this.el = el;
+        this.opt = Object.assign({ coverage: 1, autoRotate: true, controls: true, label: '' }, options || {});
+        this.yaw = 0; this.pitch = 0; this.vel = 0;
+        this.fov = 60 * Math.PI / 180;
+        this.auto = !!this.opt.autoRotate;
+        this.dirty = true; this.alive = true; this.ready = false;
+        this.dragging = false; this.pointers = new Map(); this.pinchDist = 0;
+        this.fs = false; this.savedStyle = '';
+        this.lastT = 0; this.resumeTimer = null;
+        this._build();
+    }
+
+    _build() {
+        const el = this.el;
+        el.innerHTML = '';
+        if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+        el.style.touchAction = 'pan-y';
+        el.style.cursor = 'grab';
+        el.style.userSelect = 'none';
+        el.style.webkitUserSelect = 'none';
+        el.style.background = '#0b1220';
+        el.tabIndex = 0;
+
+        this.canvas = document.createElement('canvas');
+        this.canvas.style.cssText = 'width:100%;height:100%;display:block;';
+        el.appendChild(this.canvas);
+
+        this.msg = document.createElement('div');
+        this.msg.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cbd5e1;font:600 12px system-ui,sans-serif;';
+        this.msg.textContent = 'Memuat panorama 360°…';
+        el.appendChild(this.msg);
+
+        const self = this;
+        this.img = new Image();
+        this.img.onload = function () { self._init(); };
+        this.img.onerror = function () { self.msg.textContent = 'Gagal memuat panorama.'; };
+        this.img.src = this.opt.src;
+    }
+
+    _init() {
+        if (!this.alive) return;
+        const W = this.img.naturalWidth, H = this.img.naturalHeight;
+        this.cover = this.opt.coverage;
+        const cyl = Pano360Math.cylinder(W, H, this.cover);
+        this.rv = cyl.rv;
+        this.vertExtent = cyl.vertExtent;
+        this.fovMin = 22 * Math.PI / 180;
+        this.fovMax = Math.min(100 * Math.PI / 180, Math.max(this.fovMin + 0.05, this.vertExtent * 1.35));
+        this.fov = Math.min(this.fovMax, Math.max(this.fovMin, Math.min(this.vertExtent, 70 * Math.PI / 180)));
+        this.defaultFov = this.fov;
+
+        this.gl = this._initGL();
+        if (!this.gl) {
+            // Canvas yang sudah dipakai WebGL tidak bisa jadi 2D -> ganti dengan canvas baru
+            const nc = document.createElement('canvas');
+            nc.style.cssText = this.canvas.style.cssText;
+            this.el.replaceChild(nc, this.canvas);
+            this.canvas = nc;
+            this._initSoftware();
+        }
+
+        this.msg.remove();
+        this._buildControls();
+        this._bind();
+
+        this.ready = true;
+        this._resize();
+        const self = this;
+        this.raf = requestAnimationFrame(function (t) { self._tick(t); });
+    }
+
+    /* ---------- WebGL ---------- */
+    _initGL() {
+        try {
+            const gl = this.canvas.getContext('webgl', { antialias: false, alpha: false }) ||
+                       this.canvas.getContext('experimental-webgl');
+            if (!gl) return null;
+
+            const vs = 'attribute vec2 a;varying vec2 v;void main(){v=a*0.5+0.5;gl_Position=vec4(a,0.,1.);}';
+            const fs = [
+                '#ifdef GL_FRAGMENT_PRECISION_HIGH',
+                'precision highp float;',
+                '#else',
+                'precision mediump float;',
+                '#endif',
+                'varying vec2 v;',
+                'uniform sampler2D tex;',
+                'uniform float aspect,yaw,pitch,tanHalf,cover,rv;',
+                'void main(){',
+                '  vec2 p=v*2.-1.;',
+                '  vec3 d=vec3(p.x*tanHalf*aspect,p.y*tanHalf,1.);',
+                '  float cp=cos(pitch),sp=sin(pitch);',
+                '  d=vec3(d.x,d.y*cp+d.z*sp,-d.y*sp+d.z*cp);',
+                '  float cy=cos(yaw),sy=sin(yaw);',
+                '  d=vec3(d.x*cy+d.z*sy,d.y,-d.x*sy+d.z*cy);',
+                '  float th=atan(d.x,d.z);',
+                '  float u=0.5+th/(6.2831853*cover);',
+                '  float vv=0.5-(d.y/length(d.xz))*rv;',
+                '  vec3 dark=vec3(0.043,0.071,0.125);',
+                '  if(u<0.||u>1.){gl_FragColor=vec4(dark,1.);return;}',
+                '  vec3 c=texture2D(tex,vec2(u,clamp(vv,0.001,0.999))).rgb;',
+                '  if(vv<0.||vv>1.)c=mix(c,dark,0.6);',
+                '  gl_FragColor=vec4(c,1.);',
+                '}'
+            ].join('\n');
+
+            function sh(type, src) {
+                const s = gl.createShader(type);
+                gl.shaderSource(s, src); gl.compileShader(s);
+                if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+                return s;
+            }
+            const prog = gl.createProgram();
+            gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+            gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+            gl.linkProgram(prog);
+            if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link');
+            gl.useProgram(prog);
+
+            const buf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+            const loc = gl.getAttribLocation(prog, 'a');
+            gl.enableVertexAttribArray(loc);
+            gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+            // Tekstur (diperkecil bila melebihi batas GPU)
+            const maxT = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
+            let srcTex = this.img;
+            if (this.img.naturalWidth > maxT || this.img.naturalHeight > maxT) {
+                const s = maxT / Math.max(this.img.naturalWidth, this.img.naturalHeight);
+                const c = document.createElement('canvas');
+                c.width = Math.floor(this.img.naturalWidth * s); c.height = Math.floor(this.img.naturalHeight * s);
+                c.getContext('2d').drawImage(this.img, 0, 0, c.width, c.height);
+                srcTex = c;
+            }
+            const tex = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcTex);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+            this.u = {};
+            ['aspect', 'yaw', 'pitch', 'tanHalf', 'cover', 'rv'].forEach(function (n) { this.u[n] = gl.getUniformLocation(prog, n); }, this);
+            gl.uniform1i(gl.getUniformLocation(prog, 'tex'), 0);
+            return gl;
+        } catch (e) {
+            console.warn('WebGL tidak tersedia, memakai renderer software:', e);
+            return null;
+        }
+    }
+
+    /* ---------- Software fallback ---------- */
+    _initSoftware() {
+        const maxW = 2048;
+        const s = Math.min(1, maxW / this.img.naturalWidth);
+        const c = document.createElement('canvas');
+        c.width = Math.round(this.img.naturalWidth * s); c.height = Math.round(this.img.naturalHeight * s);
+        c.getContext('2d').drawImage(this.img, 0, 0, c.width, c.height);
+        this.swSrc = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+        this.sw2d = this.canvas.getContext('2d');
+    }
+
+    static renderSoftware(src, outW, outH, st) {
+        const out = new Uint8ClampedArray(outW * outH * 4);
+        const sw = src.width, sh = src.height, sd = src.data;
+        const tanHalf = Math.tan(st.fov / 2), aspect = outW / outH;
+        const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch), cy = Math.cos(st.yaw), sy = Math.sin(st.yaw);
+        const TAU = Math.PI * 2;
+        for (let j = 0; j < outH; j++) {
+            const py = (1 - (j + 0.5) / outH) * 2 - 1;
+            for (let i = 0; i < outW; i++) {
+                const px = ((i + 0.5) / outW) * 2 - 1;
+                let dx = px * tanHalf * aspect, dy = py * tanHalf, dz = 1;
+                let ty = dy * cp + dz * sp, tz = -dy * sp + dz * cp; dy = ty; dz = tz;
+                const tx = dx * cy + dz * sy; tz = -dx * sy + dz * cy; dx = tx; dz = tz;
+                const th = Math.atan2(dx, dz);
+                const u = 0.5 + th / (TAU * st.cover);
+                const vv = 0.5 - (dy / Math.hypot(dx, dz)) * st.rv;
+                const o = (j * outW + i) * 4;
+                if (u < 0 || u > 1) { out[o] = 11; out[o + 1] = 18; out[o + 2] = 32; out[o + 3] = 255; continue; }
+                const vc = Math.min(0.999, Math.max(0.001, vv));
+                const fx = u * (sw - 1), fy = vc * (sh - 1);
+                const x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(sw - 1, x0 + 1), y1 = Math.min(sh - 1, y0 + 1);
+                const ax = fx - x0, ay = fy - y0;
+                const dark = (vv < 0 || vv > 1);
+                for (let c = 0; c < 3; c++) {
+                    const a = sd[(y0 * sw + x0) * 4 + c], b = sd[(y0 * sw + x1) * 4 + c];
+                    const cc = sd[(y1 * sw + x0) * 4 + c], d = sd[(y1 * sw + x1) * 4 + c];
+                    let val = (a * (1 - ax) + b * ax) * (1 - ay) + (cc * (1 - ax) + d * ax) * ay;
+                    if (dark) val = val * 0.4 + [11, 18, 32][c] * 0.6;
+                    out[o + c] = val;
+                }
+                out[o + 3] = 255;
+            }
+        }
+        return out;
+    }
+
+    /* ---------- UI ---------- */
+    _buildControls() {
+        const el = this.el, self = this;
+        const chip = document.createElement('div');
+        chip.style.cssText = 'position:absolute;left:8px;top:8px;background:rgba(15,23,42,.72);color:#fff;border-radius:999px;padding:3px 9px;font:700 10px system-ui,sans-serif;pointer-events:none;letter-spacing:.04em;';
+        chip.textContent = '🌐 360° · seret untuk memutar';
+        el.appendChild(chip);
+        this.chip = chip;
+        setTimeout(function () { if (chip.parentNode) chip.style.transition = 'opacity .8s', chip.style.opacity = '0'; }, 4500);
+
+        if (!this.opt.controls) return;
+        const bar = document.createElement('div');
+        bar.style.cssText = 'position:absolute;right:8px;bottom:8px;display:flex;gap:4px;';
+        function btn(label, title, fn) {
+            const b = document.createElement('button');
+            b.type = 'button'; b.title = title; b.setAttribute('aria-label', title);
+            b.textContent = label;
+            b.style.cssText = 'min-width:30px;height:30px;padding:0 8px;border:0;border-radius:8px;background:rgba(15,23,42,.78);color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer;';
+            b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+            b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
+            bar.appendChild(b);
+            return b;
+        }
+        this.btnAuto = btn(this.auto ? '⏸' : '▶', 'Putar otomatis', function () { self.toggleAuto(); });
+        btn('＋', 'Perbesar', function () { self.zoom(0.8); });
+        btn('－', 'Perkecil', function () { self.zoom(1.25); });
+        btn('⟲', 'Reset tampilan', function () { self.reset(); });
+        this.btnFs = btn('⛶', 'Layar penuh', function () { self.toggleFullscreen(); });
+        el.appendChild(bar);
+    }
+
+    _bind() {
+        const el = this.el, self = this;
+        this._on = [];
+        function on(t, type, fn, o) { t.addEventListener(type, fn, o); self._on.push([t, type, fn, o]); }
+
+        on(el, 'pointerdown', function (e) {
+            el.setPointerCapture && el.setPointerCapture(e.pointerId);
+            self.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            self.dragging = true; self.vel = 0; el.style.cursor = 'grabbing';
+            if (self.pointers.size === 2) self.pinchDist = self._pinch();
+            self._pauseAuto();
+        });
+        on(el, 'pointermove', function (e) {
+            const p = self.pointers.get(e.pointerId);
+            if (!p) return;
+            const dx = e.clientX - p.x, dy = e.clientY - p.y;
+            p.x = e.clientX; p.y = e.clientY;
+            if (self.pointers.size === 1) {
+                const rect = el.getBoundingClientRect();
+                const hfov = 2 * Math.atan(Math.tan(self.fov / 2) * (rect.width / rect.height));
+                const dYaw = -dx * hfov / rect.width;
+                self.yaw += dYaw;
+                self.vel = dYaw;
+                self.pitch += dy * self.fov / rect.height;
+                self._limit();
+            } else if (self.pointers.size === 2) {
+                const d = self._pinch();
+                if (self.pinchDist > 0) self.zoom(self.pinchDist / d);
+                self.pinchDist = d;
+            }
+            self.dirty = true;
+        });
+        function up(e) {
+            self.pointers.delete(e.pointerId);
+            if (self.pointers.size < 2) self.pinchDist = 0;
+            if (self.pointers.size === 0) { self.dragging = false; el.style.cursor = 'grab'; }
+        }
+        on(el, 'pointerup', up);
+        on(el, 'pointercancel', up);
+        on(el, 'wheel', function (e) { e.preventDefault(); self.zoom(Math.exp(e.deltaY * 0.0012)); self._pauseAuto(); }, { passive: false });
+        on(el, 'dblclick', function () { self.reset(); });
+        on(el, 'keydown', function (e) {
+            const s = 0.06;
+            if (e.key === 'ArrowLeft') self.yaw -= s;
+            else if (e.key === 'ArrowRight') self.yaw += s;
+            else if (e.key === 'ArrowUp') self.pitch += s;
+            else if (e.key === 'ArrowDown') self.pitch -= s;
+            else if (e.key === '+' || e.key === '=') self.zoom(0.85);
+            else if (e.key === '-') self.zoom(1.18);
+            else if (e.key === 'Escape' && self.fs) self.toggleFullscreen();
+            else return;
+            e.preventDefault(); self._limit(); self.dirty = true;
+        });
+        if (window.ResizeObserver) {
+            this.ro = new ResizeObserver(function () { self._resize(); });
+            this.ro.observe(el);
+        }
+    }
+
+    _pinch() {
+        const a = Array.from(this.pointers.values());
+        return a.length < 2 ? 0 : Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+    }
+
+    _pauseAuto() {
+        if (!this.opt.autoRotate) return;
+        this.auto = false;
+        if (this.btnAuto) this.btnAuto.textContent = '▶';
+        clearTimeout(this.resumeTimer);
+    }
+
+    toggleAuto() {
+        this.auto = !this.auto;
+        this.opt.autoRotate = this.auto || this.opt.autoRotate;
+        if (this.btnAuto) this.btnAuto.textContent = this.auto ? '⏸' : '▶';
+        this.dirty = true;
+    }
+
+    zoom(factor) {
+        this.fov = Math.min(this.fovMax, Math.max(this.fovMin, this.fov * factor));
+        this._limit(); this.dirty = true;
+    }
+
+    reset() {
+        this.pitch = 0; this.vel = 0; this.fov = this.defaultFov; this.dirty = true;
+    }
+
+    toggleFullscreen() {
+        const el = this.el;
+        if (!this.fs) {
+            this.savedStyle = el.getAttribute('style') || '';
+            el.style.position = 'fixed'; el.style.inset = '0'; el.style.zIndex = '1000001';
+            el.style.width = '100vw'; el.style.height = '100dvh'; el.style.aspectRatio = 'auto'; el.style.touchAction = 'none';
+            el.style.borderRadius = '0';
+            this.fs = true; this.btnFs && (this.btnFs.textContent = '✕');
+        } else {
+            el.setAttribute('style', this.savedStyle);
+            this.fs = false; this.btnFs && (this.btnFs.textContent = '⛶');
+        }
+        el.focus && el.focus({ preventScroll: true });
+        this._resize();
+    }
+
+    _yawLimit() {
+        const rect = this.el.getBoundingClientRect();
+        const aspect = rect.width / Math.max(1, rect.height);
+        const hHalf = Math.atan(Math.tan(this.fov / 2) * aspect);
+        return Math.max(0, Math.PI * this.cover - hHalf);
+    }
+
+    _limit() {
+        const vExt = this.vertExtent;
+        const maxPitch = Math.min(80 * Math.PI / 180, Math.max(0, (vExt - this.fov) / 2));
+        this.pitch = Math.min(maxPitch, Math.max(-maxPitch, this.pitch));
+        if (this.cover < 0.999) {
+            const lim = this._yawLimit();
+            this.yaw = Math.min(lim, Math.max(-lim, this.yaw));
+        } else {
+            const TAU = Math.PI * 2;
+            this.yaw = ((this.yaw % TAU) + TAU) % TAU;
+            if (this.yaw > Math.PI) this.yaw -= TAU;
+        }
+    }
+
+    _resize() {
+        if (!this.ready) return;
+        const rect = this.el.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        let w = Math.max(2, Math.round(rect.width * dpr)), h = Math.max(2, Math.round(rect.height * dpr));
+        const maxPx = this.gl ? 2600000 : 160000;
+        const k = Math.sqrt(Math.min(1, maxPx / (w * h)));
+        w = Math.max(2, Math.round(w * k)); h = Math.max(2, Math.round(h * k));
+        this.canvas.width = w; this.canvas.height = h;
+        if (this.gl) this.gl.viewport(0, 0, w, h);
+        this._limit();
+        this.dirty = true;
+    }
+
+    _render() {
+        const w = this.canvas.width, h = this.canvas.height;
+        if (this.gl) {
+            const gl = this.gl, u = this.u;
+            gl.uniform1f(u.aspect, w / h);
+            gl.uniform1f(u.yaw, this.yaw);
+            gl.uniform1f(u.pitch, this.pitch);
+            gl.uniform1f(u.tanHalf, Math.tan(this.fov / 2));
+            gl.uniform1f(u.cover, this.cover);
+            gl.uniform1f(u.rv, this.rv);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        } else {
+            const data = Pano360Viewer.renderSoftware(this.swSrc, w, h, { yaw: this.yaw, pitch: this.pitch, fov: this.fov, cover: this.cover, rv: this.rv });
+            this.sw2d.putImageData(new ImageData(data, w, h), 0, 0);
+        }
+    }
+
+    _tick(t) {
+        if (!this.alive) return;
+        if (!this.el.isConnected) { this.destroy(); return; }
+        const dt = this.lastT ? Math.min(0.1, (t - this.lastT) / 1000) : 0.016;
+        this.lastT = t;
+        if (this.auto && !this.dragging) {
+            const step = dt * 12 * Math.PI / 180;
+            if (this.cover < 0.999) {
+                // Panorama sebagian: bolak-balik di antara dua ujung
+                const lim = this._yawLimit();
+                if (!this.autoDir) this.autoDir = 1;
+                this.yaw += this.autoDir * step;
+                if (this.yaw >= lim) this.autoDir = -1;
+                else if (this.yaw <= -lim) this.autoDir = 1;
+            } else {
+                this.yaw += step;
+            }
+            this.dirty = true;
+        }
+        if (!this.dragging && Math.abs(this.vel) > 1e-4) {
+            this.yaw += this.vel; this.vel *= 0.93; this.dirty = true;
+        }
+        if (this.dirty) { this._limit(); this._render(); this.dirty = false; }
+        const self = this;
+        this.raf = requestAnimationFrame(function (tt) { self._tick(tt); });
+    }
+
+    destroy() {
+        this.alive = false;
+        cancelAnimationFrame(this.raf);
+        clearTimeout(this.resumeTimer);
+        if (this.ro) this.ro.disconnect();
+        (this._on || []).forEach(function (r) { r[0].removeEventListener(r[1], r[2], r[3]); });
+        if (this.gl) { const e = this.gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); }
+        if (this.fs) this.el.setAttribute('style', this.savedStyle);
+    }
+}
+
+/* ====================================================================
+   3) UI FORM LAPORAN HARIAN — pembuat panorama
+   ==================================================================== */
+const Pano360UI = {
+    sources: [],      // [{ file, url }]
+    pending: [],      // [{ name, coverage, src, width, height, kb }]
+    busy: false,
+    previewViewer: null,
+    _uid: 0,
+
+    _esc: function (s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    },
+
+    tambahFoto: function (input) {
+        const files = Array.from(input.files || []);
+        if (!files.length) return;
+        const room = 24 - this.sources.length;
+        if (files.length > room) showToast('Maksimal 24 foto per panorama.', 'error');
+        files.slice(0, Math.max(0, room)).forEach(function (f) {
+            if (!/^image\//.test(f.type)) return;
+            Pano360UI.sources.push({ id: ++Pano360UI._uid, file: f, url: URL.createObjectURL(f) });
+        });
+        input.value = '';
+        this.renderSources();
+    },
+
+    renderSources: function () {
+        const box = document.getElementById('panoThumbList');
+        const cnt = document.getElementById('panoSourceCount');
+        if (!box) return;
+        if (cnt) cnt.textContent = this.sources.length + ' foto';
+        if (!this.sources.length) {
+            box.innerHTML = '<span class="text-[10px] text-indigo-400 italic col-span-4">Belum ada foto. Pilih 6–16 foto berurutan.</span>';
+            return;
+        }
+        box.innerHTML = this.sources.map(function (s, i) {
+            return '<div class="relative group rounded-lg overflow-hidden border border-indigo-200 bg-white">' +
+                '<img src="' + s.url + '" class="w-full h-14 object-cover" alt="">' +
+                '<span class="absolute left-0.5 top-0.5 bg-indigo-600 text-white text-[9px] font-black px-1 rounded">' + (i + 1) + '</span>' +
+                '<button type="button" onclick="Pano360UI.hapus(' + i + ')" class="absolute right-0.5 top-0.5 bg-rose-600 text-white text-[9px] font-black w-4 h-4 rounded leading-none" title="Hapus">×</button>' +
+                '<div class="flex">' +
+                '<button type="button" onclick="Pano360UI.geser(' + i + ',-1)" class="flex-1 bg-indigo-50 hover:bg-indigo-100 text-[10px] font-black text-indigo-700 py-0.5 disabled:opacity-30" ' + (i === 0 ? 'disabled' : '') + '>◀</button>' +
+                '<button type="button" onclick="Pano360UI.geser(' + i + ',1)" class="flex-1 bg-indigo-50 hover:bg-indigo-100 text-[10px] font-black text-indigo-700 py-0.5 disabled:opacity-30" ' + (i === this.sources.length - 1 ? 'disabled' : '') + '>▶</button>' +
+                '</div></div>';
+        }, this).join('');
+    },
+
+    geser: function (i, dir) {
+        const j = i + dir;
+        if (j < 0 || j >= this.sources.length) return;
+        const t = this.sources[i]; this.sources[i] = this.sources[j]; this.sources[j] = t;
+        this.renderSources();
+    },
+
+    hapus: function (i) {
+        const s = this.sources.splice(i, 1)[0];
+        if (s) URL.revokeObjectURL(s.url);
+        this.renderSources();
+    },
+
+    urutkanNama: function () {
+        this.sources.sort(function (a, b) { return a.file.name.localeCompare(b.file.name, undefined, { numeric: true }); });
+        this.renderSources();
+        showToast('Foto diurutkan berdasarkan nama file.');
+    },
+
+    kosongkanFoto: function () {
+        this.sources.forEach(function (s) { URL.revokeObjectURL(s.url); });
+        this.sources = [];
+        this.renderSources();
+    },
+
+    onLoopToggle: function () {
+        const loop = document.getElementById('panoOptLoop').checked;
+        document.getElementById('panoHfovWrap').classList.toggle('hidden', loop);
+    },
+
+    _progress: function (p, text) {
+        const wrap = document.getElementById('panoProgress');
+        wrap.classList.remove('hidden');
+        document.getElementById('panoProgressBar').style.width = Math.round(p * 100) + '%';
+        document.getElementById('panoProgressText').textContent = text || '';
+    },
+
+    gabungkan: async function () {
+        if (this.busy) return;
+        if (typeof hasFeatureAccess === 'function' && !hasFeatureAccess('photo360')) return showToast('Fitur Foto 360° tidak aktif untuk akun Anda.', 'error');
+        if (this.sources.length < 2) return showToast('Pilih minimal 2 foto berurutan.', 'error');
+
+        const btn = document.getElementById('btnBuatPano');
+        const nama = (document.getElementById('panoNama').value || '').trim() || ('Panorama ' + (this.pending.length + 1));
+        const opts = {
+            overlap: (parseInt(document.getElementById('panoOptOverlap').value, 10) || 30) / 100,
+            loop: document.getElementById('panoOptLoop').checked,
+            align: document.getElementById('panoOptAlign').checked,
+            gain: document.getElementById('panoOptGain').checked,
+            targetWidth: parseInt(document.getElementById('panoOptRes').value, 10) || 4096,
+            hfov: parseFloat(document.getElementById('panoOptHfov').value) || 65
+        };
+
+        this.busy = true; btn.disabled = true;
+        btn.textContent = '⏳ Memproses…';
+        try {
+            const res = await Pano360Stitcher.stitch(this.sources.map(function (s) { return s.file; }), opts, function (p, t) { Pano360UI._progress(p, t); });
+            const kb = Math.round(res.dataUrl.length * 0.75 / 1024);
+            this.pending.push({ name: nama, coverage: res.coverage, src: res.dataUrl, width: res.width, height: res.height, kb: kb });
+            this.renderPending();
+            this.tampilkanPreview(this.pending.length - 1);
+            showToast('Panorama 360° berhasil dibuat (' + res.width + '×' + res.height + ', ' + kb + ' KB).');
+            document.getElementById('panoNama').value = '';
+        } catch (e) {
+            console.error(e);
+            showToast('Gagal membuat panorama: ' + (e.message || e), 'error', 5000);
+        } finally {
+            this.busy = false; btn.disabled = false;
+            btn.textContent = '🧩 Gabungkan Jadi 360°';
+            setTimeout(function () { const w = document.getElementById('panoProgress'); if (w) w.classList.add('hidden'); }, 1200);
+        }
+    },
+
+    tampilkanPreview: function (i) {
+        const p = this.pending[i];
+        const box = document.getElementById('panoPreviewBox');
+        const holder = document.getElementById('panoPreviewViewer');
+        if (!p || !box) return;
+        if (this.previewViewer) { this.previewViewer.destroy(); this.previewViewer = null; }
+        box.classList.remove('hidden');
+        document.getElementById('panoPreviewTitle').textContent = '👁️ Pratinjau: ' + p.name;
+        this.previewViewer = new Pano360Viewer(holder, { src: p.src, coverage: p.coverage, autoRotate: true });
+    },
+
+    renderPending: function () {
+        const box = document.getElementById('panoPendingList');
+        if (!box) return;
+        if (!this.pending.length) { box.innerHTML = ''; return; }
+        box.innerHTML = '<p class="text-[10px] font-bold text-indigo-900 uppercase">Akan disimpan bersama laporan (' + this.pending.length + ')</p>' +
+            this.pending.map(function (p, i) {
+                return '<div class="flex items-center gap-2 bg-white border border-indigo-200 rounded-lg p-1.5">' +
+                    '<img src="' + p.src + '" class="h-10 w-24 object-cover rounded border" alt="">' +
+                    '<div class="flex-1 min-w-0"><p class="font-bold text-slate-800 truncate">🌐 ' + Pano360UI._esc(p.name) + '</p>' +
+                    '<p class="text-[9px] text-slate-400">' + p.width + '×' + p.height + ' px · ' + p.kb + ' KB · ' + (p.coverage >= 0.999 ? '360° penuh' : Math.round(p.coverage * 360) + '°') + '</p></div>' +
+                    '<button type="button" onclick="Pano360UI.tampilkanPreview(' + i + ')" class="text-[10px] font-bold text-indigo-700 hover:underline">Lihat</button>' +
+                    '<button type="button" onclick="Pano360UI.hapusPending(' + i + ')" class="text-[10px] font-bold text-rose-600 hover:underline">Hapus</button>' +
+                    '</div>';
+            }).join('');
+    },
+
+    hapusPending: function (i) {
+        this.pending.splice(i, 1);
+        this.renderPending();
+        if (!this.pending.length) {
+            if (this.previewViewer) { this.previewViewer.destroy(); this.previewViewer = null; }
+            document.getElementById('panoPreviewBox').classList.add('hidden');
+        }
+    },
+
+    getPendingEncoded: function () {
+        if (typeof hasFeatureAccess === 'function' && !hasFeatureAccess('photo360')) return [];
+        return this.pending.map(encodePanoEntry);
+    },
+
+    resetSetelahSimpan: function () {
+        this.pending = [];
+        this.kosongkanFoto();
+        this.renderPending();
+        if (this.previewViewer) { this.previewViewer.destroy(); this.previewViewer = null; }
+        const box = document.getElementById('panoPreviewBox');
+        if (box) box.classList.add('hidden');
+    }
+};
+
+/* ====================================================================
+   4) VIEWER DI MODAL LAPORAN + VERSI CETAK (PDF)
+   ==================================================================== */
+let _modalPanoViewer = null;
+
+function destroyPanoLaporanModal() {
+    if (_modalPanoViewer) { _modalPanoViewer.destroy(); _modalPanoViewer = null; }
+}
+
+function renderPanoLaporanModal(panos) {
+    destroyPanoLaporanModal();
+    const sec = document.getElementById('viewDailyPanoSection');
+    const printBox = document.getElementById('viewDailyPanoPrint');
+    if (!sec || !printBox) return;
+    const allowed = (typeof hasFeatureAccess === 'function') && hasFeatureAccess('photo360');
+    if (!allowed || !panos || !panos.length) {
+        sec.classList.add('hidden'); printBox.classList.add('hidden'); printBox.innerHTML = '';
+        return;
+    }
+    sec.classList.remove('hidden');
+    printBox.classList.remove('hidden');
+
+    const tabs = document.getElementById('viewDailyPanoTabs');
+    const holder = document.getElementById('viewDailyPanoViewer');
+    function show(i) {
+        destroyPanoLaporanModal();
+        _modalPanoViewer = new Pano360Viewer(holder, { src: panos[i].src, coverage: panos[i].coverage, autoRotate: true });
+        Array.from(tabs.children).forEach(function (b, k) {
+            b.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold border ' + (k === i ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50');
+        });
+    }
+    tabs.innerHTML = '';
+    if (panos.length > 1) {
+        panos.forEach(function (p, i) {
+            const b = document.createElement('button');
+            b.type = 'button'; b.textContent = p.name;
+            b.addEventListener('click', function () { show(i); });
+            tabs.appendChild(b);
+        });
+    }
+    show(0);
+
+    printBox.innerHTML = '<strong>Foto Panorama 360°:</strong>' + panos.map(function (p) {
+        return '<div class="page-break-inside-avoid pt-1"><p class="text-[10px] font-bold text-slate-600">🌐 ' + Pano360UI._esc(p.name) + '</p>' +
+            '<img src="' + p.src + '" class="w-full rounded border" alt="Panorama ' + Pano360UI._esc(p.name) + '"></div>';
+    }).join('');
+}
+
+/* ====================================================================
+   5) ADMIN — kontrol massal fitur Foto 360° untuk klien
+   ==================================================================== */
+function hitungStatistikFoto360() {
+    const klien = (typeof LIST_AKUN !== 'undefined' ? LIST_AKUN : []).filter(function (a) { return !isSuperadminUser(a); });
+    const aktif = klien.filter(function (a) {
+        return Array.isArray(a.features) ? a.features.indexOf('photo360') >= 0 : false;
+    });
+    return { total: klien.length, aktif: aktif.length };
+}
+
+function renderPanel360Admin() {
+    const lbl = document.getElementById('lblStatistik360');
+    if (!lbl) return;
+    const s = hitungStatistikFoto360();
+    lbl.textContent = 'Aktif untuk ' + s.aktif + ' dari ' + s.total + ' akun klien';
+}
+
+async function aturFoto360SemuaKlien(aktif) {
+    if (!isSuperadminUser()) return showToast('Akses ditolak!', 'error');
+    const klien = LIST_AKUN.filter(function (a) { return !isSuperadminUser(a); });
+    if (!klien.length) return showToast('Belum ada akun klien.', 'error');
+    const pesan = aktif ? 'Aktifkan fitur Foto 360° untuk SEMUA klien (' + klien.length + ' akun)?' : 'Nonaktifkan fitur Foto 360° untuk SEMUA klien (' + klien.length + ' akun)?';
+    if (!confirm(pesan)) return;
+    klien.forEach(function (a) {
+        if (!Array.isArray(a.features)) a.features = defaultFiturKlien();
+        const has = a.features.indexOf('photo360') >= 0;
+        if (aktif && !has) a.features.push('photo360');
+        if (!aktif && has) a.features = a.features.filter(function (f) { return f !== 'photo360'; });
+    });
+    await simpanDaftarAkunKeStorage(true);
+    renderTabelAkunKlien();
+    showToast('Fitur Foto 360° ' + (aktif ? 'diaktifkan' : 'dinonaktifkan') + ' untuk semua klien.');
+}
     </script>
 </body>
 </html>
