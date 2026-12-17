@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <title>Kayuna Studio — Atelier Invoice & Supabase Finance System</title>
+    <title>Kayuna Studio — Atelier Invoice</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -1230,6 +1230,7 @@
             document.querySelector('input[name="jenisTagihan"][value="PELUNASAN"]').checked = true;
             ubahJenisTagihan('PELUNASAN');
             currentInvoiceData = null;
+            document.getElementById('btnSubmitInvoice').innerHTML = `<span>☁️</span> Simpan ke Supabase`;
 
             tampilkanToast("⚡ Dialihkan ke Invoice Pelunasan! Nominal DP otomatis dikurangkan & QRIS diperbarui.");
         }
@@ -1438,9 +1439,6 @@
                 correctLevel: QRCode.CorrectLevel.L
             });
 
-            // Pada beberapa browser HP (Chrome Android / Safari iOS), QRCode.js merender <canvas> terlebih dahulu
-            // dan baru mengisi src <img> secara asinkron atau gagal membuat dataURL jika elemen tersembunyi.
-            // Pastikan canvas dikonversi eksplisit ke <img> dataURL agar selalu muncul di HP!
             setTimeout(() => {
                 const canvas = containerEl.querySelector('canvas');
                 let img = containerEl.querySelector('img');
@@ -1458,7 +1456,6 @@
                             containerEl.classList.add('has-img');
                         }
                     } catch (e) {
-                        // Jika toDataURL diblokir, biarkan <canvas> tetap tampil
                         canvas.style.display = 'block';
                     }
                 }
@@ -1594,7 +1591,6 @@
                 }
             }
 
-            // Fallback ke gambar QRIS statis (tanpa crossorigin agar tidak diblokir browser HP jika header CORS ketat)
             staticImg.removeAttribute('crossorigin');
             if (!staticImg.src) {
                 staticImg.src = DEFAULT_QRIS_IMAGE_URL;
@@ -1801,7 +1797,7 @@
         }
 
         /* =========================================================================
-           SIMPAN & HAPUS DATA DI SUPABASE
+           SIMPAN, UPDATE, & HAPUS DATA DI SUPABASE
            ========================================================================= */
         async function prosesDataInvoice() {
             const btn = document.getElementById('btnSubmitInvoice');
@@ -1849,36 +1845,58 @@
                     terbilang: document.getElementById('invTerbilang').value
                 };
 
-                const { error } = await supabaseClient
-                    .from('kayuna_invoices')
-                    .upsert({
-                        no_invoice: invoiceBaru.noInvoice,
-                        jenis_tagihan: invoiceBaru.jenisTagihan,
-                        status: invoiceBaru.status,
-                        tanggal_pesanan: invoiceBaru.tanggalPesanan || null,
-                        tanggal: invoiceBaru.tanggal || null,
-                        jatuh_tempo: invoiceBaru.jatuhTempo || null,
-                        dp_nominal: invoiceBaru.dpNominal,
-                        dp_tanggal: invoiceBaru.dpTanggal || null,
-                        subtotal: invoiceBaru.subtotal,
-                        total: invoiceBaru.total,
-                        terbilang: invoiceBaru.terbilang,
-                        pelanggan_nama: invoiceBaru.pelanggan.nama,
-                        pelanggan_hp: invoiceBaru.pelanggan.hp,
-                        pelanggan_alamat: invoiceBaru.pelanggan.alamat,
-                        data_json: invoiceBaru
-                    }, { onConflict: 'no_invoice' });
+                const payloadDb = {
+                    no_invoice: invoiceBaru.noInvoice,
+                    jenis_tagihan: invoiceBaru.jenisTagihan,
+                    status: invoiceBaru.status,
+                    tanggal_pesanan: invoiceBaru.tanggalPesanan || null,
+                    tanggal: invoiceBaru.tanggal || null,
+                    jatuh_tempo: invoiceBaru.jatuhTempo || null,
+                    dp_nominal: invoiceBaru.dpNominal,
+                    dp_tanggal: invoiceBaru.dpTanggal || null,
+                    subtotal: invoiceBaru.subtotal,
+                    total: invoiceBaru.total,
+                    terbilang: invoiceBaru.terbilang,
+                    pelanggan_nama: invoiceBaru.pelanggan.nama,
+                    pelanggan_hp: invoiceBaru.pelanggan.hp,
+                    pelanggan_alamat: invoiceBaru.pelanggan.alamat,
+                    data_json: invoiceBaru
+                };
+
+                const isEditing = !!(currentInvoiceData && currentInvoiceData.noInvoice);
+                const originalNoInvoice = isEditing ? currentInvoiceData.noInvoice : null;
+
+                let error = null;
+                if (isEditing) {
+                    const res = await supabaseClient
+                        .from('kayuna_invoices')
+                        .update(payloadDb)
+                        .eq('no_invoice', originalNoInvoice);
+                    error = res.error;
+                } else {
+                    const res = await supabaseClient
+                        .from('kayuna_invoices')
+                        .upsert(payloadDb, { onConflict: 'no_invoice' });
+                    error = res.error;
+                }
 
                 if (error) throw error;
 
                 currentInvoiceData = invoiceBaru;
                 await sinkronDanMigrasiSupabase(false);
-                tampilkanToast(`✅ Invoice ${invoiceBaru.noInvoice} (${currentJenisTagihan}) berhasil disimpan ke Supabase!`);
+                btn.innerHTML = `<span>☁️</span> Update Invoice di Supabase`;
+                tampilkanToast(
+                    isEditing
+                        ? `✅ Invoice ${invoiceBaru.noInvoice} berhasil diperbarui!`
+                        : `✅ Invoice ${invoiceBaru.noInvoice} (${currentJenisTagihan}) berhasil disimpan ke Supabase!`
+                );
             } catch (err) {
                 alert("Gagal menyimpan ke Supabase: " + err.message);
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<span>☁️</span> Simpan ke Supabase`;
+                if (!currentInvoiceData) {
+                    btn.innerHTML = `<span>☁️</span> Simpan ke Supabase`;
+                }
             }
         }
 
@@ -2120,6 +2138,7 @@
             } else {
                 tambahItemBaris();
             }
+            document.getElementById('btnSubmitInvoice').innerHTML = `<span>☁️</span> Update Invoice di Supabase`;
             rekapTotalSeketika();
         }
 
@@ -2155,9 +2174,12 @@
             dateObj.setDate(dateObj.getDate() + 2);
             document.getElementById('invTempo').value = dateObj.toISOString().split('T')[0];
 
-            const autoNo = generateAutoInvoiceNumber(stringTanggalInvoice);
-            document.getElementById('invNo').value = autoNo;
-            document.getElementById('pdf-inv-no').innerText = autoNo;
+            // Hanya generate nomor otomatis jika sedang membuat invoice baru (bukan edit)
+            if (!currentInvoiceData) {
+                const autoNo = generateAutoInvoiceNumber(stringTanggalInvoice);
+                document.getElementById('invNo').value = autoNo;
+                document.getElementById('pdf-inv-no').innerText = autoNo;
+            }
             rekapTotalSeketika();
         }
 
@@ -2190,6 +2212,7 @@
 
         function bersihkanKertasInvoice(manualClear = false) {
             currentInvoiceData = null;
+            document.getElementById('btnSubmitInvoice').innerHTML = `<span>☁️</span> Simpan ke Supabase`;
             if (manualClear) {
                 bersihkanFormulirInput();
                 tambahItemBaris("", "", "", 0);
@@ -2206,7 +2229,6 @@
             const judulAsli = document.title;
             document.title = (nomorFaktur && nomorFaktur !== "-") ? `Invoice_${nomorFaktur}_${namaKlien.replace(/\s+/g, '_')}` : `Invoice_Kayuna_Studio`;
             
-            // Pastikan preview dan QRIS ter-render penuh sebelum dialog print terbuka di HP
             rekapTotalSeketika();
             setTimeout(() => {
                 window.print();
