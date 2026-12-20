@@ -459,6 +459,8 @@
 
                 <div class="btn-group">
                     <button id="btn-photo-snap" class="btn btn-primary" onclick="CameraEngine.triggerSnapSequence()">Ambil Gambar</button>
+                    <button id="btn-photo-upload" class="btn btn-secondary" type="button" onclick="CameraEngine.openGalleryPicker()">🖼️ Upload dari Galeri</button>
+                    <input type="file" id="photo-gallery-input" accept="image/*" multiple style="display: none;" onchange="CameraEngine.handleGalleryFiles(this)">
                     <button id="btn-photo-retake" class="btn btn-secondary" style="display: none;" onclick="CameraEngine.resetPhotoStage()">🔄 Ulangi Sesi</button>
                     <button id="btn-photo-accept" class="btn btn-success" style="display: none;" onclick="AppRouter.openGuestbookStep()">✅ Konfirmasi & Tulis Pesan</button>
                 </div>
@@ -1673,6 +1675,11 @@
             },
 
             openGuestbookStep() {
+                if (CameraEngine.finalMergedBlob) {
+                    this.switchRoute('guestbook');
+                    this.applyFeatureFlagsToUI();
+                    return;
+                }
                 OverlayCanvasEngine.exportFinalImageBlob((blob) => {
                     CameraEngine.finalMergedBlob = blob;
                     this.switchRoute('guestbook');
@@ -1967,7 +1974,7 @@
         /* PHOTO ENGINE ADAPTIF SIZING & FRONT/BACK CAMERA SWITCH */
         const CameraEngine = {
             stream: null, capturedBitmaps: [], currentPoseIndex: 1, finalMergedBlob: null,
-            facingMode: "user",
+            facingMode: "user", isCapturing: false,
 
             slotPositionLabels: {
                 1: ["Slot Foto Utama (9:16)"],
@@ -2075,20 +2082,57 @@
 
             triggerSnapSequence() {
                 if (!this.stream) return alert("Kamera belum siap.");
-                const layer = document.getElementById('photo-countdown-layer');
-                layer.style.display = 'flex';
-                let count = 3;
-                layer.innerText = count;
+                if (this.isCapturing) return;
+                this.isCapturing = true;
+                // Tanpa hitung mundur: foto langsung diambil saat tombol ditekan.
+                this.executeSnapPose().finally(() => { this.isCapturing = false; });
+            },
 
-                const timer = setInterval(() => {
-                    count--;
-                    if (count > 0) layer.innerText = count;
-                    else {
-                        clearInterval(timer);
-                        layer.style.display = 'none';
-                        this.executeSnapPose();
+            /* UPLOAD FOTO DARI GALERI PERANGKAT (menggantikan foto langsung pada slot yang sama) */
+            openGalleryPicker() {
+                const input = document.getElementById('photo-gallery-input');
+                if (input) { input.value = ''; input.click(); }
+            },
+
+            async handleGalleryFiles(input) {
+                const files = Array.from(input.files || []).filter(f => f.type.startsWith('image/'));
+                input.value = '';
+                if (!files.length) return;
+                if (this.isCapturing) return;
+                this.isCapturing = true;
+                try {
+                    const total = LayoutController.requiredPhotosCount;
+                    for (const file of files) {
+                        if (this.capturedBitmaps.length >= total) break;
+                        let bitmap;
+                        try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+                        catch (_) { bitmap = await createImageBitmap(file); }
+                        this.capturedBitmaps.push({ bitmap, isMirrored: false });
+                        if (this.capturedBitmaps.length < total) {
+                            this.currentPoseIndex++;
+                            this.updateSlotBadgeText();
+                        }
                     }
-                }, 1000);
+                    if (this.capturedBitmaps.length >= total) {
+                        this.finishPhotoSession();
+                    } else {
+                        this.updateSlotBadgeText();
+                    }
+                } catch (err) {
+                    alert("Gagal membaca foto dari galeri: " + err.message);
+                } finally {
+                    this.isCapturing = false;
+                }
+            },
+
+            finishPhotoSession() {
+                const config = LayoutController.selectedLayoutConfig || { backgroundUrl: null, ornamentUrl: null, layoutId: 'single_scaled_1' };
+                OverlayCanvasEngine.processPhotosOnTemplate(
+                    this.capturedBitmaps,
+                    config.backgroundUrl,
+                    config.layoutId,
+                    config.ornamentUrl
+                );
             },
 
             async executeSnapPose() {
@@ -2101,13 +2145,7 @@
                         this.currentPoseIndex++;
                         this.updateSlotBadgeText();
                     } else {
-                        const config = LayoutController.selectedLayoutConfig || { backgroundUrl: null, ornamentUrl: null, layoutId: 'single_scaled_1' };
-                        OverlayCanvasEngine.processPhotosOnTemplate(
-                            this.capturedBitmaps,
-                            config.backgroundUrl,
-                            config.layoutId,
-                            config.ornamentUrl
-                        );
+                        this.finishPhotoSession();
                     }
                 } catch(err) { alert("Gagal memproses tangkapan gambar: " + err.message); }
             },
@@ -2116,8 +2154,11 @@
                 this.capturedBitmaps = [];
                 this.currentPoseIndex = 1;
                 this.finalMergedBlob = null;
+                if (typeof PhotoAutoSave !== 'undefined') PhotoAutoSave.current = null;
 
                 document.getElementById('btn-photo-snap').style.display = 'inline-flex';
+                const btnUp = document.getElementById('btn-photo-upload');
+                if (btnUp) btnUp.style.display = 'inline-flex';
                 document.getElementById('btn-photo-retake').style.display = 'none';
                 document.getElementById('btn-photo-accept').style.display = 'none';
                 this.startCamera();
@@ -2165,11 +2206,21 @@
                 if (switchCamBtn) switchCamBtn.style.display = 'none';
                 
                 document.getElementById('btn-photo-snap').style.display = 'none';
+                const btnUpload = document.getElementById('btn-photo-upload');
+                if (btnUpload) btnUpload.style.display = 'none';
                 document.getElementById('btn-photo-retake').style.display = 'inline-flex';
                 document.getElementById('btn-photo-accept').style.display = 'inline-flex';
                 document.getElementById('photo-session-title').innerText = `Preview`;
 
                 this.render();
+
+                // AUTO-SIMPAN: hasil sesi langsung masuk database/Google Drive walau tamu tidak mengirim ke guestbook
+                CameraEngine.finalMergedBlob = null;
+                this.exportFinalImageBlob((blob) => {
+                    if (!blob) return;
+                    CameraEngine.finalMergedBlob = blob;
+                    PhotoAutoSave.begin(blob);
+                });
             },
 
             calculateCustomGridSlots(layoutType, canvasW, canvasH) {
@@ -2443,6 +2494,61 @@
             }
         };
 
+        /* AUTO-SIMPAN FOTO SESI (tetap tersimpan ke Supabase + Google Drive walau tidak dikirim ke guestbook) */
+        const PhotoAutoSave = {
+            current: null, // { blob, promise, row }
+
+            begin(blob) {
+                const sess = { blob, row: null, promise: null };
+                this.current = sess;
+                sess.promise = this.save(sess).catch((err) => {
+                    console.warn('Auto-simpan foto gagal:', err);
+                    return null;
+                });
+                return sess;
+            },
+
+            async save(sess) {
+                const { data: ev } = await supabaseClient.from('events').select('is_locked').eq('slug', CURRENT_EVENT_SLUG).maybeSingle();
+                if (ev?.is_locked && !IS_MASTER_SLUG) throw new Error('Event terkunci');
+
+                const quota = await StorageQuotaHelper.checkCanUpload(CURRENT_EVENT_SLUG, sess.blob.size || 0);
+                if (!quota.allowed) throw new Error('Kuota penuh');
+
+                const fileName = `photo_${ConcurrencyHelper.uniqueToken()}.jpg`;
+                const up = await MediaStorageHelper.uploadMediaHybrid({
+                    eventSlug: CURRENT_EVENT_SLUG, mediaType: 'photo',
+                    guestName: 'Tamu Kehormatan', guestMessage: '',
+                    originalBlob: sess.blob, fileName
+                });
+                sess.upload = up; sess.fileName = fileName;
+
+                const { data: row, error } = await supabaseClient.from('media').insert([{
+                    event_slug: CURRENT_EVENT_SLUG,
+                    media_type: 'photo',
+                    storage_path: up.previewStoragePath,
+                    preview_storage_path: up.previewStoragePath,
+                    gdrive_file_id: up.gdriveMeta.fileId,
+                    gdrive_path: up.gdriveMeta.path,
+                    gdrive_web_url: up.gdriveMeta.webUrl,
+                    file_name: fileName,
+                    mime_type: 'image/jpeg',
+                    guest_name: 'Tamu Kehormatan',
+                    guest_message: '',
+                    status: 'approved'
+                }]).select().single();
+                if (error) throw error;
+
+                sess.row = row;
+                try {
+                    const localKey = `my_photos_${CURRENT_EVENT_SLUG}`;
+                    const ids = JSON.parse(localStorage.getItem(localKey) || '[]');
+                    if (row?.id && !ids.includes(row.id)) { ids.push(row.id); localStorage.setItem(localKey, JSON.stringify(ids)); }
+                } catch (_) {}
+                return row;
+            }
+        };
+
         /* UPLOAD CONTROLLER & HYBRID STORAGE INTEGRATION (CONCURRENCY SAFE) */
         const UploadController = {
             isSubmitting: false,
@@ -2477,7 +2583,15 @@
                         throw new Error("Akses event ini baru saja dikunci oleh penyedia layanan.");
                     }
 
-                    let incomingBytes = CameraEngine.finalMergedBlob.size || 0;
+                    // Tunggu auto-simpan sesi ini (jika ada) agar foto tidak terunggah dua kali
+                    let sess = PhotoAutoSave.current;
+                    if (sess && sess.blob === CameraEngine.finalMergedBlob) {
+                        this.setProgressStatus("⏳ Menyelesaikan penyimpanan foto...");
+                        await sess.promise;
+                    } else { sess = null; }
+                    const photoAlreadySaved = !!(sess && sess.row);
+
+                    let incomingBytes = photoAlreadySaved ? 0 : (CameraEngine.finalMergedBlob.size || 0);
                     if (FEATURE_FLAGS.allow_video_guestbook && VideoEngine.videoBlob) incomingBytes += VideoEngine.videoBlob.size || 0;
                     if (FEATURE_FLAGS.allow_audio_guestbook && AudioEngine.audioBlob) incomingBytes += AudioEngine.audioBlob.size || 0;
 
@@ -2492,6 +2606,31 @@
                     const localKey = `my_photos_${CURRENT_EVENT_SLUG}`;
                     let localUploads = JSON.parse(localStorage.getItem(localKey) || '[]');
 
+                    let insertedPhoto = null, dbErr = null;
+                    if (photoAlreadySaved) {
+                        // Foto sudah tersimpan otomatis: cukup lengkapi nama & pesan tamu
+                        this.setProgressStatus("📝 Menautkan nama & pesan ke foto...");
+                        const { data: upd, error: updErr } = await supabaseClient
+                            .from('media')
+                            .update({ guest_name: guestName, guest_message: guestMsg })
+                            .eq('id', sess.row.id)
+                            .select();
+                        if (!updErr && upd && upd.length) {
+                            insertedPhoto = upd[0];
+                        } else {
+                            // Fallback bila UPDATE ditolak kebijakan RLS: buat baris guestbook memakai berkas yang sama (tanpa unggah ulang)
+                            const r = sess.row;
+                            const { data: ins, error: insErr } = await supabaseClient.from('media').insert([{
+                                event_slug: CURRENT_EVENT_SLUG, media_type: 'photo',
+                                storage_path: r.storage_path, preview_storage_path: r.preview_storage_path,
+                                gdrive_file_id: r.gdrive_file_id, gdrive_path: r.gdrive_path, gdrive_web_url: r.gdrive_web_url,
+                                file_name: r.file_name, mime_type: 'image/jpeg',
+                                guest_name: guestName, guest_message: guestMsg, status: 'approved'
+                            }]).select().single();
+                            if (insErr) throw insErr;
+                            insertedPhoto = ins;
+                        }
+                    } else {
                     this.setProgressStatus("📤 Mengunggah foto resolusi tinggi ke galeri acara...");
                     const photoFileName = `photo_${uniqueId}.jpg`;
                     const photoUp = await MediaStorageHelper.uploadMediaHybrid({
@@ -2503,7 +2642,7 @@
                         fileName: photoFileName
                     });
 
-                    const { data: insertedPhoto, error: dbErr } = await supabaseClient
+                    const res = await supabaseClient
                         .from('media')
                         .insert([{
                             event_slug: CURRENT_EVENT_SLUG,
@@ -2521,6 +2660,8 @@
                         }])
                         .select()
                         .single();
+                    insertedPhoto = res.data; dbErr = res.error;
+                    }
 
                     if (dbErr) throw dbErr;
                     if (insertedPhoto?.id) localUploads.push(insertedPhoto.id);
@@ -2587,6 +2728,7 @@
 
                     CameraEngine.finalMergedBlob = null;
                     CameraEngine.capturedBitmaps = [];
+                    PhotoAutoSave.current = null;
                     VideoEngine.videoBlob = null;
                     AudioEngine.audioBlob = null;
                     this.setProgressStatus("", false);
