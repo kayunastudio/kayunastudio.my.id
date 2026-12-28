@@ -51,6 +51,7 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    button, a, select, input, .nav-item, .menu-item, .file-card, .crumb { touch-action: manipulation; }
 
     /* Top Header */
     header {
@@ -75,6 +76,7 @@
       width: 36px; height: 36px; border-radius: 10px;
       background: linear-gradient(135deg, #1a73e8, #34a853);
       display: grid; place-items: center; color: #fff; font-size: 1.15rem;
+      flex-shrink: 0;
     }
     .search-wrap {
       flex: 1;
@@ -97,7 +99,7 @@
     }
     .search-wrap input:focus { border-color: var(--accent); }
     .search-icon { position: absolute; left: 16px; color: var(--muted); pointer-events: none; }
-    .header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .header-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-shrink: 0; }
     .pill {
       font-size: 0.72rem; font-weight: 600; padding: 5px 10px; border-radius: 999px;
       background: var(--primary-soft); color: var(--primary);
@@ -145,6 +147,7 @@
       align-items: center;
       gap: 6px;
       transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
     }
     .btn:hover:not(:disabled) { background: var(--surface-hover); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -156,9 +159,10 @@
     .btn-icon {
       width: 36px; height: 36px; padding: 0; justify-content: center;
       border-radius: 50%; border-color: transparent; background: transparent; font-size: 1rem;
+      flex-shrink: 0;
     }
     .btn-icon:hover:not(:disabled) { background: var(--surface-hover); }
-    .btn-sm { padding: 5px 10px; font-size: 0.76rem; }
+    .btn-sm { padding: 6px 10px; font-size: 0.76rem; min-height: 32px; }
     .btn-danger { color: var(--danger); border-color: var(--danger); background: transparent; }
     .btn-danger:hover:not(:disabled) { background: var(--danger-soft); }
 
@@ -241,8 +245,8 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .nav-controls { display: flex; align-items: center; gap: 4px; margin-right: 4px; }
-    .breadcrumb-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+    .nav-controls { display: flex; align-items: center; gap: 4px; margin-right: 4px; flex-shrink: 0; }
+    .breadcrumb-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; flex: 1 1 auto; }
     .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 1rem; font-weight: 600; }
     .crumb { cursor: pointer; padding: 4px 8px; border-radius: 8px; }
     .crumb:hover { background: var(--surface-hover); }
@@ -250,7 +254,7 @@
 
     select.clean {
       background: var(--surface); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; cursor: pointer;
+      border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; cursor: pointer; min-height: 32px;
     }
 
     .content-scroll {
@@ -319,17 +323,18 @@
     th { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
     tbody tr { cursor: pointer; }
     tbody tr:hover { background: var(--surface-hover); }
-    .name-cell { display: flex; align-items: center; gap: 10px; font-weight: 500; }
-    .star-btn { background: none; border: none; cursor: pointer; font-size: 1rem; color: var(--muted); padding: 2px; }
+    .name-cell { display: flex; align-items: center; gap: 8px; font-weight: 500; min-width: 0; }
+    .name-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .star-btn { background: none; border: none; cursor: pointer; font-size: 1rem; color: var(--muted); padding: 4px; min-width: 28px; min-height: 28px; flex-shrink: 0; }
     .star-btn.starred { color: #fbbc04; }
     .badge {
       font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 6px;
-      display: inline-block; margin-left: 4px;
+      display: inline-block; margin-left: 4px; flex-shrink: 0;
     }
     .badge-enc { background: var(--warn-soft); color: var(--warn); }
     .badge-sim { background: var(--surface-hover); color: var(--muted); }
     .badge-live { background: var(--ok-soft); color: var(--ok); }
-    .row-actions { display: flex; gap: 4px; justify-content: flex-end; align-items: center; }
+    .row-actions { display: flex; gap: 4px; justify-content: flex-end; align-items: center; flex-wrap: nowrap; }
 
     /* Status Bar */
     .status-bar {
@@ -357,7 +362,7 @@
       flex-shrink: 0;
     }
     .details-drawer.open { display: flex; }
-    .details-row { font-size: 0.82rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .details-row { font-size: 0.82rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; word-break: break-word; }
     .details-row .k { font-size: 0.72rem; color: var(--muted); margin-bottom: 2px; }
 
     /* Dropdown New Menu */
@@ -375,7 +380,7 @@
     }
     .menu-popover.open { display: block; }
     .menu-item {
-      padding: 9px 12px; border-radius: 8px; font-size: 0.86rem;
+      padding: 10px 12px; border-radius: 8px; font-size: 0.86rem;
       display: flex; align-items: center; gap: 10px; cursor: pointer;
     }
     .menu-item:hover { background: var(--surface-hover); }
@@ -433,8 +438,8 @@
       border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.86rem;
     }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; margin-bottom: 10px; cursor: pointer; }
-    .check-row input { width: auto; cursor: pointer; }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; margin-bottom: 10px; cursor: pointer; min-height: 32px; }
+    .check-row input { width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; }
 
     /* Rental Lock Overlay */
     .lock-screen {
@@ -454,8 +459,7 @@
     /* Performance: GPU-friendly scrolling & containment */
     .content-scroll { -webkit-overflow-scrolling: touch; contain: layout style; }
     .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    table { min-width: 560px; }
-    .mobile-menu-btn { display: none; }
+    table { min-width: 520px; }
 
     @media (max-width: 960px) {
       aside { width: 210px; }
@@ -465,62 +469,82 @@
     }
 
     @media (max-width: 720px) {
-      body { height: auto; min-height: 100dvh; overflow-y: auto; }
+      body { height: auto; min-height: 100dvh; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); }
       header {
         height: auto; flex-wrap: wrap; padding: 10px 12px; gap: 8px;
         position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--border);
       }
-      .brand { font-size: 1.02rem; min-width: 0; flex: 1; }
+      .brand { font-size: 1rem; min-width: 0; flex: 1 1 160px; gap: 8px; }
       .brand-icon { width: 32px; height: 32px; font-size: 1rem; }
-      .header-actions { margin-left: 0; gap: 2px; }
+      .header-actions { margin-left: auto; gap: 2px; }
+      .btn-icon { width: 38px; height: 38px; font-size: 1.05rem; }
       .search-wrap { order: 3; width: 100%; max-width: none; }
-      .search-wrap input { height: 40px; font-size: 0.9rem; }
+      .search-wrap input { height: 42px; font-size: 0.92rem; }
+
+      .rental-banner { margin: 8px 8px 0; padding: 8px 12px; font-size: 0.78rem; flex-wrap: wrap; }
 
       .shell { flex-direction: column; padding: 8px; gap: 8px; overflow: visible; }
       aside {
         width: 100%; flex-direction: row; align-items: center; gap: 6px;
-        padding: 4px 2px; overflow-x: auto; overflow-y: visible;
+        padding: 2px; overflow-x: auto; overflow-y: visible;
         -webkit-overflow-scrolling: touch; scrollbar-width: none;
       }
       aside::-webkit-scrollbar { display: none; }
       .new-btn {
         height: 40px; padding: 0 14px; font-size: 0.84rem;
-        margin-bottom: 0; flex-shrink: 0; border-radius: 999px;
+        margin-bottom: 0; flex-shrink: 0; border-radius: 999px; gap: 6px;
       }
-      .menu-popover { position: fixed; top: 120px; left: 12px; right: 12px; min-width: 0; z-index: 120; }
+      .menu-popover { position: fixed; top: 118px; left: 10px; right: 10px; min-width: 0; z-index: 120; }
       .nav-item {
-        padding: 8px 12px; font-size: 0.82rem; white-space: nowrap; flex-shrink: 0; gap: 6px;
+        padding: 8px 12px; font-size: 0.82rem; white-space: nowrap; flex-shrink: 0; gap: 6px; min-height: 38px;
       }
       .nav-badge { display: none; }
       .storage-card { display: none; }
 
-      .main-card { border-radius: 12px; overflow: visible; min-height: 60vh; }
+      .main-card { border-radius: 14px; overflow: visible; min-height: 58dvh; }
       .toolbar { padding: 8px 10px; gap: 8px; }
-      .breadcrumb { font-size: 0.9rem; }
-      .toolbar-right { width: 100%; justify-content: flex-start; gap: 6px; }
-      select.clean { flex: 1; min-width: 110px; font-size: 0.78rem; padding: 6px 8px; }
+      .breadcrumb-wrap { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+      .breadcrumb-wrap::-webkit-scrollbar { display: none; }
+      .breadcrumb { font-size: 0.9rem; flex-wrap: nowrap; }
+      .crumb { padding: 4px 6px; white-space: nowrap; }
+      .toolbar-right { width: 100%; justify-content: space-between; gap: 6px; }
+      select.clean { flex: 1 1 105px; min-width: 0; font-size: 0.78rem; padding: 6px 8px; min-height: 36px; }
+      .toolbar-right .btn-sm { min-height: 36px; padding: 6px 10px; }
       .content-scroll { padding: 10px; overflow-y: visible; }
 
       .grid-view { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .file-card-top { padding: 8px; font-size: 0.78rem; gap: 4px; }
-      .file-card-thumb { height: 84px; font-size: 2rem; }
+      .file-card-thumb { height: 86px; font-size: 2rem; }
       .file-card-meta { padding: 6px 8px; font-size: 0.68rem; }
+
+      table { min-width: 0; width: 100%; }
+      th:nth-child(2), td:nth-child(2),
+      th:nth-child(4), td:nth-child(4) { display: none; }
+      th, td { padding: 8px 6px; font-size: 0.8rem; }
+      .name-label { max-width: 36vw; }
+      .row-actions { gap: 2px; }
+      .row-actions .btn-sm { padding: 5px 7px; font-size: 0.72rem; min-height: 32px; }
+      .row-actions .btn-icon { width: 32px; height: 32px; }
 
       /* Mobile bottom-sheet style details drawer */
       .details-drawer.open {
         position: fixed; left: 0; right: 0; bottom: 0; width: 100%;
-        max-height: 75vh; border-radius: 18px 18px 0 0; z-index: 90;
-        box-shadow: 0 -8px 24px rgba(0,0,0,0.2);
+        max-height: 75dvh; border-radius: 18px 18px 0 0; z-index: 90;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom));
+        box-shadow: 0 -8px 24px rgba(0,0,0,0.22);
       }
       .status-bar { padding: 8px 12px; font-size: 0.72rem; flex-direction: column; gap: 4px; }
       #storageHint { display: none; }
 
       /* Mobile modal sizing */
-      .modal { padding: 8px; }
-      .modal-card { max-height: 94dvh; border-radius: 14px; }
+      .modal { padding: 6px; align-items: flex-end; }
+      .modal-card, .modal-card.sm, .modal-card.lg {
+        max-width: 100%; max-height: 92dvh; border-radius: 16px 16px 12px 12px;
+      }
+      .modal-head { padding: 12px 14px; font-size: 0.92rem; }
       .modal-body { padding: 12px; }
-      .btn-sm { padding: 6px 10px; font-size: 0.75rem; }
-      th, td { padding: 8px 8px; font-size: 0.8rem; }
+      .field input, .field select, .field textarea { font-size: 16px; padding: 10px 11px; }
+      .btn-sm { padding: 7px 10px; font-size: 0.76rem; min-height: 36px; }
     }
   </style>
 </head>
@@ -555,13 +579,13 @@
 
 <div class="shell">
   <aside>
-    <div style="position:relative;">
+    <div style="position:relative; flex-shrink:0;">
       <button class="new-btn" id="newBtn" onclick="toggleNewMenu(event)">＋ Baru</button>
       <div class="menu-popover" id="newMenu">
         <div class="menu-item" onclick="closeNewMenu(); createFolder();">📁 Folder baru</div>
         <div class="menu-item" onclick="closeNewMenu(); document.getElementById('fileUploadInput').click();">⬆️ Upload file</div>
-        <div class="menu-item" onclick="closeNewMenu(); pushIndexToTelegram(false);">☁️ Simpan Index ke Telegram</div>
-        <div class="menu-item" onclick="closeNewMenu(); pullIndexFromTelegram();">🔄 Muat Index dari Telegram</div>
+        <div class="menu-item" onclick="closeNewMenu(); pushIndexToTelegram(false);">☁️ Simpan Index ke Telenas</div>
+        <div class="menu-item" onclick="closeNewMenu(); pullIndexFromTelegram();">🔄 Muat Index dari Telenas</div>
         <div class="menu-item" onclick="closeNewMenu(); exportIndexJSON();">📤 Export Index JSON</div>
         <div class="menu-item" onclick="closeNewMenu(); document.getElementById('importIndexInput').click();">📥 Import Index JSON</div>
       </div>
@@ -595,7 +619,7 @@
       <div style="color:var(--muted);" id="statSummarySide">0 file · 0 folder</div>
       <div style="color:var(--muted); margin-top:4px; font-size:0.72rem;" id="statQuotaSide">Kuota: Unlimited</div>
       <div style="margin-top:8px; display:flex; gap:6px;">
-        <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="pushIndexToTelegram(false)" title="Simpan & Pin Index di Telegram">Sync Cloud</button>
+        <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="pushIndexToTelegram(false)" title="Simpan & Pin Index di Telenas">Sync Cloud</button>
         <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="exportIndexJSON()">Backup JSON</button>
       </div>
     </div>
@@ -690,7 +714,7 @@
   </div>
 </div>
 
-<!-- Settings Modal -->
+<!-- Settings Modal (Bot Token & Proxy URL disembunyikan; dikelola di kode) -->
 <div class="modal" id="settingsModal">
   <div class="modal-card sm">
     <div class="modal-head">
@@ -701,26 +725,21 @@
       <div class="field">
         <label>Mode Penyimpanan</label>
         <select id="cfgMode" onchange="saveConfig()">
-          <option value="sim">Simulasi Lokal (Tanpa Kirim ke Telegram)</option>
-          <option value="live">Live Telegram Bot API (sendDocument)</option>
+          <option value="sim">Simulasi Lokal (Tanpa Kirim ke Telenas)</option>
+          <option value="live">Live Telenas Bot API (sendDocument)</option>
         </select>
-      </div>
-      <div class="field">
-        <label>Bot Token</label>
-        <input type="password" id="cfgToken" placeholder="123456:ABC-DEF..." onchange="saveConfig()" />
       </div>
       <div class="field">
         <label>Chat / Channel ID (Otomatis mengikuti profil klien)</label>
         <input type="text" id="cfgChatId" placeholder="-1001234567890" onchange="saveConfig()" />
       </div>
-      <div class="field">
-        <label>Proxy URL (Opsional, hindari CORS)</label>
-        <input type="text" id="cfgProxy" placeholder="Kosongkan = api.telegram.org" onchange="saveConfig()" />
+      <div style="font-size:0.75rem; color:var(--muted); margin:-4px 0 12px; padding:8px 10px; border-radius:8px; background:var(--bg); border:1px solid var(--border);">
+        🔒 Bot Token &amp; Proxy URL diatur terpusat di kode aplikasi untuk seluruh klien.
       </div>
       <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
       <label class="check-row">
         <input type="checkbox" id="cfgAutoSync" onchange="saveConfig()" />
-        <span><strong>Auto-Sync Index ke Telegram</strong> (simpan & pin otomatis)</span>
+        <span><strong>Auto-Sync Index ke Telenas</strong> (simpan &amp; pin otomatis)</span>
       </label>
       <label class="check-row">
         <input type="checkbox" id="cfgAutoPull" onchange="saveConfig()" />
@@ -728,10 +747,10 @@
       </label>
       <label class="check-row">
         <input type="checkbox" id="cfgDeleteTg" onchange="saveConfig()" />
-        <span><strong>Hapus pesan di Telegram</strong> saat Hapus Permanen</span>
+        <span><strong>Hapus pesan di Telenas</strong> saat Hapus Permanen</span>
       </label>
       <div style="display:flex; gap:8px; margin:10px 0 14px;">
-        <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="pushIndexToTelegram(false)">☁️ Simpan & Pin Index</button>
+        <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="pushIndexToTelegram(false)">☁️ Simpan &amp; Pin Index</button>
         <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="pullIndexFromTelegram()">🔄 Tarik Index</button>
       </div>
       <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
@@ -771,12 +790,12 @@
 <div class="modal" id="tenantModal">
   <div class="modal-card lg">
     <div class="modal-head">
-      <span>🏢 Panel Sewa & Multi-Klien TeleNAS</span>
+      <span>🏢 Panel Sewa &amp; Multi-Klien TeleNAS</span>
       <button class="btn btn-sm" onclick="closeTenantModal()">✕ Tutup</button>
     </div>
     <div class="modal-body" style="background:var(--surface);">
       <div style="font-size:0.8rem; color:var(--muted); margin-bottom:14px; padding:10px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--border);">
-        💡 Setiap klien memiliki <strong>Bot Token / Chat ID berbeda</strong>, <strong>durasi sewa</strong>, <strong>kuota penyimpanan (MB)</strong>, <strong>status aktif/suspend</strong>, serta <strong>index folder terpisah</strong>. Anda juga bisa membuat <strong>Link Lisensi Klien</strong> (<code>?license=...</code>) untuk dibagikan ke penyewa.
+        💡 Bot Token &amp; Proxy URL dipakai bersama untuk semua klien (diatur di kode). Setiap klien memiliki <strong>Chat / Channel ID berbeda</strong>, <strong>durasi sewa</strong>, <strong>kuota penyimpanan (MB)</strong>, <strong>status aktif/suspend</strong>, serta <strong>index folder terpisah</strong>.
       </div>
 
       <h4 style="margin-bottom:8px;">Tambah / Edit Klien Sewa</h4>
@@ -788,10 +807,6 @@
         <div class="field">
           <label>Kode / Slug Klien (Unik)</label>
           <input type="text" id="tnSlug" placeholder="Contoh: studio-bdg" />
-        </div>
-        <div class="field">
-          <label>Bot Token Klien (Opsional jika pakai default)</label>
-          <input type="password" id="tnToken" placeholder="Kosongkan = pakai Token utama" />
         </div>
         <div class="field">
           <label>Chat / Channel ID Khusus Klien</label>
@@ -813,7 +828,7 @@
             <option value="suspended">Suspend (Dikunci Sementara)</option>
           </select>
         </div>
-        <div class="field">
+        <div class="field" style="grid-column: 1 / -1;">
           <label>Kontak Admin untuk Perpanjangan (WA/Email)</label>
           <input type="text" id="tnContact" placeholder="Contoh: WA 0812-xxxx-xxxx" />
         </div>
@@ -854,6 +869,12 @@
 </div>
 
 <script>
+  // =========================================================================
+  // KONFIGURASI TERPUSAT BOT TOKEN & PROXY URL (BERLAKU UNTUK SEMUA KLIEN)
+  // =========================================================================
+  const SHARED_BOT_TOKEN = '8759431644:AAFF8T0J2xq0cZUiDgMZNm1efdwVyvaSUP4'; // Isi Bot Token utama di sini jika tidak ingin mengisi manual
+  const SHARED_PROXY_URL = 'https://telenas.kayunastudio.workers.dev'; // Isi URL Proxy ber-CORS di sini (tanpa slash di akhir), atau kosongkan
+
   const TENANTS_KEY = 'telenas_tenants_v1';
   const ACTIVE_TENANT_KEY = 'telenas_active_tenant_v1';
   const ADMIN_PIN_KEY = 'telenas_admin_pin_v1';
@@ -884,6 +905,16 @@
   let config = loadConfig();
   let driveData = loadIndex();
 
+  function cleanProxyUrl(raw) {
+    return String(raw || '').trim().replace(/\/+$/, '').replace(/\/(bot[^/]*|file.*)$/i, '');
+  }
+  function resolveSharedToken(fallback = '') {
+    return String(SHARED_BOT_TOKEN || '').trim() || String(fallback || '').trim();
+  }
+  function resolveSharedProxy(fallback = '') {
+    return cleanProxyUrl(SHARED_PROXY_URL) || cleanProxyUrl(fallback);
+  }
+
   function getActiveTenant() {
     return tenants.find(t => t.id === activeTenantId) || tenants[0];
   }
@@ -906,7 +937,6 @@
         id: 'default',
         name: 'Workspace Utama (Admin)',
         slug: 'admin',
-        token: '',
         chatId: '',
         expiry: '2099-12-31',
         quotaMB: 0,
@@ -932,7 +962,6 @@
           id: decoded.id,
           name: decoded.name,
           slug: decoded.slug || decoded.id,
-          token: decoded.token || '',
           chatId: decoded.chatId || '',
           expiry: decoded.expiry || '2099-12-31',
           quotaMB: Number(decoded.quotaMB || 0),
@@ -945,15 +974,14 @@
         activeTenantId = rec.id;
         localStorage.setItem(ACTIVE_TENANT_KEY, activeTenantId);
 
-        if (decoded.token || decoded.chatId || decoded.mode) {
+        const sharedTok = resolveSharedToken(decoded.token || '');
+        if (decoded.chatId || decoded.mode || sharedTok) {
           const cfgKey = activeTenantId === 'default' ? CFG_KEY_BASE : `${CFG_KEY_BASE}_${activeTenantId}`;
           const prevCfg = JSON.parse(localStorage.getItem(cfgKey) || '{}');
           localStorage.setItem(cfgKey, JSON.stringify({
             ...prevCfg,
-            mode: decoded.mode || ((decoded.token && decoded.chatId) ? 'live' : (prevCfg.mode || 'sim')),
-            token: decoded.token || prevCfg.token || '',
+            mode: decoded.mode || ((sharedTok && decoded.chatId) ? 'live' : (prevCfg.mode || 'sim')),
             chatId: decoded.chatId || prevCfg.chatId || '',
-            proxy: decoded.proxy !== undefined ? decoded.proxy : (prevCfg.proxy || ''),
             autoSync: decoded.autoSync !== undefined ? !!decoded.autoSync : (prevCfg.autoSync !== false),
             autoPull: decoded.autoPull !== undefined ? !!decoded.autoPull : (prevCfg.autoPull !== false)
           }));
@@ -972,40 +1000,49 @@
 
   function loadConfig() {
     const t = getActiveTenant();
-    try {
-      const base = Object.assign({
-        mode: 'sim', token: '', chatId: '', proxy: '', passphrase: '',
-        autoSync: true, autoPull: true, deleteTg: false
-      }, JSON.parse(localStorage.getItem(getCfgKey()) || '{}'));
-      if (t && t.chatId && !base.chatId) base.chatId = t.chatId;
-      if (t && t.token && !base.token) base.token = t.token;
-      if (base.token && base.chatId && base.mode === 'sim' && !localStorage.getItem(getCfgKey())) {
-        base.mode = 'live';
-      }
-      return base;
-    } catch {
-      return {
-        mode: (t && t.token && t.chatId) ? 'live' : 'sim',
-        token: (t && t.token) || '', chatId: (t && t.chatId) || '', proxy: '', passphrase: '',
-        autoSync: true, autoPull: true, deleteTg: false
-      };
+    let parsed = {};
+    try { parsed = JSON.parse(localStorage.getItem(getCfgKey()) || '{}'); } catch {}
+    const token = resolveSharedToken(parsed.token || (t && t.token) || '');
+    const proxy = resolveSharedProxy(parsed.proxy || '');
+    const chatId = String(parsed.chatId || (t && t.chatId) || '').trim();
+    let mode = parsed.mode || 'sim';
+    if (token && chatId && mode === 'sim' && !localStorage.getItem(getCfgKey())) {
+      mode = 'live';
     }
+    return {
+      mode,
+      token,
+      chatId,
+      proxy,
+      passphrase: parsed.passphrase || '',
+      autoSync: parsed.autoSync !== undefined ? !!parsed.autoSync : true,
+      autoPull: parsed.autoPull !== undefined ? !!parsed.autoPull : true,
+      deleteTg: !!parsed.deleteTg
+    };
   }
   function saveConfig() {
+    const prevToken = resolveSharedToken((config && config.token) || '');
+    const prevProxy = resolveSharedProxy((config && config.proxy) || '');
     config = {
       mode: document.getElementById('cfgMode').value,
-      token: document.getElementById('cfgToken').value.trim(),
+      token: prevToken,
       chatId: document.getElementById('cfgChatId').value.trim(),
-      proxy: document.getElementById('cfgProxy').value.trim().replace(/\/+$/, '').replace(/\/(bot[^/]*|file.*)$/i, ''),
+      proxy: prevProxy,
       passphrase: document.getElementById('cfgPassphrase').value,
       autoSync: document.getElementById('cfgAutoSync').checked,
       autoPull: document.getElementById('cfgAutoPull').checked,
       deleteTg: document.getElementById('cfgDeleteTg').checked
     };
-    localStorage.setItem(getCfgKey(), JSON.stringify(config));
+    localStorage.setItem(getCfgKey(), JSON.stringify({
+      mode: config.mode,
+      chatId: config.chatId,
+      passphrase: config.passphrase,
+      autoSync: config.autoSync,
+      autoPull: config.autoPull,
+      deleteTg: config.deleteTg
+    }));
     const t = getActiveTenant();
     if (t) {
-      t.token = config.token;
       t.chatId = config.chatId;
       saveTenants();
     }
@@ -1018,9 +1055,7 @@
   }
   function applyConfigToUI() {
     document.getElementById('cfgMode').value = config.mode;
-    document.getElementById('cfgToken').value = config.token;
     document.getElementById('cfgChatId').value = config.chatId;
-    document.getElementById('cfgProxy').value = config.proxy;
     document.getElementById('cfgPassphrase').value = config.passphrase;
     document.getElementById('cfgAutoSync').checked = !!config.autoSync;
     document.getElementById('cfgAutoPull').checked = !!config.autoPull;
@@ -1028,7 +1063,7 @@
     updateModePill();
   }
   function updateModePill() {
-    document.getElementById('modePill').textContent = config.mode === 'live' ? 'LIVE TELEGRAM' : 'SIMULASI LOKAL';
+    document.getElementById('modePill').textContent = config.mode === 'live' ? 'LIVE TELENAS' : 'SIMULASI LOKAL';
   }
   function setSyncBadge(text, show = true) {
     const el = document.getElementById('syncPill');
@@ -1126,7 +1161,6 @@
   function resetTenantForm() {
     document.getElementById('tnName').value = '';
     document.getElementById('tnSlug').value = '';
-    document.getElementById('tnToken').value = '';
     document.getElementById('tnChatId').value = '';
     document.getElementById('tnExpiry').value = '';
     document.getElementById('tnQuota').value = '500';
@@ -1148,7 +1182,6 @@
       id,
       name,
       slug,
-      token: document.getElementById('tnToken').value.trim(),
       chatId: document.getElementById('tnChatId').value.trim(),
       expiry: document.getElementById('tnExpiry').value || '2099-12-31',
       quotaMB: Math.max(0, Number(document.getElementById('tnQuota').value || 0)),
@@ -1168,7 +1201,6 @@
     if (!t) return;
     document.getElementById('tnName').value = t.name;
     document.getElementById('tnSlug').value = t.slug;
-    document.getElementById('tnToken').value = t.token || '';
     document.getElementById('tnChatId').value = t.chatId || '';
     document.getElementById('tnExpiry').value = t.expiry || '';
     document.getElementById('tnQuota').value = t.quotaMB || 0;
@@ -1203,10 +1235,8 @@
     if (!t) return;
     const payload = {
       id: t.id, name: t.name, slug: t.slug,
-      mode: (t.token && t.chatId) ? 'live' : config.mode,
-      token: t.token || config.token || '',
-      chatId: t.chatId || config.chatId || '',
-      proxy: config.proxy || '',
+      mode: (config.token && t.chatId) ? 'live' : config.mode,
+      chatId: t.chatId || '',
       autoSync: true,
       autoPull: true,
       expiry: t.expiry, quotaMB: t.quotaMB,
@@ -1216,7 +1246,7 @@
     const baseUrl = window.location.href.split('?')[0];
     const link = `${baseUrl}?license=${encoded}`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(link).then(() => alert(`Link lisensi untuk "${t.name}" disalin ke clipboard!`));
+      navigator.clipboard.writeText(link).then(() => logStatus(`Link lisensi untuk "${t.name}" disalin ke clipboard.`));
     } else {
       prompt('Salin link lisensi berikut:', link);
     }
@@ -1489,22 +1519,35 @@
 
   function getApiBase() {
     const cleanToken = String(config.token || '').trim();
-    if (config.proxy) {
-      return `${config.proxy}/bot${cleanToken}`;
+    const proxy = resolveSharedProxy(config.proxy);
+    if (proxy) {
+      return `${proxy}/bot${cleanToken}`;
     }
     return `https://api.telegram.org/bot${cleanToken}`;
+  }
+
+  async function fetchWithTimeout(url, opts = {}, timeoutMs = 12000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...opts, signal: ctrl.signal });
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async function telegramGetChatInfo() {
     const cleanChatId = String(config.chatId || '').trim();
     if (!cleanChatId) throw new Error('Chat / Channel ID masih kosong.');
+    const proxy = resolveSharedProxy(config.proxy);
     const apiBase = getApiBase();
     const url = `${apiBase}/getChat?chat_id=${encodeURIComponent(cleanChatId)}&_t=${Date.now()}`;
     let chatRes;
     try {
-      chatRes = await fetch(url, { cache: 'no-store' });
+      chatRes = await fetchWithTimeout(url, { cache: 'no-store' }, 12000);
     } catch (netErr) {
-      throw new Error(`Jaringan/CORS gagal menghubungi getChat (${netErr.message || 'Failed to fetch'})`);
+      const viaProxy = proxy ? ` via proxy (${proxy})` : '';
+      throw new Error(`Jaringan/CORS gagal menghubungi getChat${viaProxy} (${netErr.message || 'Failed to fetch'})`);
     }
     const contentType = chatRes.headers.get('content-type') || '';
     const rawBody = await chatRes.text().catch(() => '');
@@ -1512,6 +1555,9 @@
     try {
       chatJson = JSON.parse(rawBody);
     } catch {
+      if (chatRes.status === 502 || chatRes.status === 503 || chatRes.status === 504) {
+        throw new Error(`HTTP ${chatRes.status} (Bad Gateway/Proxy ke Telegram — periksa SHARED_PROXY_URL di kode)`);
+      }
       throw new Error(`HTTP ${chatRes.status} (${contentType || 'non-JSON'}): ${rawBody.slice(0, 160) || 'Respons getChat kosong/bukan JSON'}`);
     }
     if (!chatJson || !chatJson.ok) {
@@ -1526,12 +1572,12 @@
     clearTimeout(syncTimer);
     if (isSyncing) return;
     if (config.mode !== 'live' || !config.token || !config.chatId) {
-      if (!silent) { alert('Aktifkan Mode Live Telegram serta isi Bot Token & Chat ID di Pengaturan.'); openSettings(); }
+      if (!silent) { alert('Aktifkan Mode Live Telenas & isi Chat ID di Pengaturan (serta pastikan SHARED_BOT_TOKEN terisi di kode).'); openSettings(); }
       return;
     }
     isSyncing = true;
     setSyncBadge('MENYIMPAN...', true);
-    logStatus('Menyimpan index ke Telegram...');
+    logStatus('Menyimpan index ke Telenas...');
     try {
       const payloadStr = JSON.stringify({
         meta: {
@@ -1548,15 +1594,15 @@
       fd.append('chat_id', String(config.chatId).trim());
       fd.append('caption', `${INDEX_MARKER} [CHAT:${String(config.chatId).trim()}] Updated: ${new Date().toISOString()}`);
       fd.append('document', new Blob([payloadStr], { type: 'application/json' }), `telenas-index-${String(config.chatId).replace(/[^a-zA-Z0-9_-]/g, '_')}.json`);
-      const res = await fetch(`${getApiBase()}/sendDocument`, { method: 'POST', body: fd });
+      const res = await fetchWithTimeout(`${getApiBase()}/sendDocument`, { method: 'POST', body: fd }, 20000);
       const data = await res.json();
       if (!data.ok) throw new Error(data.description || 'Gagal sendDocument index');
 
       const newMsgId = data.result.message_id;
-      await fetch(`${getApiBase()}/pinChatMessage`, {
+      await fetchWithTimeout(`${getApiBase()}/pinChatMessage`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ chat_id: String(config.chatId).trim(), message_id: newMsgId, disable_notification: true })
-      });
+      }, 12000);
       driveData.meta = {
         ...(driveData.meta || {}),
         updatedAt: Date.now(),
@@ -1613,7 +1659,7 @@
 
   async function pullIndexFromTelegram(silent = false) {
     if (config.mode !== 'live' || !config.token || !config.chatId) {
-      if (!silent) { alert('Aktifkan Mode Live Telegram serta isi Bot Token & Chat ID di Pengaturan.'); openSettings(); }
+      if (!silent) { alert('Aktifkan Mode Live Telenas & isi Chat ID di Pengaturan (serta pastikan SHARED_BOT_TOKEN terisi di kode).'); openSettings(); }
       return;
     }
     if (isSyncing || hasPendingPush) {
@@ -1621,18 +1667,19 @@
       else return;
     }
     setSyncBadge('MEMUAT...', true);
-    logStatus('Mencari index ter-pin di Telegram...');
+    logStatus('Mencari index ter-pin di Telenas...');
     try {
       const chatInfo = await telegramGetChatInfo();
       const pinned = chatInfo.pinned_message;
       if (!pinned || !pinned.document) throw new Error('Belum ada dokumen index ter-pin di chat/channel ini.');
-      const metaRes = await fetch(`${getApiBase()}/getFile?file_id=${encodeURIComponent(pinned.document.file_id)}`);
+      const metaRes = await fetchWithTimeout(`${getApiBase()}/getFile?file_id=${encodeURIComponent(pinned.document.file_id)}`, {}, 12000);
       const metaJson = await metaRes.json();
       if (!metaJson.ok) throw new Error(metaJson.description || 'Gagal getFile index');
       const filePath = metaJson.result.file_path;
-      const dlUrl = config.proxy ? `${config.proxy}/file/bot${config.token}/${filePath}` : `https://api.telegram.org/file/bot${config.token}/${filePath}`;
-      const binRes = await fetch(dlUrl, { cache: 'no-store' });
-      if (!binRes.ok) throw new Error('Gagal mengunduh file index');
+      const proxy = resolveSharedProxy(config.proxy);
+      const dlUrl = proxy ? `${proxy}/file/bot${config.token}/${filePath}` : `https://api.telegram.org/file/bot${config.token}/${filePath}`;
+      const binRes = await fetchWithTimeout(dlUrl, { cache: 'no-store' }, 15000);
+      if (!binRes.ok) throw new Error(`Gagal mengunduh file index (HTTP ${binRes.status})`);
       const parsed = JSON.parse(await binRes.text());
       if (!Array.isArray(parsed.folders) || !Array.isArray(parsed.files)) throw new Error('Format JSON tidak valid.');
 
@@ -1677,11 +1724,14 @@
       setSyncBadge('SYNC ERR', true);
       logStatus(`Gagal memuat index: ${err.message}`);
       if (!silent) {
+        const is502 = /502|503|504|gateway/i.test(err.message || '');
         const isFetchErr = /failed to fetch|jaringan\/cors/i.test(err.message || '');
         alert(
-          isFetchErr
-            ? `Gagal menarik index (getChat: ${err.message}). Pastikan Bot Token & Chat ID benar, bot sudah masuk ke chat/channel, atau Proxy URL dengan CORS sudah diisi.`
-            : `Gagal menarik index: getChat: ${err.message}`
+          is502
+            ? `Gagal menarik index (getChat: ${err.message}). Proxy URL sedang bermasalah/gagal terhubung ke Telenas. Periksa SHARED_PROXY_URL di kode.`
+            : isFetchErr
+              ? `Gagal menarik index (getChat: ${err.message}). Pastikan SHARED_BOT_TOKEN & Chat ID benar, bot sudah masuk ke chat/channel, atau SHARED_PROXY_URL dengan CORS sudah diisi.`
+              : `Gagal menarik index: getChat: ${err.message}`
         );
       }
     }
@@ -1691,10 +1741,10 @@
     if (config.mode !== 'live' || !config.deleteTg || !messageId || String(messageId).startsWith('SIM-')) return;
     if (driveData.files.filter(f => f.messageId === messageId || (Array.isArray(f.chunks) && f.chunks.some(c => c.messageId === messageId))).length > 1) return;
     try {
-      await fetch(`${getApiBase()}/deleteMessage`, {
+      await fetchWithTimeout(`${getApiBase()}/deleteMessage`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ chat_id: String(config.chatId).trim(), message_id: Number(messageId) })
-      });
+      }, 10000);
     } catch {}
   }
   async function deleteFileFromTelegram(item) {
@@ -1713,7 +1763,7 @@
     const files = Array.from(fileList);
     if (!files.length) return;
     if (config.mode === 'live' && (!config.token || !config.chatId)) {
-      alert('Isi Bot Token dan Chat/Channel ID di Pengaturan, atau gunakan Mode Simulasi Lokal.');
+      alert('Isi Chat/Channel ID di Pengaturan dan pastikan SHARED_BOT_TOKEN terisi di kode, atau gunakan Mode Simulasi Lokal.');
       openSettings(); return;
     }
 
@@ -1759,7 +1809,7 @@
             fd.append('chat_id', String(config.chatId).trim());
             fd.append('caption', `Tenant:${t.slug} | Folder:${currentFolderId} | Enc:${encrypted ? '1' : '0'}${totalChunks > 1 ? ` | Part:${i + 1}/${totalChunks}` : ''}`);
             fd.append('document', blobToSend, partName);
-            const res = await fetch(`${getApiBase()}/sendDocument`, { method: 'POST', body: fd });
+            const res = await fetchWithTimeout(`${getApiBase()}/sendDocument`, { method: 'POST', body: fd }, 30000);
             const data = await res.json();
             if (!data.ok) throw new Error(data.description || `Gagal sendDocument bagian ${i + 1}`);
             const doc = data.result.document || data.result.video || data.result.audio;
@@ -1784,7 +1834,7 @@
         });
         usedBytes += file.size;
         saveIndex(); renderView();
-        logStatus(`Berhasil mengunggah ${file.name}${totalChunks > 1 ? ` (terpecah ${totalChunks} bagian di Telegram)` : ''}.`);
+        logStatus(`Berhasil mengunggah ${file.name}${totalChunks > 1 ? ` (terpecah ${totalChunks} bagian di Telenas)` : ''}.`);
       } catch (err) {
         logStatus(`Error upload ${file.name}: ${err.message}`);
         alert(`Gagal mengunggah ${file.name}: ${err.message}`);
@@ -1793,13 +1843,14 @@
   }
 
   async function downloadTelegramChunk(fileId) {
-    const metaRes = await fetch(`${getApiBase()}/getFile?file_id=${encodeURIComponent(fileId)}`);
+    const metaRes = await fetchWithTimeout(`${getApiBase()}/getFile?file_id=${encodeURIComponent(fileId)}`, {}, 12000);
     const metaJson = await metaRes.json();
     if (!metaJson.ok) throw new Error(metaJson.description || 'Gagal getFile');
     const filePath = metaJson.result.file_path;
-    const dlUrl = config.proxy ? `${config.proxy}/file/bot${config.token}/${filePath}` : `https://api.telegram.org/file/bot${config.token}/${filePath}`;
-    const binRes = await fetch(dlUrl);
-    if (!binRes.ok) throw new Error('Gagal mengunduh binary dari Telegram');
+    const proxy = resolveSharedProxy(config.proxy);
+    const dlUrl = proxy ? `${proxy}/file/bot${config.token}/${filePath}` : `https://api.telegram.org/file/bot${config.token}/${filePath}`;
+    const binRes = await fetchWithTimeout(dlUrl, {}, 20000);
+    if (!binRes.ok) throw new Error(`Gagal mengunduh binary dari Telenas (HTTP ${binRes.status})`);
     return binRes.arrayBuffer();
   }
 
@@ -1827,7 +1878,7 @@
       }
       return merged.buffer;
     }
-    if (!item.fileId) throw new Error('File ID Telegram tidak ditemukan.');
+    if (!item.fileId) throw new Error('File ID Telenas tidak ditemukan.');
     return downloadTelegramChunk(item.fileId);
   }
 
@@ -2115,7 +2166,7 @@
       <div class="details-row"><div class="k">Tipe</div>${selectedItem.kind === 'folder' ? 'Folder' : escapeHtml(item.mime || 'file')}</div>
       <div class="details-row"><div class="k">Ukuran</div>${selectedItem.kind === 'folder' ? '—' : formatSize(item.size)}</div>
       <div class="details-row"><div class="k">Diperbarui</div>${formatDate(item.updatedAt)}</div>
-      ${selectedItem.kind === 'file' ? `<div class="details-row"><div class="k">Referensi Telegram</div>${item.simulated ? 'Simulasi (' + escapeHtml(item.messageId) + ')' : (item.isChunked && item.chunks ? `${item.chunks.length} bagian (Mulai Msg #${escapeHtml(item.messageId)})` : 'Msg #' + escapeHtml(item.messageId))}</div>` : ''}
+      ${selectedItem.kind === 'file' ? `<div class="details-row"><div class="k">Referensi Telenas</div>${item.simulated ? 'Simulasi (' + escapeHtml(item.messageId) + ')' : (item.isChunked && item.chunks ? `${item.chunks.length} bagian (Mulai Msg #${escapeHtml(item.messageId)})` : 'Msg #' + escapeHtml(item.messageId))}</div>` : ''}
       <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
         ${selectedItem.kind === 'folder' && !item.trashed ? `<button class="btn btn-primary btn-sm" style="justify-content:center;" onclick="openFolder('${item.id}')">📂 Buka Folder</button>` : ''}
         ${selectedItem.kind === 'file' && !item.trashed ? `<button class="btn btn-primary btn-sm" style="justify-content:center;" onclick="previewOrDownload('${item.id}', false)">👁️ Preview</button>` : ''}
@@ -2178,23 +2229,23 @@
     if (prefs.layout === 'grid') {
       let html = '';
       if (folders.length) {
-        html += `<div class="sec-title">Folder</div><div class="grid-view">` + folders.map(f => `<div class="file-card" onclick="selectItem('folder','${f.id}')" ondblclick="${f.trashed ? '' : `openFolder('${f.id}')`}" oncontextmenu="openContextMenu('folder','${f.id}',event)"><div class="file-card-top"><span>📁</span><span class="title">${escapeHtml(f.name)}</span><button class="star-btn ${f.starred ? 'starred' : ''}" onclick="toggleStar('folder','${f.id}',event)">★</button><button class="btn-icon" style="width:26px;height:26px;" onclick="openContextMenu('folder','${f.id}',event)">⋮</button></div></div>`).join('') + `</div>`;
+        html += `<div class="sec-title">Folder</div><div class="grid-view">` + folders.map(f => `<div class="file-card" onclick="selectItem('folder','${f.id}')" ondblclick="${f.trashed ? '' : `openFolder('${f.id}')`}" oncontextmenu="openContextMenu('folder','${f.id}',event)"><div class="file-card-top"><span>📁</span><span class="title">${escapeHtml(f.name)}</span><button class="star-btn ${f.starred ? 'starred' : ''}" onclick="toggleStar('folder','${f.id}',event)">★</button><button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('folder','${f.id}',event)">⋮</button></div></div>`).join('') + `</div>`;
       }
       if (files.length) {
-        html += `<div class="sec-title">File</div><div class="grid-view">` + files.map(file => `<div class="file-card" onclick="selectItem('file','${file.id}')" ondblclick="${file.trashed ? '' : `previewOrDownload('${file.id}',false)`}" oncontextmenu="openContextMenu('file','${file.id}',event)"><div class="file-card-top"><span>${getFileIcon(file)}</span><span class="title">${escapeHtml(file.name)}</span><button class="star-btn ${file.starred ? 'starred' : ''}" onclick="toggleStar('file','${file.id}',event)">★</button><button class="btn-icon" style="width:26px;height:26px;" onclick="openContextMenu('file','${file.id}',event)">⋮</button></div><div class="file-card-thumb">${getFileIcon(file)}</div><div class="file-card-meta"><span>${formatSize(file.size)}</span><span>${file.encrypted ? '<span class="badge badge-enc">ENC</span>' : ''}${file.simulated ? '<span class="badge badge-sim">SIM</span>' : '<span class="badge badge-live">LIVE</span>'}</span></div></div>`).join('') + `</div>`;
+        html += `<div class="sec-title">File</div><div class="grid-view">` + files.map(file => `<div class="file-card" onclick="selectItem('file','${file.id}')" ondblclick="${file.trashed ? '' : `previewOrDownload('${file.id}',false)`}" oncontextmenu="openContextMenu('file','${file.id}',event)"><div class="file-card-top"><span>${getFileIcon(file)}</span><span class="title">${escapeHtml(file.name)}</span><button class="star-btn ${file.starred ? 'starred' : ''}" onclick="toggleStar('file','${file.id}',event)">★</button><button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('file','${file.id}',event)">⋮</button></div><div class="file-card-thumb">${getFileIcon(file)}</div><div class="file-card-meta"><span>${formatSize(file.size)}</span><span>${file.encrypted ? '<span class="badge badge-enc">ENC</span>' : ''}${file.simulated ? '<span class="badge badge-sim">SIM</span>' : '<span class="badge badge-live">LIVE</span>'}</span></div></div>`).join('') + `</div>`;
       }
       container.innerHTML = html; return;
     }
 
     let rows = folders.map(f => `<tr onclick="selectItem('folder','${f.id}')" ondblclick="${f.trashed ? '' : `openFolder('${f.id}')`}" oncontextmenu="openContextMenu('folder','${f.id}',event)">
-      <td><div class="name-cell"><button class="star-btn ${f.starred ? 'starred' : ''}" onclick="toggleStar('folder','${f.id}',event)">★</button> 📁 ${escapeHtml(f.name)}</div></td>
+      <td><div class="name-cell"><button class="star-btn ${f.starred ? 'starred' : ''}" onclick="toggleStar('folder','${f.id}',event)">★</button> <span>📁</span> <span class="name-label">${escapeHtml(f.name)}</span></div></td>
       <td>${formatDate(f.updatedAt)}</td><td>—</td><td>Folder</td>
       <td><div class="row-actions">${f.trashed ? `<button class="btn btn-sm" onclick="event.stopPropagation();restoreItem('folder','${f.id}')">Pulihkan</button><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deletePermanent('folder','${f.id}')">Hapus</button>` : `<button class="btn btn-sm" onclick="event.stopPropagation();openFolder('${f.id}')">Buka</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('move','folder','${f.id}')">Pindah</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('copy','folder','${f.id}')">Salin</button><button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('folder','${f.id}',event)">⋮</button>`}</div></td>
     </tr>`).join('');
     rows += files.map(file => {
       const badge = `${file.encrypted ? '<span class="badge badge-enc">AES</span>' : ''}${file.simulated ? '<span class="badge badge-sim">SIM</span>' : '<span class="badge badge-live">#' + escapeHtml(file.messageId) + '</span>'}`;
       return `<tr onclick="selectItem('file','${file.id}')" ondblclick="${file.trashed ? '' : `previewOrDownload('${file.id}',false)`}" oncontextmenu="openContextMenu('file','${file.id}',event)">
-        <td><div class="name-cell"><button class="star-btn ${file.starred ? 'starred' : ''}" onclick="toggleStar('file','${file.id}',event)">★</button> ${getFileIcon(file)} ${escapeHtml(file.name)} ${badge}</div></td>
+        <td><div class="name-cell"><button class="star-btn ${file.starred ? 'starred' : ''}" onclick="toggleStar('file','${file.id}',event)">★</button> <span>${getFileIcon(file)}</span> <span class="name-label">${escapeHtml(file.name)}</span> ${badge}</div></td>
         <td>${formatDate(file.updatedAt)}</td><td>${formatSize(file.size)}</td><td>${escapeHtml(getFileCategory(file).toUpperCase())}</td>
         <td><div class="row-actions">${file.trashed ? `<button class="btn btn-sm" onclick="event.stopPropagation();restoreItem('file','${file.id}')">Pulihkan</button><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deletePermanent('file','${file.id}')">Hapus</button>` : `<button class="btn btn-sm" onclick="event.stopPropagation();previewOrDownload('${file.id}',false)">Lihat</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('move','file','${file.id}')">Pindah</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('copy','file','${file.id}')">Salin</button><button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('file','${file.id}',event)">⋮</button>`}</div></td>
       </tr>`;
