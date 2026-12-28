@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b57d0" />
   <link rel="preconnect" href="https://api.telegram.org" crossorigin />
   <title>TeleNAS Drive — Cloud Storage & Multi-Tenant Rental</title>
-  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=oRqAIUfNjpLzuMrsJO-qTnwaky5BL35fRDz3_N7w2xj6tFDHHTD026G1eLAlw3pPwDbcBAsJ6DHd5B_DtMoZ8ECMYbPrVJJY0xlpMgBLv3tIIBc1jXZ_otjnHmHNHFu8n9sRQx5-aRcLgMFYNzsW3m3E954tpvfTodQXr-OBTGrGqrpJZKRxiVT_sD7lGu2FmhE_s3gE_C9vf2rUns1eOZ0SWanDWupCpa0q2PvlGUUWnTM1eox6WwcpCB5ewll5Ve3AD_ovRN1u4bFHuZ_Mwtjc80pob4dErdxJCX--UVKKj3mz3zv32EZyzt9KJHRnS2xLRk0nnUpBAMs4I4Jv8w" charset="UTF-8"></script><style>
+  <style>
     :root {
       --bg: #f8fafd;
       --sidebar: #f8fafd;
@@ -861,7 +861,6 @@
   const PREF_KEY = 'telenas_drive_pref_v1';
   const LOCAL_BLOB_CACHE = new Map();
   const INDEX_MARKER = '[TELENAS_INDEX_V2]';
-  // Batas aman 18 MB (memperhatikan batas getFile Telegram Bot API 20 MB & upload 50 MB)
   const CHUNK_SIZE_BYTES = 18 * 1024 * 1024;
 
   let currentView = 'my-drive';
@@ -874,6 +873,7 @@
   let activePreviewUrl = null;
   let syncTimer = null;
   let isSyncing = false;
+  let hasPendingPush = false;
   let isLicenseLockedMode = false;
 
   let tenants = loadTenants();
@@ -919,7 +919,6 @@
     localStorage.setItem(TENANTS_KEY, JSON.stringify(tenants));
   }
 
-  // License URL parameter support: ?license=<base64-json>
   function checkLicenseFromUrl() {
     const params = new URLSearchParams(window.location.search);
     const lic = params.get('license');
@@ -945,6 +944,20 @@
         saveTenants();
         activeTenantId = rec.id;
         localStorage.setItem(ACTIVE_TENANT_KEY, activeTenantId);
+
+        if (decoded.token || decoded.chatId || decoded.mode) {
+          const cfgKey = activeTenantId === 'default' ? CFG_KEY_BASE : `${CFG_KEY_BASE}_${activeTenantId}`;
+          const prevCfg = JSON.parse(localStorage.getItem(cfgKey) || '{}');
+          localStorage.setItem(cfgKey, JSON.stringify({
+            ...prevCfg,
+            mode: decoded.mode || ((decoded.token && decoded.chatId) ? 'live' : (prevCfg.mode || 'sim')),
+            token: decoded.token || prevCfg.token || '',
+            chatId: decoded.chatId || prevCfg.chatId || '',
+            proxy: decoded.proxy !== undefined ? decoded.proxy : (prevCfg.proxy || ''),
+            autoSync: decoded.autoSync !== undefined ? !!decoded.autoSync : (prevCfg.autoSync !== false),
+            autoPull: decoded.autoPull !== undefined ? !!decoded.autoPull : (prevCfg.autoPull !== false)
+          }));
+        }
       }
     } catch (err) {
       console.warn('License URL tidak valid:', err);
@@ -966,11 +979,15 @@
       }, JSON.parse(localStorage.getItem(getCfgKey()) || '{}'));
       if (t && t.chatId && !base.chatId) base.chatId = t.chatId;
       if (t && t.token && !base.token) base.token = t.token;
+      if (base.token && base.chatId && base.mode === 'sim' && !localStorage.getItem(getCfgKey())) {
+        base.mode = 'live';
+      }
       return base;
     } catch {
       return {
-        mode: 'sim', token: (t && t.token) || '', chatId: (t && t.chatId) || '', proxy: '', passphrase: '',
-        autoSync: false, autoPull: false, deleteTg: false
+        mode: (t && t.token && t.chatId) ? 'live' : 'sim',
+        token: (t && t.token) || '', chatId: (t && t.chatId) || '', proxy: '', passphrase: '',
+        autoSync: true, autoPull: true, deleteTg: false
       };
     }
   }
@@ -995,6 +1012,9 @@
     updateModePill();
     driveData = loadIndex();
     renderView();
+    if (config.mode === 'live' && config.autoPull && config.token && config.chatId) {
+      pullIndexFromTelegram(true);
+    }
   }
   function applyConfigToUI() {
     document.getElementById('cfgMode').value = config.mode;
@@ -1016,7 +1036,6 @@
     el.style.display = show ? 'inline-block' : 'none';
   }
 
-  // Rental Status & Enforcement
   function getRentalState(tenant = getActiveTenant()) {
     if (!tenant) return { locked: false, readonly: false, daysLeft: 9999, label: 'AKTIF' };
     if (tenant.status === 'suspended') {
@@ -1088,7 +1107,6 @@
     openTenantModal(true);
   }
 
-  // Tenant Modal Functions
   function openTenantModal(skipPin = false) {
     const pin = localStorage.getItem(ADMIN_PIN_KEY) || '';
     if (!skipPin && pin && activeTenantId !== 'default') {
@@ -1161,6 +1179,8 @@
     activeTenantId = id;
     localStorage.setItem(ACTIVE_TENANT_KEY, id);
     isLicenseLockedMode = false;
+    hasPendingPush = false;
+    clearTimeout(syncTimer);
     LOCAL_BLOB_CACHE.clear();
     config = loadConfig();
     driveData = loadIndex();
@@ -1174,13 +1194,21 @@
     renderView();
     closeTenantModal();
     logStatus(`Beralih ke workspace: ${getActiveTenant().name}`);
+    if (config.mode === 'live' && config.autoPull && config.token && config.chatId) {
+      pullIndexFromTelegram(true);
+    }
   }
   function copyLicenseLink(id) {
     const t = tenants.find(x => x.id === id);
     if (!t) return;
     const payload = {
       id: t.id, name: t.name, slug: t.slug,
-      token: t.token, chatId: t.chatId,
+      mode: (t.token && t.chatId) ? 'live' : config.mode,
+      token: t.token || config.token || '',
+      chatId: t.chatId || config.chatId || '',
+      proxy: config.proxy || '',
+      autoSync: true,
+      autoPull: true,
       expiry: t.expiry, quotaMB: t.quotaMB,
       status: t.status, contact: t.contact
     };
@@ -1222,18 +1250,34 @@
     }).join('');
   }
 
+  function normalizeIndexData(parsed, fallbackChatId = '') {
+    const folders = Array.isArray(parsed.folders)
+      ? parsed.folders.map(f => ({ starred: false, trashed: false, updatedAt: Date.now(), ...f }))
+      : [];
+    const files = Array.isArray(parsed.files)
+      ? parsed.files.map(f => ({ starred: false, trashed: false, updatedAt: Date.now(), ...f }))
+      : [];
+    const meta = {
+      updatedAt: Number((parsed.meta && parsed.meta.updatedAt) || Date.now()),
+      lastIndexMsgId: (parsed.meta && parsed.meta.lastIndexMsgId) || null,
+      chatId: String((parsed.meta && parsed.meta.chatId) || fallbackChatId || '').trim(),
+      deletedIds: (parsed.meta && parsed.meta.deletedIds && typeof parsed.meta.deletedIds === 'object')
+        ? parsed.meta.deletedIds
+        : {}
+    };
+    return { meta, folders, files };
+  }
+
   function loadIndex() {
+    const cid = (typeof config !== 'undefined' && config && config.chatId) ? String(config.chatId).trim() : '';
     try {
       const parsed = JSON.parse(localStorage.getItem(getIndexKey()) || 'null');
       if (parsed && Array.isArray(parsed.folders) && Array.isArray(parsed.files)) {
-        parsed.folders = parsed.folders.map(f => ({ starred: false, trashed: false, updatedAt: Date.now(), ...f }));
-        parsed.files = parsed.files.map(f => ({ starred: false, trashed: false, updatedAt: Date.now(), ...f }));
-        parsed.meta = parsed.meta || { updatedAt: Date.now(), lastIndexMsgId: null };
-        return parsed;
+        return normalizeIndexData(parsed, cid);
       }
     } catch {}
     return {
-      meta: { updatedAt: Date.now(), lastIndexMsgId: null },
+      meta: { updatedAt: Date.now(), lastIndexMsgId: null, chatId: cid, deletedIds: {} },
       folders: [
         { id: 'f_dok', name: 'Dokumen', parentId: 'root', starred: false, trashed: false, updatedAt: Date.now() }
       ],
@@ -1241,12 +1285,20 @@
     };
   }
 
+  function recordDeletedId(id) {
+    driveData.meta = driveData.meta || {};
+    driveData.meta.deletedIds = driveData.meta.deletedIds || {};
+    driveData.meta.deletedIds[id] = Date.now();
+  }
+
   function saveIndex(skipSync = false) {
     driveData.meta = driveData.meta || {};
     driveData.meta.updatedAt = Date.now();
+    driveData.meta.deletedIds = driveData.meta.deletedIds || {};
     localStorage.setItem(getIndexKey(), JSON.stringify(driveData));
     renderStats();
     if (!skipSync && config.mode === 'live' && config.autoSync && config.token && config.chatId) {
+      hasPendingPush = true;
       scheduleCloudSync();
     }
   }
@@ -1254,7 +1306,7 @@
   function scheduleCloudSync() {
     clearTimeout(syncTimer);
     setSyncBadge('MENUNGGU SYNC...', true);
-    syncTimer = setTimeout(() => { pushIndexToTelegram(true); }, 3000);
+    syncTimer = setTimeout(() => { pushIndexToTelegram(true); }, 1500);
   }
 
   function logStatus(msg) { document.getElementById('statusLog').textContent = msg; }
@@ -1412,7 +1464,6 @@
   function openSettings() { document.getElementById('settingsModal').classList.add('open'); }
   function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
 
-  // AES-GCM Encryption
   async function deriveKey(passphrase, salt) {
     const enc = new TextEncoder();
     const baseKey = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
@@ -1437,13 +1488,42 @@
   }
 
   function getApiBase() {
+    const cleanToken = String(config.token || '').trim();
     if (config.proxy) {
-      return `${config.proxy}/bot${config.token}`;
+      return `${config.proxy}/bot${cleanToken}`;
     }
-    return `https://api.telegram.org/bot${config.token}`;
+    return `https://api.telegram.org/bot${cleanToken}`;
+  }
+
+  async function telegramGetChatInfo() {
+    const cleanChatId = String(config.chatId || '').trim();
+    if (!cleanChatId) throw new Error('Chat / Channel ID masih kosong.');
+    const apiBase = getApiBase();
+    const url = `${apiBase}/getChat?chat_id=${encodeURIComponent(cleanChatId)}&_t=${Date.now()}`;
+    let chatRes;
+    try {
+      chatRes = await fetch(url, { cache: 'no-store' });
+    } catch (netErr) {
+      throw new Error(`Jaringan/CORS gagal menghubungi getChat (${netErr.message || 'Failed to fetch'})`);
+    }
+    const contentType = chatRes.headers.get('content-type') || '';
+    const rawBody = await chatRes.text().catch(() => '');
+    let chatJson = null;
+    try {
+      chatJson = JSON.parse(rawBody);
+    } catch {
+      throw new Error(`HTTP ${chatRes.status} (${contentType || 'non-JSON'}): ${rawBody.slice(0, 160) || 'Respons getChat kosong/bukan JSON'}`);
+    }
+    if (!chatJson || !chatJson.ok) {
+      const code = chatJson && chatJson.error_code ? ` [${chatJson.error_code}]` : '';
+      const desc = (chatJson && chatJson.description) || `HTTP ${chatRes.status}`;
+      throw new Error(`${desc}${code}`);
+    }
+    return chatJson.result;
   }
 
   async function pushIndexToTelegram(silent = false) {
+    clearTimeout(syncTimer);
     if (isSyncing) return;
     if (config.mode !== 'live' || !config.token || !config.chatId) {
       if (!silent) { alert('Aktifkan Mode Live Telegram serta isi Bot Token & Chat ID di Pengaturan.'); openSettings(); }
@@ -1454,12 +1534,18 @@
     logStatus('Menyimpan index ke Telegram...');
     try {
       const payloadStr = JSON.stringify({
-        meta: { updatedAt: Date.now(), version: 2, chatId: String(config.chatId).trim(), tenantId: activeTenantId },
+        meta: {
+          updatedAt: Date.now(),
+          version: 2,
+          chatId: String(config.chatId).trim(),
+          tenantId: activeTenantId,
+          deletedIds: (driveData.meta && driveData.meta.deletedIds) || {}
+        },
         folders: driveData.folders,
         files: driveData.files
       });
       const fd = new FormData();
-      fd.append('chat_id', config.chatId);
+      fd.append('chat_id', String(config.chatId).trim());
       fd.append('caption', `${INDEX_MARKER} [CHAT:${String(config.chatId).trim()}] Updated: ${new Date().toISOString()}`);
       fd.append('document', new Blob([payloadStr], { type: 'application/json' }), `telenas-index-${String(config.chatId).replace(/[^a-zA-Z0-9_-]/g, '_')}.json`);
       const res = await fetch(`${getApiBase()}/sendDocument`, { method: 'POST', body: fd });
@@ -1469,10 +1555,16 @@
       const newMsgId = data.result.message_id;
       await fetch(`${getApiBase()}/pinChatMessage`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: config.chatId, message_id: newMsgId, disable_notification: true })
+        body: JSON.stringify({ chat_id: String(config.chatId).trim(), message_id: newMsgId, disable_notification: true })
       });
-      driveData.meta = { updatedAt: Date.now(), lastIndexMsgId: newMsgId, chatId: String(config.chatId).trim() };
+      driveData.meta = {
+        ...(driveData.meta || {}),
+        updatedAt: Date.now(),
+        lastIndexMsgId: newMsgId,
+        chatId: String(config.chatId).trim()
+      };
       localStorage.setItem(getIndexKey(), JSON.stringify(driveData));
+      hasPendingPush = false;
       setSyncBadge('SYNC OK', true);
       logStatus(`Index tersinkron & di-pin di Telegram (Msg #${newMsgId}).`);
     } catch (err) {
@@ -1482,18 +1574,28 @@
     } finally { isSyncing = false; }
   }
 
-  function mergeDriveItems(localArr = [], remoteArr = []) {
+  function mergeDriveItems(localArr = [], remoteArr = [], deletedIds = {}) {
     const map = new Map();
     for (const item of remoteArr) {
-      if (item && item.id) map.set(item.id, item);
+      if (!item || !item.id) continue;
+      const delTs = Number(deletedIds[item.id] || 0);
+      const updTs = Number(item.updatedAt || 0);
+      if (delTs > updTs) continue;
+      map.set(item.id, item);
     }
     for (const item of localArr) {
       if (!item || !item.id) continue;
+      const delTs = Number(deletedIds[item.id] || 0);
+      const updTs = Number(item.updatedAt || 0);
+      if (delTs > updTs) {
+        map.delete(item.id);
+        continue;
+      }
       if (!map.has(item.id)) {
         map.set(item.id, item);
       } else {
         const remote = map.get(item.id);
-        if ((item.updatedAt || 0) > (remote.updatedAt || 0)) {
+        if (updTs > Number(remote.updatedAt || 0)) {
           map.set(item.id, item);
         }
       }
@@ -1501,28 +1603,29 @@
     return Array.from(map.values());
   }
 
+  function mergeDeletedIds(localDel = {}, remoteDel = {}) {
+    const out = { ...remoteDel };
+    for (const [id, ts] of Object.entries(localDel || {})) {
+      if (Number(ts || 0) > Number(out[id] || 0)) out[id] = Number(ts);
+    }
+    return out;
+  }
+
   async function pullIndexFromTelegram(silent = false) {
     if (config.mode !== 'live' || !config.token || !config.chatId) {
       if (!silent) { alert('Aktifkan Mode Live Telegram serta isi Bot Token & Chat ID di Pengaturan.'); openSettings(); }
       return;
     }
+    if (isSyncing || hasPendingPush) {
+      if (!silent) await pushIndexToTelegram(true);
+      else return;
+    }
     setSyncBadge('MEMUAT...', true);
     logStatus('Mencari index ter-pin di Telegram...');
     try {
-      const apiBase = getApiBase();
-      const chatRes = await fetch(`${apiBase}/getChat?chat_id=${encodeURIComponent(config.chatId)}&_t=${Date.now()}`, { cache: 'no-store' });
-      const contentType = chatRes.headers.get('content-type') || '';
-      if (!contentType.includes('application/json')) {
-        const rawText = await chatRes.text().catch(() => '');
-        throw new Error(`HTTP ${chatRes.status} dari ${apiBase}: ${rawText.slice(0, 140) || 'Respons bukan JSON (Gagal getChat)'}`);
-      }
-      const chatJson = await chatRes.json();
-      if (!chatJson.ok) {
-        const code = chatJson.error_code ? ` (${chatJson.error_code})` : '';
-        throw new Error(`getChat${code}: ${chatJson.description || 'Gagal getChat'}`);
-      }
-      const pinned = chatJson.result.pinned_message;
-      if (!pinned || !pinned.document) throw new Error('Belum ada dokumen index ter-pin di channel ini.');
+      const chatInfo = await telegramGetChatInfo();
+      const pinned = chatInfo.pinned_message;
+      if (!pinned || !pinned.document) throw new Error('Belum ada dokumen index ter-pin di chat/channel ini.');
       const metaRes = await fetch(`${getApiBase()}/getFile?file_id=${encodeURIComponent(pinned.document.file_id)}`);
       const metaJson = await metaRes.json();
       if (!metaJson.ok) throw new Error(metaJson.description || 'Gagal getFile index');
@@ -1533,20 +1636,32 @@
       const parsed = JSON.parse(await binRes.text());
       if (!Array.isArray(parsed.folders) || !Array.isArray(parsed.files)) throw new Error('Format JSON tidak valid.');
 
-      // Merge remote & local by updatedAt so folders and files stay in sync across devices
-      const mergedFolders = mergeDriveItems(driveData.folders, parsed.folders);
-      const mergedFiles = mergeDriveItems(driveData.files, parsed.files);
+      const combinedDeletedIds = mergeDeletedIds(
+        (driveData.meta && driveData.meta.deletedIds) || {},
+        (parsed.meta && parsed.meta.deletedIds) || {}
+      );
+
+      const remoteUpdatedAt = Number((parsed.meta && parsed.meta.updatedAt) || 0);
+      const localUpdatedAt = Number((driveData.meta && driveData.meta.updatedAt) || 0);
+      const baseFolders = remoteUpdatedAt >= localUpdatedAt ? parsed.folders : driveData.folders;
+      const secondaryFolders = remoteUpdatedAt >= localUpdatedAt ? driveData.folders : parsed.folders;
+      const baseFiles = remoteUpdatedAt >= localUpdatedAt ? parsed.files : driveData.files;
+      const secondaryFiles = remoteUpdatedAt >= localUpdatedAt ? driveData.files : parsed.files;
+
+      const mergedFolders = mergeDriveItems(secondaryFolders, baseFolders, combinedDeletedIds);
+      const mergedFiles = mergeDriveItems(secondaryFiles, baseFiles, combinedDeletedIds);
+
       driveData = {
         meta: {
-          updatedAt: Math.max((parsed.meta && parsed.meta.updatedAt) || 0, (driveData.meta && driveData.meta.updatedAt) || 0, Date.now()),
+          updatedAt: Math.max(remoteUpdatedAt, localUpdatedAt, Date.now()),
           lastIndexMsgId: pinned.message_id,
-          chatId: String(config.chatId).trim()
+          chatId: String(config.chatId).trim(),
+          deletedIds: combinedDeletedIds
         },
         folders: mergedFolders,
         files: mergedFiles
       };
 
-      // Keep current folder if it still exists
       if (currentFolderId !== 'root' && !driveData.folders.some(f => f.id === currentFolderId && !f.trashed)) {
         currentFolderId = 'root';
         navHistory = [{ view: 'my-drive', folderId: 'root' }];
@@ -1562,11 +1677,11 @@
       setSyncBadge('SYNC ERR', true);
       logStatus(`Gagal memuat index: ${err.message}`);
       if (!silent) {
-        const isFetchErr = /failed to fetch/i.test(err.message || '');
+        const isFetchErr = /failed to fetch|jaringan\/cors/i.test(err.message || '');
         alert(
           isFetchErr
-            ? 'Gagal menarik index (Failed to fetch / CORS). Pastikan Proxy URL (dengan header Access-Control-Allow-Origin: *) sudah diisi di Pengaturan atau koneksi ke api.telegram.org tidak diblokir.'
-            : `Gagal menarik index: ${err.message}`
+            ? `Gagal menarik index (getChat: ${err.message}). Pastikan Bot Token & Chat ID benar, bot sudah masuk ke chat/channel, atau Proxy URL dengan CORS sudah diisi.`
+            : `Gagal menarik index: getChat: ${err.message}`
         );
       }
     }
@@ -1578,7 +1693,7 @@
     try {
       await fetch(`${getApiBase()}/deleteMessage`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: config.chatId, message_id: Number(messageId) })
+        body: JSON.stringify({ chat_id: String(config.chatId).trim(), message_id: Number(messageId) })
       });
     } catch {}
   }
@@ -1641,7 +1756,7 @@
           if (config.mode === 'live') {
             logStatus(`Mengunggah ${file.name} (bagian ${i + 1}/${totalChunks})...`);
             const fd = new FormData();
-            fd.append('chat_id', config.chatId);
+            fd.append('chat_id', String(config.chatId).trim());
             fd.append('caption', `Tenant:${t.slug} | Folder:${currentFolderId} | Enc:${encrypted ? '1' : '0'}${totalChunks > 1 ? ` | Part:${i + 1}/${totalChunks}` : ''}`);
             fd.append('document', blobToSend, partName);
             const res = await fetch(`${getApiBase()}/sendDocument`, { method: 'POST', body: fd });
@@ -1805,6 +1920,7 @@
     const item = list.find(x => x.id === id);
     if (!item) return;
     item.starred = !item.starred;
+    item.updatedAt = Date.now();
     saveIndex(); renderView(); renderDetails();
   }
   function copyRefInfo(kind, id) {
@@ -1849,7 +1965,9 @@
     const list = kind === 'folder' ? driveData.folders : driveData.files;
     const item = list.find(x => x.id === id);
     if (!item) return;
-    item.trashed = true; saveIndex(); renderView();
+    item.trashed = true;
+    item.updatedAt = Date.now();
+    saveIndex(); renderView();
     logStatus(`"${item.name}" dipindahkan ke Sampah.`);
   }
   function restoreItem(kind, id) {
@@ -1857,11 +1975,14 @@
     const list = kind === 'folder' ? driveData.folders : driveData.files;
     const item = list.find(x => x.id === id);
     if (!item) return;
-    item.trashed = false; saveIndex(); renderView();
+    item.trashed = false;
+    item.updatedAt = Date.now();
+    saveIndex(); renderView();
   }
   async function deletePermanent(kind, id) {
     if (!ensureWriteAllowed()) return;
     if (!confirm('Hapus permanen dari index?')) return;
+    recordDeletedId(id);
     if (kind === 'folder') driveData.folders = driveData.folders.filter(f => f.id !== id);
     else {
       const target = driveData.files.find(f => f.id === id);
@@ -1875,8 +1996,13 @@
   async function emptyTrash() {
     if (!ensureWriteAllowed()) return;
     if (!confirm('Kosongkan semua item di Sampah?')) return;
+    driveData.folders.filter(f => f.trashed).forEach(f => recordDeletedId(f.id));
     driveData.folders = driveData.folders.filter(f => !f.trashed);
-    for (const f of driveData.files.filter(f => f.trashed)) { await deleteFileFromTelegram(f); LOCAL_BLOB_CACHE.delete(f.id); }
+    for (const f of driveData.files.filter(f => f.trashed)) {
+      recordDeletedId(f.id);
+      await deleteFileFromTelegram(f);
+      LOCAL_BLOB_CACHE.delete(f.id);
+    }
     driveData.files = driveData.files.filter(f => !f.trashed);
     saveIndex(); renderView();
   }
@@ -1929,7 +2055,7 @@
     try {
       const parsed = JSON.parse(await file.text());
       if (!Array.isArray(parsed.folders) || !Array.isArray(parsed.files)) throw new Error('Format JSON tidak valid');
-      driveData = { meta: parsed.meta || { updatedAt: Date.now() }, folders: parsed.folders, files: parsed.files };
+      driveData = normalizeIndexData(parsed, config.chatId);
       currentFolderId = 'root'; navHistory = [{ view: 'my-drive', folderId: 'root' }]; historyIndex = 0;
       saveIndex(); updateNavButtons(); renderView();
     } catch (err) { alert('Gagal impor index: ' + err.message); }
@@ -1938,10 +2064,13 @@
   function clearAllIndex() {
     if (!ensureWriteAllowed()) return;
     if (!confirm('Reset seluruh index folder & file untuk klien ini?')) return;
+    const deletedIds = { ...((driveData.meta && driveData.meta.deletedIds) || {}) };
+    driveData.folders.forEach(f => { deletedIds[f.id] = Date.now(); });
+    driveData.files.forEach(f => { deletedIds[f.id] = Date.now(); });
     localStorage.removeItem(getIndexKey()); LOCAL_BLOB_CACHE.clear();
-    driveData = { meta: { updatedAt: Date.now() }, folders: [], files: [] };
+    driveData = { meta: { updatedAt: Date.now(), deletedIds }, folders: [], files: [] };
     currentFolderId = 'root'; navHistory = [{ view: 'my-drive', folderId: 'root' }]; historyIndex = 0;
-    selectedItem = null; saveIndex(true); updateNavButtons(); renderView(); closeSettings();
+    selectedItem = null; saveIndex(); updateNavButtons(); renderView(); closeSettings();
   }
 
   function buildBreadcrumb() {
@@ -2091,7 +2220,11 @@
     setTimeout(() => pullIndexFromTelegram(true), 80);
   }
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && config.mode === 'live' && config.autoPull && config.token && config.chatId) {
+    if (document.hidden) {
+      if (hasPendingPush && config.mode === 'live' && config.autoSync && config.token && config.chatId) {
+        pushIndexToTelegram(true);
+      }
+    } else if (!isSyncing && !hasPendingPush && config.mode === 'live' && config.autoPull && config.token && config.chatId) {
       pullIndexFromTelegram(true);
     }
   });
