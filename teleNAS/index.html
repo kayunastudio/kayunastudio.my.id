@@ -1,1 +1,1969 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeleNAS</title>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=YdPtD9p9L7eiFmRbaoVSMrwtbvUschHWlUW2VOE-2CoUejSHgbAnqmTMONVZZf6FN7YoTX95uU_tedR_9WJEeIZHhFVbQDlYlg0LAjBOUitfMxg6-KY2U-0--5upc4TU13kP4DZBN4hOGuLaW65Crfas5MHAjnUtoqdM4b7W4NzOwcxQODxsY_oNYRpV7cC4LLbgXU-2w8t8NxPmbhbjBQX48kJFEd9qtTYS8XMPueeHwCNfI5Hrv_2dA16cq1vrIz-8OQGR8DPbu6D9hBI0aakSmhZqa-Yu8yU3J3Yr7gBP5APqVkDoabtW0rJYoabINMZukhRJpTbIHSVwoYy51eGNGy5BVaz-w_PEXAYWf-o" charset="UTF-8"></script><script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=p2woPGFiKPtZPWF-FCFkUQLzklqWMDrbmOPyk-O8FnaN2MywmSZf24pKoSU2prJv9u12tw_oGLG0csl3t8VaLvrFZUCpjJ8C6RRAqVlyV_yNMMXlbXabD-3KVD6Ul-u9ncLOAXHFW7q6B-etam8QyvjEWo7fytMLYZ-H6x4KGSomBVRXcWcmcBxpQgo2wT3pQFw3nPPLnQojEmze-6yD09EHSHxwWl2PG36-7_RQH36CmICizRehQNHG1KKj9whkuYfjhHACIi4-Qhy-RduyOXiD72Z2bDE0UwecyK-VIV7YHDq5wrID455gfPNT82MsRAzClQFKALbv_KrayHH4GQ" charset="UTF-8"></script><style>
+    :root {
+      --bg: #f8fafd;
+      --sidebar: #f8fafd;
+      --surface: #ffffff;
+      --surface-hover: #f1f3f4;
+      --border: #e0e3eb;
+      --text: #1f1f1f;
+      --muted: #5f6368;
+      --primary: #0b57d0;
+      --primary-soft: #c2e7ff;
+      --primary-hover: #0842a0;
+      --accent: #1a73e8;
+      --ok: #137333;
+      --ok-soft: #e6f4ea;
+      --warn: #b06000;
+      --warn-soft: #fef7e0;
+      --danger: #c5221f;
+      --danger-soft: #fce8e6;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);
+      --radius: 14px;
+    }
+    body.dark {
+      --bg: #131314;
+      --sidebar: #131314;
+      --surface: #1e1f20;
+      --surface-hover: #2d2e30;
+      --border: #3c4043;
+      --text: #e8eaed;
+      --muted: #9aa0a6;
+      --primary: #a8c7fa;
+      --primary-soft: #004a77;
+      --primary-hover: #c2d7fa;
+      --accent: #8ab4f8;
+      --ok: #81c995;
+      --ok-soft: rgba(129,201,149,0.14);
+      --warn: #fdd663;
+      --warn-soft: rgba(253,214,99,0.14);
+      --danger: #f28b82;
+      --danger-soft: rgba(242,139,130,0.14);
+      --shadow: 0 1px 3px rgba(0,0,0,0.35), 0 4px 12px rgba(0,0,0,0.25);
+    }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Top Header */
+    header {
+      height: 64px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      min-width: 210px;
+      color: var(--text);
+    }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #1a73e8, #34a853);
+      display: grid; place-items: center; color: #fff; font-size: 1.15rem;
+    }
+    .search-wrap {
+      flex: 1;
+      max-width: 620px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-wrap input {
+      width: 100%;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: var(--surface);
+      color: var(--text);
+      padding: 0 18px 0 44px;
+      font-size: 0.94rem;
+      box-shadow: var(--shadow);
+      outline: none;
+    }
+    .search-wrap input:focus { border-color: var(--accent); }
+    .search-icon { position: absolute; left: 16px; color: var(--muted); pointer-events: none; }
+    .header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .pill {
+      font-size: 0.72rem; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary);
+      white-space: nowrap;
+    }
+    .pill-ok { background: var(--ok-soft); color: var(--ok); }
+    .pill-warn { background: var(--warn-soft); color: var(--warn); }
+    .pill-danger { background: var(--danger-soft); color: var(--danger); }
+    .pill-sync {
+      font-size: 0.7rem; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+      background: var(--ok-soft); color: var(--ok);
+      white-space: nowrap; display: none;
+    }
+    body.dark .pill { color: var(--text); }
+
+    /* Rental Status Banner */
+    .rental-banner {
+      display: none;
+      margin: 0 12px 8px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      background: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .rental-banner.danger { background: var(--danger-soft); color: var(--danger); }
+    .rental-banner.open { display: flex; }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-hover); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent); border-color: var(--accent); color: #fff;
+    }
+    body.dark .btn-primary { color: #062e6f; }
+    .btn-primary:hover:not(:disabled) { filter: brightness(0.95); }
+    .btn-icon {
+      width: 36px; height: 36px; padding: 0; justify-content: center;
+      border-radius: 50%; border-color: transparent; background: transparent; font-size: 1rem;
+    }
+    .btn-icon:hover:not(:disabled) { background: var(--surface-hover); }
+    .btn-sm { padding: 5px 10px; font-size: 0.76rem; }
+    .btn-danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+    .btn-danger:hover:not(:disabled) { background: var(--danger-soft); }
+
+    /* Main Shell */
+    .shell { display: flex; flex: 1; min-height: 0; padding: 0 12px 12px 12px; gap: 12px; }
+
+    /* Sidebar */
+    aside {
+      width: 252px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 4px 4px 12px 4px;
+      overflow-y: auto;
+    }
+    .new-btn {
+      height: 52px;
+      border-radius: 16px;
+      border: none;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.92rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 20px;
+      width: fit-content;
+      margin-bottom: 6px;
+      position: relative;
+    }
+    .new-btn:hover { background: var(--surface-hover); }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 9px 16px; border-radius: 999px;
+      font-size: 0.88rem; font-weight: 500;
+      cursor: pointer; color: var(--text);
+      user-select: none;
+    }
+    .nav-item:hover { background: var(--surface-hover); }
+    .nav-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+    body.dark .nav-item.active { color: #e8eaed; }
+    .nav-badge {
+      margin-left: auto; font-size: 0.72rem; color: var(--muted);
+    }
+    .storage-card {
+      margin-top: auto;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+    }
+    .storage-bar {
+      height: 6px; border-radius: 999px; background: var(--surface-hover);
+      overflow: hidden; margin: 8px 0 6px;
+    }
+    .storage-bar > div { height: 100%; background: var(--accent); border-radius: 999px; }
+
+    /* Content Surface */
+    .main-card {
+      flex: 1;
+      background: var(--surface);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .toolbar {
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .nav-controls { display: flex; align-items: center; gap: 4px; margin-right: 4px; }
+    .breadcrumb-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+    .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 1rem; font-weight: 600; }
+    .crumb { cursor: pointer; padding: 4px 8px; border-radius: 8px; }
+    .crumb:hover { background: var(--surface-hover); }
+    .toolbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    select.clean {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; cursor: pointer;
+    }
+
+    .content-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 20px 24px;
+      position: relative;
+    }
+    .content-scroll.dragover::after {
+      content: "Lepaskan file di sini untuk mengunggah ke folder aktif";
+      position: absolute; inset: 12px;
+      border: 2px dashed var(--accent);
+      border-radius: 14px;
+      background: rgba(26,115,232,0.08);
+      display: grid; place-items: center;
+      font-weight: 700; font-size: 1rem; color: var(--accent);
+      pointer-events: none; z-index: 10;
+    }
+
+    .sec-title {
+      font-size: 0.8rem; font-weight: 600; color: var(--muted);
+      margin: 10px 0 8px; text-transform: uppercase; letter-spacing: 0.03em;
+    }
+
+    /* Grid View */
+    .grid-view {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 14px;
+    }
+    .file-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.15s, transform 0.12s;
+      position: relative;
+    }
+    .file-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .file-card-top {
+      padding: 10px 12px;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.84rem; font-weight: 600;
+    }
+    .file-card-top .title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-card-thumb {
+      height: 110px;
+      display: grid; place-items: center;
+      background: var(--surface);
+      font-size: 2.4rem;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .file-card-meta {
+      padding: 8px 12px; font-size: 0.72rem; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* List Table View */
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: var(--surface-hover); }
+    .name-cell { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+    .star-btn { background: none; border: none; cursor: pointer; font-size: 1rem; color: var(--muted); padding: 2px; }
+    .star-btn.starred { color: #fbbc04; }
+    .badge {
+      font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+      display: inline-block; margin-left: 4px;
+    }
+    .badge-enc { background: var(--warn-soft); color: var(--warn); }
+    .badge-sim { background: var(--surface-hover); color: var(--muted); }
+    .badge-live { background: var(--ok-soft); color: var(--ok); }
+    .row-actions { display: flex; gap: 4px; justify-content: flex-end; align-items: center; }
+
+    /* Status Bar */
+    .status-bar {
+      padding: 8px 20px;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+    }
+
+    /* Right Details Drawer */
+    .details-drawer {
+      width: 280px;
+      background: var(--surface);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      display: none;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 16px;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .details-drawer.open { display: flex; }
+    .details-row { font-size: 0.82rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .details-row .k { font-size: 0.72rem; color: var(--muted); margin-bottom: 2px; }
+
+    /* Dropdown New Menu */
+    .menu-popover {
+      display: none;
+      position: absolute;
+      top: 58px; left: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      min-width: 230px;
+      padding: 6px;
+      z-index: 40;
+    }
+    .menu-popover.open { display: block; }
+    .menu-item {
+      padding: 9px 12px; border-radius: 8px; font-size: 0.86rem;
+      display: flex; align-items: center; gap: 10px; cursor: pointer;
+    }
+    .menu-item:hover { background: var(--surface-hover); }
+
+    /* Context Menu */
+    .context-menu {
+      display: none;
+      position: fixed;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      min-width: 215px;
+      padding: 6px;
+      z-index: 200;
+    }
+    .context-menu.open { display: block; }
+    .context-sep { height: 1px; background: var(--border); margin: 4px 8px; }
+
+    /* Modals */
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      justify-content: center; align-items: center; z-index: 100; padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; width: 100%; max-width: 960px; max-height: 90vh;
+      display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow);
+    }
+    .modal-card.sm { max-width: 520px; }
+    .modal-card.lg { max-width: 820px; }
+    .modal-head {
+      padding: 12px 18px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      font-weight: 700;
+    }
+    .modal-body { padding: 16px; overflow: auto; flex: 1; background: var(--bg); }
+    .modal-body img { max-width: 100%; max-height: 72vh; display: block; margin: 0 auto; border-radius: 8px; }
+    .modal-body video, .modal-body audio { width: 100%; max-height: 72vh; border-radius: 8px; display: block; margin: 0 auto; }
+    .modal-body iframe { width: 100%; height: 72vh; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+    .modal-body pre {
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 14px; border-radius: 10px; white-space: pre-wrap; word-break: break-word;
+      font-family: Consolas, Monaco, monospace; font-size: 0.82rem; line-height: 1.5;
+    }
+    .preview-table-wrap { overflow: auto; max-height: 68vh; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+    .preview-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .preview-table td, .preview-table th { border: 1px solid var(--border); padding: 6px 10px; white-space: nowrap; }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 9px 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.86rem;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; margin-bottom: 10px; cursor: pointer; }
+    .check-row input { width: auto; cursor: pointer; }
+
+    /* Rental Lock Overlay */
+    .lock-screen {
+      display: none; position: fixed; inset: 0; background: var(--bg);
+      z-index: 500; justify-content: center; align-items: center; padding: 24px;
+    }
+    .lock-screen.open { display: flex; }
+    .lock-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      max-width: 460px; width: 100%; padding: 28px; text-align: center; box-shadow: var(--shadow);
+    }
+
+    /* Empty State */
+    .empty-state { text-align: center; padding: 56px 20px; color: var(--muted); }
+    .empty-state .big { font-size: 3rem; margin-bottom: 10px; }
+
+    @media (max-width: 900px) {
+      aside { width: 200px; }
+      .brand { min-width: auto; }
+      .pill { display: none; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .shell { flex-direction: column; overflow-y: auto; }
+      aside { width: 100%; flex-direction: row; flex-wrap: wrap; overflow: visible; }
+      .storage-card { display: none; }
+      .main-card { min-height: 60vh; }
+      .details-drawer { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">☁</div>
+    <span id="brandTitle">TeleNAS</span>
+  </div>
+
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Telusuri di TeleNAS Drive..." oninput="renderView()" />
+  </div>
+
+  <div class="header-actions">
+    <span class="pill-sync" id="syncPill">SYNC OK</span>
+    <span class="pill pill-ok" id="tenantPill" title="Tenant / Klien Aktif">ADMIN</span>
+    <span class="pill" id="modePill">SIMULASI</span>
+    <button class="btn-icon" title="Panel Sewa & Multi-Klien (Admin)" onclick="openTenantModal()" id="tenantBtn">🏢</button>
+    <button class="btn-icon" title="Tarik Index Terbaru dari Telegram" onclick="pullIndexFromTelegram()" id="syncPullBtn">🔄</button>
+    <button class="btn-icon" title="Ganti Tema Terang / Gelap" onclick="toggleTheme()" id="themeBtn">🌙</button>
+    <button class="btn-icon" title="Pengaturan Telegram & Enkripsi" onclick="openSettings()">⚙️</button>
+  </div>
+</header>
+
+<div class="rental-banner" id="rentalBanner">
+  <span id="rentalBannerText">Status sewa aktif.</span>
+  <button class="btn btn-sm" onclick="openTenantModal()">Kelola Sewa</button>
+</div>
+
+<div class="shell">
+  <aside>
+    <div style="position:relative;">
+      <button class="new-btn" id="newBtn" onclick="toggleNewMenu(event)">＋ Baru</button>
+      <div class="menu-popover" id="newMenu">
+        <div class="menu-item" onclick="closeNewMenu(); createFolder();">📁 Folder baru</div>
+        <div class="menu-item" onclick="closeNewMenu(); document.getElementById('fileUploadInput').click();">⬆️ Upload file</div>
+        <div class="menu-item" onclick="closeNewMenu(); pushIndexToTelegram(false);">☁️ Simpan Index</div>
+        <div class="menu-item" onclick="closeNewMenu(); pullIndexFromTelegram();">🔄 Muat Index</div>
+        <div class="menu-item" onclick="closeNewMenu(); exportIndexJSON();">📤 Export Index JSON</div>
+        <div class="menu-item" onclick="closeNewMenu(); document.getElementById('importIndexInput').click();">📥 Import Index JSON</div>
+      </div>
+    </div>
+
+    <div class="nav-item active" data-view="my-drive" onclick="switchNav('my-drive')">
+      <span>🏠</span><span>Drive Saya</span>
+    </div>
+    <div class="nav-item" data-view="recent" onclick="switchNav('recent')">
+      <span>🕒</span><span>Terbaru</span>
+    </div>
+    <div class="nav-item" data-view="starred" onclick="switchNav('starred')">
+      <span>⭐</span><span>Berbintang</span>
+      <span class="nav-badge" id="navStarCount">0</span>
+    </div>
+    <div class="nav-item" data-view="encrypted" onclick="switchNav('encrypted')">
+      <span>🔐</span><span>Terenkripsi</span>
+      <span class="nav-badge" id="navEncCount">0</span>
+    </div>
+    <div class="nav-item" data-view="trash" onclick="switchNav('trash')">
+      <span>🗑️</span><span>Sampah</span>
+      <span class="nav-badge" id="navTrashCount">0</span>
+    </div>
+
+    <div class="storage-card">
+      <div style="font-weight:700; display:flex; justify-content:space-between;">
+        <span>Penyimpanan</span>
+        <span id="statSizeSide">0 KB</span>
+      </div>
+      <div class="storage-bar"><div id="storageFill" style="width: 12%;"></div></div>
+      <div style="color:var(--muted);" id="statSummarySide">0 file · 0 folder</div>
+      <div style="color:var(--muted); margin-top:4px; font-size:0.72rem;" id="statQuotaSide">Kuota: Unlimited</div>
+      <div style="margin-top:8px; display:flex; gap:6px;">
+        <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="pushIndexToTelegram(false)" title="Simpan & Pin Index di Telegram">Sync Cloud</button>
+        <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="exportIndexJSON()">Backup JSON</button>
+      </div>
+    </div>
+  </aside>
+
+  <section class="main-card">
+    <div class="toolbar">
+      <div class="breadcrumb-wrap">
+        <div class="nav-controls">
+          <button class="btn-icon" id="btnBack" title="Mundur (Alt + ←)" onclick="goBack()" disabled>←</button>
+          <button class="btn-icon" id="btnForward" title="Maju (Alt + →)" onclick="goForward()" disabled>→</button>
+          <button class="btn-icon" id="btnUp" title="Naik 1 Folder (Alt + ↑)" onclick="goUpFolder()" disabled>↑</button>
+          <button class="btn-icon" title="Ke Root Drive Saya" onclick="goRoot()">⌂</button>
+        </div>
+        <div class="breadcrumb" id="breadcrumb"></div>
+      </div>
+      <div class="toolbar-right">
+        <select class="clean" id="filterType" onchange="renderView()" title="Filter jenis file">
+          <option value="all">Semua Tipe</option>
+          <option value="image">Gambar</option>
+          <option value="pdf">PDF</option>
+          <option value="video">Video</option>
+          <option value="audio">Audio</option>
+          <option value="text">Teks / Kode</option>
+          <option value="sheet">Spreadsheet / CSV</option>
+        </select>
+        <select class="clean" id="sortBy" onchange="renderView()" title="Urutkan">
+          <option value="name">Urut: Nama</option>
+          <option value="date">Urut: Terbaru</option>
+          <option value="size">Urut: Ukuran</option>
+        </select>
+        <button class="btn btn-sm" id="layoutToggleBtn" onclick="toggleLayout()">▦ Grid</button>
+        <button class="btn btn-sm" onclick="toggleDetails()">ℹ️ Detail</button>
+        <button class="btn btn-danger btn-sm" id="emptyTrashBtn" style="display:none;" onclick="emptyTrash()">Kosongkan Sampah</button>
+      </div>
+    </div>
+
+    <div class="content-scroll" id="dropzone">
+      <div id="contentContainer"></div>
+    </div>
+
+    <div class="status-bar">
+      <span id="statusLog">Siap. Klik kanan atau tombol ⋮ untuk aksi lengkap. Klik 🏢 untuk manajemen sewa klien.</span>
+      <span id="storageHint">Shortcut: Alt+← / Alt+→ / Alt+↑</span>
+    </div>
+  </section>
+
+  <aside class="details-drawer" id="detailsDrawer">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:0.95rem;">ℹ️ Detail Item</strong>
+      <button class="btn-icon" onclick="toggleDetails()">✕</button>
+    </div>
+    <div id="detailsContent" style="font-size:0.82rem; color:var(--muted);">
+      Pilih file atau folder untuk melihat detail informasi.
+    </div>
+  </aside>
+</div>
+
+<!-- Rental Lock Screen -->
+<div class="lock-screen" id="lockScreen">
+  <div class="lock-card">
+    <div style="font-size:3rem; margin-bottom:10px;">⏳</div>
+    <h2 style="margin-bottom:8px;">Masa Sewa Berakhir</h2>
+    <p id="lockScreenMsg" style="color:var(--muted); font-size:0.9rem; margin-bottom:18px;">
+      Akses penyimpanan TeleNAS untuk akun klien ini telah kedaluwarsa atau ditangguhkan. Silakan hubungi penyedia layanan untuk perpanjangan.
+    </p>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <button class="btn btn-primary" style="justify-content:center;" onclick="unlockAdminPrompt()">🔑 Masuk Panel Admin (Perpanjang)</button>
+      <button class="btn" style="justify-content:center;" onclick="exportIndexJSON()">📤 Backup Index JSON</button>
+    </div>
+  </div>
+</div>
+
+<!-- Context Menu -->
+<div class="context-menu" id="contextMenu"></div>
+
+<!-- Hidden inputs -->
+<input type="file" id="fileUploadInput" multiple style="display:none;" />
+<input type="file" id="importIndexInput" accept="application/json" style="display:none;" />
+
+<!-- Preview Modal -->
+<div class="modal" id="previewModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span id="previewTitle" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Preview</span>
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <button class="btn btn-sm" id="previewDownloadBtn">⬇️ Unduh</button>
+        <button class="btn btn-sm" onclick="closePreview()">✕ Tutup</button>
+      </div>
+    </div>
+    <div class="modal-body" id="previewBody"></div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal" id="settingsModal">
+  <div class="modal-card sm">
+    <div class="modal-head">
+      <span>⚙️ Pengaturan TeleNAS (Tenant Aktif)</span>
+      <button class="btn btn-sm" onclick="closeSettings()">✕</button>
+    </div>
+    <div class="modal-body" style="background:var(--surface);">
+      <div class="field">
+        <label>Mode Penyimpanan</label>
+        <select id="cfgMode" onchange="saveConfig()">
+          <option value="sim">Simulasi Lokal</option>
+          <option value="live">Live (sendDocument)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Bot Token</label>
+        <input type="password" id="cfgToken" placeholder="123456:ABC-DEF..." onchange="saveConfig()" />
+      </div>
+      <div class="field">
+        <label>Chat / Channel ID (Otomatis mengikuti profil klien)</label>
+        <input type="text" id="cfgChatId" placeholder="-1001234567890" onchange="saveConfig()" />
+      </div>
+      <div class="field">
+        <label>Proxy URL (Opsional, hindari CORS)</label>
+        <input type="text" id="cfgProxy" placeholder="Kosongkan = api.telegram.org" onchange="saveConfig()" />
+      </div>
+      <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+      <label class="check-row">
+        <input type="checkbox" id="cfgAutoSync" onchange="saveConfig()" />
+        <span><strong>Auto-Sync Index</strong> (simpan & pin otomatis)</span>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="cfgAutoPull" onchange="saveConfig()" />
+        <span><strong>Auto-Load Index saat dibuka</strong> (tarik dari pesan ter-pin)</span>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="cfgDeleteTg" onchange="saveConfig()" />
+        <span><strong>Hapus pesan</strong> saat Hapus Permanen</span>
+      </label>
+      <div style="display:flex; gap:8px; margin:10px 0 14px;">
+        <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="pushIndexToTelegram(false)">☁️ Simpan & Pin Index</button>
+        <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="pullIndexFromTelegram()">🔄 Tarik Index</button>
+      </div>
+      <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+      <div class="field">
+        <label>Passphrase Enkripsi Sisi Klien (AES-GCM, Opsional)</label>
+        <input type="password" id="cfgPassphrase" placeholder="Kosongkan jika tanpa enkripsi" onchange="saveConfig()" />
+      </div>
+      <div style="display:flex; justify-content:space-between; gap:8px; margin-top:16px;">
+        <button class="btn btn-danger btn-sm" onclick="clearAllIndex()">Reset Index Klien Ini</button>
+        <button class="btn btn-primary btn-sm" onclick="closeSettings()">Selesai</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Move / Copy Modal -->
+<div class="modal" id="moveModal">
+  <div class="modal-card sm">
+    <div class="modal-head">
+      <span id="moveModalTitle">📦 Pindahkan ke Folder</span>
+      <button class="btn btn-sm" onclick="closeMoveModal()">✕</button>
+    </div>
+    <div class="modal-body" style="background:var(--surface);">
+      <div class="field">
+        <label id="moveModalLabel">Folder Tujuan</label>
+        <select id="moveTargetSelect"></select>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-sm" onclick="closeMoveModal()">Batal</button>
+        <button class="btn btn-primary btn-sm" id="moveModalConfirmBtn" onclick="confirmMoveOrCopy()">Pindahkan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Multi-Tenant Rental Manager Modal -->
+<div class="modal" id="tenantModal">
+  <div class="modal-card lg">
+    <div class="modal-head">
+      <span>🏢 Panel Sewa & Multi-Klien TeleNAS</span>
+      <button class="btn btn-sm" onclick="closeTenantModal()">✕ Tutup</button>
+    </div>
+    <div class="modal-body" style="background:var(--surface);">
+      <div style="font-size:0.8rem; color:var(--muted); margin-bottom:14px; padding:10px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--border);">
+        💡 Setiap klien memiliki <strong>Bot Token / Chat ID berbeda</strong>, <strong>durasi sewa</strong>, <strong>kuota penyimpanan (MB)</strong>, <strong>status aktif/suspend</strong>, serta <strong>index folder terpisah</strong>. Anda juga bisa membuat <strong>Link Lisensi Klien</strong> (<code>?license=...</code>) untuk dibagikan ke penyewa.
+      </div>
+
+      <h4 style="margin-bottom:8px;">Tambah / Edit Klien Sewa</h4>
+      <div class="grid-2">
+        <div class="field">
+          <label>Nama Klien / Tenant</label>
+          <input type="text" id="tnName" placeholder="Contoh: Studio Kreatif Bandung" />
+        </div>
+        <div class="field">
+          <label>Kode / Slug Klien (Unik)</label>
+          <input type="text" id="tnSlug" placeholder="Contoh: studio-bdg" />
+        </div>
+        <div class="field">
+          <label>Bot Token Klien (Opsional jika pakai default)</label>
+          <input type="password" id="tnToken" placeholder="Kosongkan = pakai Token utama" />
+        </div>
+        <div class="field">
+          <label>Chat / Channel ID Khusus Klien</label>
+          <input type="text" id="tnChatId" placeholder="-1009876543210" />
+        </div>
+        <div class="field">
+          <label>Tanggal Kedaluwarsa Sewa</label>
+          <input type="date" id="tnExpiry" />
+        </div>
+        <div class="field">
+          <label>Kuota Penyimpanan (MB, 0 = Unlimited)</label>
+          <input type="number" id="tnQuota" value="500" min="0" />
+        </div>
+        <div class="field">
+          <label>Status Akses</label>
+          <select id="tnStatus">
+            <option value="active">Aktif (Full Akses)</option>
+            <option value="readonly">Read-Only (Tidak Bisa Upload/Hapus)</option>
+            <option value="suspended">Suspend (Dikunci Sementara)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Kontak Admin untuk Perpanjangan (WA/Email)</label>
+          <input type="text" id="tnContact" placeholder="Contoh: WA 0812-xxxx-xxxx" />
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" onclick="saveTenantForm()">💾 Simpan Klien</button>
+        <button class="btn btn-sm" onclick="quickExtend(30)">+30 Hari (dari input)</button>
+        <button class="btn btn-sm" onclick="resetTenantForm()">Bersihkan Form</button>
+      </div>
+
+      <h4 style="margin-bottom:8px;">Daftar Klien Terdaftar</h4>
+      <div class="preview-table-wrap" style="max-height:260px;">
+        <table class="preview-table" id="tenantTable">
+          <thead>
+            <tr>
+              <th>Klien</th>
+              <th>Chat ID</th>
+              <th>Expired</th>
+              <th>Kuota</th>
+              <th>Status</th>
+              <th style="text-align:right;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+      <div class="field">
+        <label>PIN Admin Panel Sewa (Opsional, untuk mengunci tombol 🏢 di sisi klien)</label>
+        <div style="display:flex; gap:8px;">
+          <input type="password" id="adminPinInput" placeholder="Kosongkan = tanpa PIN" />
+          <button class="btn btn-sm" onclick="saveAdminPin()">Simpan PIN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const TENANTS_KEY = 'telenas_tenants_v1';
+  const ACTIVE_TENANT_KEY = 'telenas_active_tenant_v1';
+  const ADMIN_PIN_KEY = 'telenas_admin_pin_v1';
+  const CFG_KEY_BASE = 'telenas_drive_cfg_v1';
+  const PREF_KEY = 'telenas_drive_pref_v1';
+  const LOCAL_BLOB_CACHE = new Map();
+  const INDEX_MARKER = '[TELENAS_INDEX_V2]';
+  // Batas aman 18 MB (memperhatikan batas getFile Telegram Bot API 20 MB & upload 50 MB)
+  const CHUNK_SIZE_BYTES = 18 * 1024 * 1024;
+
+  let currentView = 'my-drive';
+  let currentFolderId = 'root';
+  let navHistory = [{ view: 'my-drive', folderId: 'root' }];
+  let historyIndex = 0;
+
+  let selectedItem = null;
+  let transferAction = null;
+  let activePreviewUrl = null;
+  let syncTimer = null;
+  let isSyncing = false;
+  let isLicenseLockedMode = false;
+
+  let tenants = loadTenants();
+  let activeTenantId = localStorage.getItem(ACTIVE_TENANT_KEY) || 'default';
+  if (!tenants.find(t => t.id === activeTenantId)) activeTenantId = 'default';
+
+  let prefs = loadPrefs();
+  let config = loadConfig();
+  let driveData = loadIndex();
+
+  function getActiveTenant() {
+    return tenants.find(t => t.id === activeTenantId) || tenants[0];
+  }
+  function getIndexKey() {
+    return activeTenantId === 'default' ? 'telenas_drive_index_v2' : `telenas_drive_index_${activeTenantId}`;
+  }
+  function getCfgKey() {
+    return activeTenantId === 'default' ? CFG_KEY_BASE : `${CFG_KEY_BASE}_${activeTenantId}`;
+  }
+
+  function loadTenants() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(TENANTS_KEY) || 'null');
+      if (Array.isArray(arr) && arr.length) return arr;
+    } catch {}
+    return [
+      {
+        id: 'default',
+        name: 'Workspace Utama (Admin)',
+        slug: 'admin',
+        token: '',
+        chatId: '',
+        expiry: '2099-12-31',
+        quotaMB: 0,
+        status: 'active',
+        contact: 'Admin TeleNAS'
+      }
+    ];
+  }
+  function saveTenants() {
+    localStorage.setItem(TENANTS_KEY, JSON.stringify(tenants));
+  }
+
+  // License URL parameter support: ?license=<base64-json>
+  function checkLicenseFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const lic = params.get('license');
+    if (!lic) return;
+    try {
+      const decoded = JSON.parse(decodeURIComponent(escape(atob(lic))));
+      if (decoded && decoded.id && decoded.name) {
+        isLicenseLockedMode = true;
+        const existingIdx = tenants.findIndex(t => t.id === decoded.id);
+        const rec = {
+          id: decoded.id,
+          name: decoded.name,
+          slug: decoded.slug || decoded.id,
+          token: decoded.token || '',
+          chatId: decoded.chatId || '',
+          expiry: decoded.expiry || '2099-12-31',
+          quotaMB: Number(decoded.quotaMB || 0),
+          status: decoded.status || 'active',
+          contact: decoded.contact || 'Admin TeleNAS'
+        };
+        if (existingIdx >= 0) tenants[existingIdx] = rec;
+        else tenants.push(rec);
+        saveTenants();
+        activeTenantId = rec.id;
+        localStorage.setItem(ACTIVE_TENANT_KEY, activeTenantId);
+      }
+    } catch (err) {
+      console.warn('License URL tidak valid:', err);
+    }
+  }
+
+  function loadPrefs() {
+    try { return Object.assign({ layout: 'list', dark: false }, JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); }
+    catch { return { layout: 'list', dark: false }; }
+  }
+  function savePrefs() { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); }
+
+  function loadConfig() {
+    const t = getActiveTenant();
+    try {
+      const base = Object.assign({
+        mode: 'sim', token: '', chatId: '', proxy: '', passphrase: '',
+        autoSync: false, autoPull: false, deleteTg: false
+      }, JSON.parse(localStorage.getItem(getCfgKey()) || '{}'));
+      if (t && t.chatId && !base.chatId) base.chatId = t.chatId;
+      if (t && t.token && !base.token) base.token = t.token;
+      return base;
+    } catch {
+      return {
+        mode: 'sim', token: (t && t.token) || '', chatId: (t && t.chatId) || '', proxy: '', passphrase: '',
+        autoSync: false, autoPull: false, deleteTg: false
+      };
+    }
+  }
+  function saveConfig() {
+    config = {
+      mode: document.getElementById('cfgMode').value,
+      token: document.getElementById('cfgToken').value.trim(),
+      chatId: document.getElementById('cfgChatId').value.trim(),
+      proxy: document.getElementById('cfgProxy').value.trim().replace(/\/+$/, ''),
+      passphrase: document.getElementById('cfgPassphrase').value,
+      autoSync: document.getElementById('cfgAutoSync').checked,
+      autoPull: document.getElementById('cfgAutoPull').checked,
+      deleteTg: document.getElementById('cfgDeleteTg').checked
+    };
+    localStorage.setItem(getCfgKey(), JSON.stringify(config));
+    const t = getActiveTenant();
+    if (t) {
+      t.token = config.token;
+      t.chatId = config.chatId;
+      saveTenants();
+    }
+    updateModePill();
+  }
+  function applyConfigToUI() {
+    document.getElementById('cfgMode').value = config.mode;
+    document.getElementById('cfgToken').value = config.token;
+    document.getElementById('cfgChatId').value = config.chatId;
+    document.getElementById('cfgProxy').value = config.proxy;
+    document.getElementById('cfgPassphrase').value = config.passphrase;
+    document.getElementById('cfgAutoSync').checked = !!config.autoSync;
+    document.getElementById('cfgAutoPull').checked = !!config.autoPull;
+    document.getElementById('cfgDeleteTg').checked = !!config.deleteTg;
+    updateModePill();
+  }
+  function updateModePill() {
+    document.getElementById('modePill').textContent = config.mode === 'live' ? 'LIVE TELEGRAM' : 'SIMULASI LOKAL';
+  }
+  function setSyncBadge(text, show = true) {
+    const el = document.getElementById('syncPill');
+    el.textContent = text;
+    el.style.display = show ? 'inline-block' : 'none';
+  }
+
+  // Rental Status & Enforcement
+  function getRentalState(tenant = getActiveTenant()) {
+    if (!tenant) return { locked: false, readonly: false, daysLeft: 9999, label: 'AKTIF' };
+    if (tenant.status === 'suspended') {
+      return { locked: true, readonly: true, daysLeft: 0, label: 'SUSPEND' };
+    }
+    const today = new Date(); today.setHours(0,0,0,0);
+    const exp = tenant.expiry ? new Date(tenant.expiry + 'T23:59:59') : null;
+    const daysLeft = exp ? Math.ceil((exp - today) / 86400000) : 9999;
+    if (exp && daysLeft < 0) {
+      return { locked: true, readonly: true, daysLeft, label: 'EXPIRED' };
+    }
+    if (tenant.status === 'readonly') {
+      return { locked: false, readonly: true, daysLeft, label: 'READ-ONLY' };
+    }
+    return { locked: false, readonly: false, daysLeft, label: daysLeft <= 7 ? `SISA ${daysLeft} HARI` : 'AKTIF' };
+  }
+
+  function applyRentalUI() {
+    const t = getActiveTenant();
+    const state = getRentalState(t);
+    document.getElementById('brandTitle').textContent = t.id === 'default' ? 'TeleNAS Drive' : `TeleNAS · ${t.name}`;
+    const pill = document.getElementById('tenantPill');
+    pill.textContent = t.id === 'default' ? 'ADMIN' : `${t.slug.toUpperCase()} (${state.label})`;
+    pill.className = 'pill ' + (state.locked ? 'pill-danger' : (state.readonly || state.daysLeft <= 7 ? 'pill-warn' : 'pill-ok'));
+
+    const banner = document.getElementById('rentalBanner');
+    const bannerText = document.getElementById('rentalBannerText');
+    if (state.readonly && !state.locked) {
+      banner.className = 'rental-banner open';
+      bannerText.textContent = `Mode Read-Only aktif untuk "${t.name}". Anda dapat melihat & mengunduh file, tetapi tidak dapat mengunggah atau menghapus.`;
+    } else if (!state.locked && state.daysLeft <= 7 && t.id !== 'default') {
+      banner.className = 'rental-banner open';
+      bannerText.textContent = `Perhatian: Masa sewa "${t.name}" akan berakhir dalam ${state.daysLeft} hari (${t.expiry}). Hubungi: ${t.contact || 'Admin'}`;
+    } else {
+      banner.className = 'rental-banner';
+    }
+
+    const lock = document.getElementById('lockScreen');
+    if (state.locked && t.id !== 'default') {
+      lock.classList.add('open');
+      document.getElementById('lockScreenMsg').textContent =
+        t.status === 'suspended'
+          ? `Akses "${t.name}" sedang ditangguhkan (Suspend). Hubungi: ${t.contact || 'Admin'}.`
+          : `Masa sewa "${t.name}" telah berakhir pada ${t.expiry}. Hubungi: ${t.contact || 'Admin'} untuk perpanjangan.`;
+    } else {
+      lock.classList.remove('open');
+    }
+
+    document.getElementById('newBtn').disabled = state.readonly;
+    document.getElementById('tenantBtn').style.display = isLicenseLockedMode ? 'none' : 'inline-flex';
+  }
+
+  function ensureWriteAllowed() {
+    const st = getRentalState();
+    if (st.locked || st.readonly) {
+      alert('Aksi ditolak: akun ini berada dalam mode Read-Only atau masa sewa telah berakhir.');
+      return false;
+    }
+    return true;
+  }
+
+  function unlockAdminPrompt() {
+    const pin = localStorage.getItem(ADMIN_PIN_KEY) || '';
+    if (pin) {
+      const input = prompt('Masukkan PIN Admin:');
+      if (input !== pin) { alert('PIN salah.'); return; }
+    }
+    document.getElementById('lockScreen').classList.remove('open');
+    openTenantModal(true);
+  }
+
+  // Tenant Modal Functions
+  function openTenantModal(skipPin = false) {
+    const pin = localStorage.getItem(ADMIN_PIN_KEY) || '';
+    if (!skipPin && pin && activeTenantId !== 'default') {
+      const input = prompt('Masukkan PIN Admin untuk membuka Panel Sewa:');
+      if (input !== pin) { alert('PIN salah.'); return; }
+    }
+    document.getElementById('adminPinInput').value = pin;
+    renderTenantTable();
+    document.getElementById('tenantModal').classList.add('open');
+  }
+  function closeTenantModal() { document.getElementById('tenantModal').classList.remove('open'); }
+  function saveAdminPin() {
+    const pin = document.getElementById('adminPinInput').value.trim();
+    localStorage.setItem(ADMIN_PIN_KEY, pin);
+    alert(pin ? 'PIN Admin berhasil disimpan.' : 'PIN Admin dihapus.');
+  }
+  function resetTenantForm() {
+    document.getElementById('tnName').value = '';
+    document.getElementById('tnSlug').value = '';
+    document.getElementById('tnToken').value = '';
+    document.getElementById('tnChatId').value = '';
+    document.getElementById('tnExpiry').value = '';
+    document.getElementById('tnQuota').value = '500';
+    document.getElementById('tnStatus').value = 'active';
+    document.getElementById('tnContact').value = '';
+  }
+  function quickExtend(days) {
+    const el = document.getElementById('tnExpiry');
+    const base = el.value ? new Date(el.value) : new Date();
+    base.setDate(base.getDate() + days);
+    el.value = base.toISOString().slice(0, 10);
+  }
+  function saveTenantForm() {
+    const name = document.getElementById('tnName').value.trim();
+    const slug = document.getElementById('tnSlug').value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
+    if (!name || !slug) { alert('Nama klien dan kode/slug wajib diisi.'); return; }
+    const id = slug === 'admin' ? 'default' : 't_' + slug;
+    const rec = {
+      id,
+      name,
+      slug,
+      token: document.getElementById('tnToken').value.trim(),
+      chatId: document.getElementById('tnChatId').value.trim(),
+      expiry: document.getElementById('tnExpiry').value || '2099-12-31',
+      quotaMB: Math.max(0, Number(document.getElementById('tnQuota').value || 0)),
+      status: document.getElementById('tnStatus').value,
+      contact: document.getElementById('tnContact').value.trim()
+    };
+    const idx = tenants.findIndex(t => t.id === id);
+    if (idx >= 0) tenants[idx] = rec;
+    else tenants.push(rec);
+    saveTenants();
+    renderTenantTable();
+    applyRentalUI();
+    logStatus(`Data klien "${name}" berhasil disimpan.`);
+  }
+  function editTenant(id) {
+    const t = tenants.find(x => x.id === id);
+    if (!t) return;
+    document.getElementById('tnName').value = t.name;
+    document.getElementById('tnSlug').value = t.slug;
+    document.getElementById('tnToken').value = t.token || '';
+    document.getElementById('tnChatId').value = t.chatId || '';
+    document.getElementById('tnExpiry').value = t.expiry || '';
+    document.getElementById('tnQuota').value = t.quotaMB || 0;
+    document.getElementById('tnStatus').value = t.status || 'active';
+    document.getElementById('tnContact').value = t.contact || '';
+  }
+  function switchTenant(id) {
+    activeTenantId = id;
+    localStorage.setItem(ACTIVE_TENANT_KEY, id);
+    isLicenseLockedMode = false;
+    LOCAL_BLOB_CACHE.clear();
+    config = loadConfig();
+    driveData = loadIndex();
+    currentFolderId = 'root';
+    currentView = 'my-drive';
+    navHistory = [{ view: 'my-drive', folderId: 'root' }];
+    historyIndex = 0;
+    selectedItem = null;
+    applyConfigToUI();
+    applyRentalUI();
+    renderView();
+    closeTenantModal();
+    logStatus(`Beralih ke workspace: ${getActiveTenant().name}`);
+  }
+  function copyLicenseLink(id) {
+    const t = tenants.find(x => x.id === id);
+    if (!t) return;
+    const payload = {
+      id: t.id, name: t.name, slug: t.slug,
+      token: t.token, chatId: t.chatId,
+      expiry: t.expiry, quotaMB: t.quotaMB,
+      status: t.status, contact: t.contact
+    };
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    const baseUrl = window.location.href.split('?')[0];
+    const link = `${baseUrl}?license=${encoded}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(() => alert(`Link lisensi untuk "${t.name}" disalin ke clipboard!`));
+    } else {
+      prompt('Salin link lisensi berikut:', link);
+    }
+  }
+  function deleteTenant(id) {
+    if (id === 'default') { alert('Workspace Admin utama tidak dapat dihapus.'); return; }
+    if (!confirm('Hapus profil klien ini dari daftar? (Index lokal klien tetap tersimpan jika perlu backup)')) return;
+    tenants = tenants.filter(t => t.id !== id);
+    saveTenants();
+    if (activeTenantId === id) switchTenant('default');
+    else renderTenantTable();
+  }
+  function renderTenantTable() {
+    const tbody = document.querySelector('#tenantTable tbody');
+    tbody.innerHTML = tenants.map(t => {
+      const st = getRentalState(t);
+      const badgeCls = st.locked ? 'badge-enc' : (st.readonly ? 'badge-sim' : 'badge-live');
+      return `<tr>
+        <td><strong>${escapeHtml(t.name)}</strong>${t.id === activeTenantId ? ' <span class="badge badge-live">AKTIF</span>' : ''}</td>
+        <td>${escapeHtml(t.chatId || '—')}</td>
+        <td>${escapeHtml(t.expiry || '—')}</td>
+        <td>${t.quotaMB ? t.quotaMB + ' MB' : 'Unlimited'}</td>
+        <td><span class="badge ${badgeCls}">${escapeHtml(st.label)}</span></td>
+        <td style="text-align:right; white-space:nowrap;">
+          <button class="btn btn-sm" onclick="switchTenant('${t.id}')">Buka</button>
+          <button class="btn btn-sm" onclick="editTenant('${t.id}')">Edit</button>
+          <button class="btn btn-sm" onclick="copyLicenseLink('${t.id}')" title="Salin Link Lisensi">🔗</button>
+          ${t.id !== 'default' ? `<button class="btn btn-danger btn-sm" onclick="deleteTenant('${t.id}')">✕</button>` : ''}
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function loadIndex() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(getIndexKey()) || 'null');
+      if (parsed && Array.isArray(parsed.folders) && Array.isArray(parsed.files)) {
+        parsed.folders = parsed.folders.map(f => ({ starred: false, trashed: false, updatedAt: Date.now(), ...f }));
+        parsed.files = parsed.files.map(f => ({ starred: false, trashed: false, updatedAt: Date.now(), ...f }));
+        parsed.meta = parsed.meta || { updatedAt: Date.now(), lastIndexMsgId: null };
+        return parsed;
+      }
+    } catch {}
+    return {
+      meta: { updatedAt: Date.now(), lastIndexMsgId: null },
+      folders: [
+        { id: 'f_dok', name: 'Dokumen', parentId: 'root', starred: false, trashed: false, updatedAt: Date.now() }
+      ],
+      files: []
+    };
+  }
+
+  function saveIndex(skipSync = false) {
+    driveData.meta = driveData.meta || {};
+    driveData.meta.updatedAt = Date.now();
+    localStorage.setItem(getIndexKey(), JSON.stringify(driveData));
+    renderStats();
+    if (!skipSync && config.mode === 'live' && config.autoSync && config.token && config.chatId) {
+      scheduleCloudSync();
+    }
+  }
+
+  function scheduleCloudSync() {
+    clearTimeout(syncTimer);
+    setSyncBadge('MENUNGGU SYNC...', true);
+    syncTimer = setTimeout(() => { pushIndexToTelegram(true); }, 3000);
+  }
+
+  function logStatus(msg) { document.getElementById('statusLog').textContent = msg; }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function formatSize(bytes) {
+    if (!bytes) return '0 B';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+  function formatDate(ts) {
+    if (!ts) return '—';
+    return new Date(ts).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  function getFileCategory(item) {
+    const m = (item.mime || '').toLowerCase();
+    const n = (item.name || '').toLowerCase();
+    if (m.startsWith('image/') || /\.(png|jpe?g|gif|webp|svg|bmp)$/.test(n)) return 'image';
+    if (m === 'application/pdf' || n.endsWith('.pdf')) return 'pdf';
+    if (m.startsWith('video/') || /\.(mp4|webm|ogg|mov)$/.test(n)) return 'video';
+    if (m.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|flac)$/.test(n)) return 'audio';
+    if (m === 'text/csv' || n.endsWith('.csv') || n.endsWith('.tsv')) return 'sheet';
+    if (m.startsWith('text/') || /\.(txt|md|json|js|ts|html|css|xml|yaml|yml|py|php|sql|log|ini)$/.test(n)) return 'text';
+    if (/\.(docx?|xlsx?|pptx?|odt|ods|odp)$/.test(n)) return 'office';
+    return 'other';
+  }
+  function getFileIcon(item) {
+    const cat = getFileCategory(item);
+    return ({ image: '🖼️', pdf: '📕', video: '🎬', audio: '🎵', sheet: '📊', text: '📄', office: '📘', other: '📦' })[cat] || '📄';
+  }
+
+  function makeCopyName(name, isFolder = false) {
+    if (isFolder) return `${name} (Salinan)`;
+    const dot = name.lastIndexOf('.');
+    if (dot > 0) return `${name.slice(0, dot)} (Salinan)${name.slice(dot)}`;
+    return `${name} (Salinan)`;
+  }
+
+  function isDescendantFolder(folderId, potentialParentId) {
+    let cursor = potentialParentId;
+    while (cursor && cursor !== 'root') {
+      if (cursor === folderId) return true;
+      const f = driveData.folders.find(x => x.id === cursor);
+      if (!f) break;
+      cursor = f.parentId;
+    }
+    return false;
+  }
+
+  function pushHistory(view, folderId, record = true) {
+    currentView = view;
+    currentFolderId = view === 'my-drive' ? folderId : 'root';
+    if (record) {
+      const top = navHistory[historyIndex];
+      if (!top || top.view !== currentView || top.folderId !== currentFolderId) {
+        navHistory = navHistory.slice(0, historyIndex + 1);
+        navHistory.push({ view: currentView, folderId: currentFolderId });
+        historyIndex = navHistory.length - 1;
+      }
+    }
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === currentView));
+    updateNavButtons();
+    renderView();
+  }
+  function updateNavButtons() {
+    document.getElementById('btnBack').disabled = historyIndex <= 0;
+    document.getElementById('btnForward').disabled = historyIndex >= navHistory.length - 1;
+    const canUp = currentView === 'my-drive' && currentFolderId !== 'root';
+    document.getElementById('btnUp').disabled = !canUp;
+  }
+  function goBack() { if (historyIndex > 0) { historyIndex--; const e = navHistory[historyIndex]; pushHistory(e.view, e.folderId, false); } }
+  function goForward() { if (historyIndex < navHistory.length - 1) { historyIndex++; const e = navHistory[historyIndex]; pushHistory(e.view, e.folderId, false); } }
+  function goUpFolder() {
+    if (currentView !== 'my-drive' || currentFolderId === 'root') return;
+    const cur = driveData.folders.find(f => f.id === currentFolderId);
+    pushHistory('my-drive', (cur && cur.parentId) ? cur.parentId : 'root', true);
+  }
+  function goRoot() { pushHistory('my-drive', 'root', true); }
+  function openFolder(folderId) { pushHistory('my-drive', folderId, true); }
+  function switchNav(view) { pushHistory(view, 'root', true); }
+
+  document.addEventListener('keydown', (e) => {
+    if (!e.altKey) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); goBack(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); goForward(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); goUpFolder(); }
+  });
+
+  function applyTheme() {
+    document.body.classList.toggle('dark', prefs.dark);
+    document.getElementById('themeBtn').textContent = prefs.dark ? '☀️' : '🌙';
+    document.getElementById('layoutToggleBtn').textContent = prefs.layout === 'grid' ? '☰ List' : '▦ Grid';
+  }
+  function toggleTheme() { prefs.dark = !prefs.dark; savePrefs(); applyTheme(); }
+  function toggleLayout() { prefs.layout = prefs.layout === 'grid' ? 'list' : 'grid'; savePrefs(); applyTheme(); renderView(); }
+  function toggleDetails() { document.getElementById('detailsDrawer').classList.toggle('open'); renderDetails(); }
+  function toggleNewMenu(e) { e.stopPropagation(); closeContextMenu(); document.getElementById('newMenu').classList.toggle('open'); }
+  function closeNewMenu() { document.getElementById('newMenu').classList.remove('open'); }
+
+  function closeContextMenu() { document.getElementById('contextMenu').classList.remove('open'); }
+  function openContextMenu(kind, id, e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    closeNewMenu();
+    selectItem(kind, id);
+    const list = kind === 'folder' ? driveData.folders : driveData.files;
+    const item = list.find(x => x.id === id);
+    if (!item) return;
+
+    const menu = document.getElementById('contextMenu');
+    if (item.trashed) {
+      menu.innerHTML = `
+        <div class="menu-item" onclick="closeContextMenu();restoreItem('${kind}','${id}')">↩️ Pulihkan</div>
+        <div class="context-sep"></div>
+        <div class="menu-item" style="color:var(--danger);" onclick="closeContextMenu();deletePermanent('${kind}','${id}')">🗑️ Hapus Permanen</div>
+      `;
+    } else if (kind === 'folder') {
+      menu.innerHTML = `
+        <div class="menu-item" onclick="closeContextMenu();openFolder('${id}')">📂 Buka Folder</div>
+        <div class="menu-item" onclick="closeContextMenu();renameItem('folder','${id}')">✏️ Ganti Nama</div>
+        <div class="menu-item" onclick="closeContextMenu();openTransferModal('move','folder','${id}')">📦 Pindahkan ke...</div>
+        <div class="menu-item" onclick="closeContextMenu();openTransferModal('copy','folder','${id}')">📋 Salin ke...</div>
+        <div class="menu-item" onclick="closeContextMenu();duplicateItem('folder','${id}')">📄 Duplikat di sini</div>
+        <div class="menu-item" onclick="closeContextMenu();toggleStar('folder','${id}')">${item.starred ? '☆ Hapus Bintang' : '⭐ Beri Bintang'}</div>
+        <div class="menu-item" onclick="closeContextMenu();copyRefInfo('folder','${id}')">🔗 Salin ID Folder</div>
+        <div class="context-sep"></div>
+        <div class="menu-item" style="color:var(--danger);" onclick="closeContextMenu();trashItem('folder','${id}')">🗑️ Pindah ke Sampah</div>
+      `;
+    } else {
+      menu.innerHTML = `
+        <div class="menu-item" onclick="closeContextMenu();previewOrDownload('${id}',false)">👁️ Preview</div>
+        <div class="menu-item" onclick="closeContextMenu();previewOrDownload('${id}',true)">⬇️ Unduh File</div>
+        <div class="context-sep"></div>
+        <div class="menu-item" onclick="closeContextMenu();renameItem('file','${id}')">✏️ Ganti Nama</div>
+        <div class="menu-item" onclick="closeContextMenu();openTransferModal('move','file','${id}')">📦 Pindahkan ke...</div>
+        <div class="menu-item" onclick="closeContextMenu();openTransferModal('copy','file','${id}')">📋 Salin ke...</div>
+        <div class="menu-item" onclick="closeContextMenu();duplicateItem('file','${id}')">📄 Duplikat di sini</div>
+        <div class="menu-item" onclick="closeContextMenu();toggleStar('file','${id}')">${item.starred ? '☆ Hapus Bintang' : '⭐ Beri Bintang'}</div>
+        <div class="menu-item" onclick="closeContextMenu();copyRefInfo('file','${id}')">🔗 Salin Info / File ID</div>
+        <div class="context-sep"></div>
+        <div class="menu-item" style="color:var(--danger);" onclick="closeContextMenu();trashItem('file','${id}')">🗑️ Pindah ke Sampah</div>
+      `;
+    }
+
+    const x = Math.min(window.innerWidth - 225, (e ? e.clientX : 200));
+    const y = Math.min(window.innerHeight - 320, (e ? e.clientY : 200));
+    menu.style.left = Math.max(8, x) + 'px';
+    menu.style.top = Math.max(8, y) + 'px';
+    menu.classList.add('open');
+  }
+  document.addEventListener('click', () => { closeNewMenu(); closeContextMenu(); });
+
+  function openSettings() { document.getElementById('settingsModal').classList.add('open'); }
+  function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+
+  // AES-GCM Encryption
+  async function deriveKey(passphrase, salt) {
+    const enc = new TextEncoder();
+    const baseKey = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+      baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+    );
+  }
+  async function encryptBuffer(arrayBuffer, passphrase) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveKey(passphrase, salt);
+    const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, arrayBuffer);
+    const out = new Uint8Array(16 + 12 + cipher.byteLength);
+    out.set(salt, 0); out.set(iv, 16); out.set(new Uint8Array(cipher), 28);
+    return out.buffer;
+  }
+  async function decryptBuffer(buffer, passphrase) {
+    const bytes = new Uint8Array(buffer);
+    const key = await deriveKey(passphrase, bytes.slice(0, 16));
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(16, 28) }, key, bytes.slice(28));
+  }
+
+  function getApiBase() { return config.proxy || `https://api.telegram.org/bot${config.token}`; }
+
+  async function pushIndexToTelegram(silent = false) {
+    if (isSyncing) return;
+    if (config.mode !== 'live' || !config.token || !config.chatId) {
+      if (!silent) { alert('Aktifkan Mode Live serta isi Bot Token & Chat ID di Pengaturan.'); openSettings(); }
+      return;
+    }
+    isSyncing = true;
+    setSyncBadge('MENYIMPAN...', true);
+    logStatus('Menyimpan index...');
+    try {
+      const payloadStr = JSON.stringify({
+        meta: { updatedAt: Date.now(), version: 2, tenantId: activeTenantId },
+        folders: driveData.folders,
+        files: driveData.files
+      });
+      const fd = new FormData();
+      fd.append('chat_id', config.chatId);
+      fd.append('caption', `${INDEX_MARKER} [${getActiveTenant().slug}] Updated: ${new Date().toISOString()}`);
+      fd.append('document', new Blob([payloadStr], { type: 'application/json' }), `telenas-index-${getActiveTenant().slug}.json`);
+      const res = await fetch(`${getApiBase()}/sendDocument`, { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.description || 'Gagal sendDocument index');
+
+      const newMsgId = data.result.message_id;
+      await fetch(`${getApiBase()}/pinChatMessage`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: config.chatId, message_id: newMsgId, disable_notification: true })
+      });
+      driveData.meta = { updatedAt: Date.now(), lastIndexMsgId: newMsgId };
+      localStorage.setItem(getIndexKey(), JSON.stringify(driveData));
+      setSyncBadge('SYNC OK', true);
+      logStatus(`Index tersinkron & di-pin (Msg #${newMsgId}).`);
+    } catch (err) {
+      setSyncBadge('SYNC GAGAL', true);
+      logStatus(`Gagal sync index: ${err.message}`);
+      if (!silent) alert(`Gagal menyimpan index: ${err.message}`);
+    } finally { isSyncing = false; }
+  }
+
+  async function pullIndexFromTelegram(silent = false) {
+    if (config.mode !== 'live' || !config.token || !config.chatId) {
+      if (!silent) { alert('Aktifkan Mode Live serta isi Bot Token & Chat ID di Pengaturan.'); openSettings(); }
+      return;
+    }
+    setSyncBadge('MEMUAT...', true);
+    logStatus('Mencari index ter-pin...');
+    try {
+      const chatRes = await fetch(`${getApiBase()}/getChat?chat_id=${encodeURIComponent(config.chatId)}`);
+      const chatJson = await chatRes.json();
+      if (!chatJson.ok) throw new Error(chatJson.description || 'Gagal getChat');
+      const pinned = chatJson.result.pinned_message;
+      if (!pinned || !pinned.document) throw new Error('Belum ada dokumen index ter-pin di channel ini.');
+      const metaRes = await fetch(`${getApiBase()}/getFile?file_id=${encodeURIComponent(pinned.document.file_id)}`);
+      const metaJson = await metaRes.json();
+      if (!metaJson.ok) throw new Error(metaJson.description || 'Gagal getFile index');
+      const filePath = metaJson.result.file_path;
+      const dlUrl = config.proxy ? `${config.proxy}/file/${filePath}` : `https://api.telegram.org/file/bot${config.token}/${filePath}`;
+      const binRes = await fetch(dlUrl);
+      if (!binRes.ok) throw new Error('Gagal mengunduh file index');
+      const parsed = JSON.parse(await binRes.text());
+      if (!Array.isArray(parsed.folders) || !Array.isArray(parsed.files)) throw new Error('Format JSON tidak valid.');
+      driveData = { meta: parsed.meta || { updatedAt: Date.now() }, folders: parsed.folders, files: parsed.files };
+      currentFolderId = 'root';
+      navHistory = [{ view: 'my-drive', folderId: 'root' }];
+      historyIndex = 0;
+      saveIndex(true);
+      updateNavButtons();
+      renderView();
+      setSyncBadge('SYNC OK', true);
+      logStatus(`Index berhasil dimuat (${driveData.files.length} file, ${driveData.folders.length} folder).`);
+    } catch (err) {
+      setSyncBadge('SYNC ERR', true);
+      logStatus(`Gagal memuat index: ${err.message}`);
+      if (!silent) alert(`Gagal menarik index: ${err.message}`);
+    }
+  }
+
+  async function deleteTelegramMessage(messageId) {
+    if (config.mode !== 'live' || !config.deleteTg || !messageId || String(messageId).startsWith('SIM-')) return;
+    if (driveData.files.filter(f => f.messageId === messageId || (Array.isArray(f.chunks) && f.chunks.some(c => c.messageId === messageId))).length > 1) return;
+    try {
+      await fetch(`${getApiBase()}/deleteMessage`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: config.chatId, message_id: Number(messageId) })
+      });
+    } catch {}
+  }
+  async function deleteFileFromTelegram(item) {
+    if (!item) return;
+    if (Array.isArray(item.chunks) && item.chunks.length > 0) {
+      for (const chunk of item.chunks) {
+        await deleteTelegramMessage(chunk.messageId);
+      }
+    } else {
+      await deleteTelegramMessage(item.messageId);
+    }
+  }
+
+  async function uploadFiles(fileList) {
+    if (!ensureWriteAllowed()) return;
+    const files = Array.from(fileList);
+    if (!files.length) return;
+    if (config.mode === 'live' && (!config.token || !config.chatId)) {
+      alert('Isi Bot Token dan Chat/Channel ID di Pengaturan, atau gunakan Mode Simulasi Lokal.');
+      openSettings(); return;
+    }
+
+    const t = getActiveTenant();
+    const quotaBytes = (t && t.quotaMB > 0) ? t.quotaMB * 1024 * 1024 : 0;
+    let usedBytes = driveData.files.filter(f => !f.trashed).reduce((s, f) => s + Number(f.size || 0), 0);
+
+    for (const file of files) {
+      if (quotaBytes && (usedBytes + file.size) > quotaBytes) {
+        alert(`Kuota penyimpanan klien "${t.name}" penuh (${t.quotaMB} MB). Hapus file atau naikkan kuota sewa.`);
+        logStatus('Upload dibatalkan: kuota terlampaui.');
+        return;
+      }
+      try {
+        logStatus(`Memproses ${file.name}...`);
+        let rawBuffer = await file.arrayBuffer();
+        let encrypted = false;
+        let baseName = file.name;
+        if (config.passphrase) {
+          rawBuffer = await encryptBuffer(rawBuffer, config.passphrase);
+          encrypted = true;
+          baseName = file.name + '.enc';
+        }
+
+        const totalBytes = rawBuffer.byteLength;
+        const totalChunks = Math.ceil(totalBytes / CHUNK_SIZE_BYTES);
+        const chunks = [];
+        let simulated = true;
+
+        for (let i = 0; i < totalChunks; i++) {
+          const start = i * CHUNK_SIZE_BYTES;
+          const end = Math.min(start + CHUNK_SIZE_BYTES, totalBytes);
+          const sliceBuffer = rawBuffer.slice(start, end);
+          const blobToSend = new Blob([sliceBuffer], { type: 'application/octet-stream' });
+          const partName = totalChunks > 1 ? `${baseName}.part${i + 1}of${totalChunks}` : baseName;
+
+          let messageId = 'SIM-' + Math.floor(1000 + Math.random() * 9000);
+          let fileId = 'SIM_' + Date.now() + '_' + i;
+
+          if (config.mode === 'live') {
+            logStatus(`Mengunggah ${file.name} (bagian ${i + 1}/${totalChunks})...`);
+            const fd = new FormData();
+            fd.append('chat_id', config.chatId);
+            fd.append('caption', `Tenant:${t.slug} | Folder:${currentFolderId} | Enc:${encrypted ? '1' : '0'}${totalChunks > 1 ? ` | Part:${i + 1}/${totalChunks}` : ''}`);
+            fd.append('document', blobToSend, partName);
+            const res = await fetch(`${getApiBase()}/sendDocument`, { method: 'POST', body: fd });
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.description || `Gagal sendDocument bagian ${i + 1}`);
+            const doc = data.result.document || data.result.video || data.result.audio;
+            messageId = String(data.result.message_id);
+            fileId = doc ? doc.file_id : '';
+            simulated = false;
+          }
+          chunks.push({ index: i, messageId, fileId, size: sliceBuffer.byteLength });
+        }
+
+        const id = 'file_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        LOCAL_BLOB_CACHE.set(id, { buffer: rawBuffer, mime: file.type || 'application/octet-stream', encrypted });
+        driveData.files.push({
+          id, name: file.name, parentId: currentView === 'my-drive' ? currentFolderId : 'root',
+          size: file.size, mime: file.type || 'application/octet-stream',
+          encrypted, simulated, starred: false, trashed: false,
+          updatedAt: Date.now(),
+          messageId: chunks[0].messageId,
+          fileId: chunks[0].fileId,
+          isChunked: totalChunks > 1,
+          chunks: totalChunks > 1 ? chunks : undefined
+        });
+        usedBytes += file.size;
+        saveIndex(); renderView();
+        logStatus(`Berhasil mengunggah ${file.name}${totalChunks > 1 ? ` (terpecah ${totalChunks} bagian di Telegram)` : ''}.`);
+      } catch (err) {
+        logStatus(`Error upload ${file.name}: ${err.message}`);
+        alert(`Gagal mengunggah ${file.name}: ${err.message}`);
+      }
+    }
+  }
+
+  async function downloadTelegramChunk(fileId) {
+    const metaRes = await fetch(`${getApiBase()}/getFile?file_id=${encodeURIComponent(fileId)}`);
+    const metaJson = await metaRes.json();
+    if (!metaJson.ok) throw new Error(metaJson.description || 'Gagal getFile');
+    const filePath = metaJson.result.file_path;
+    const dlUrl = config.proxy ? `${config.proxy}/file/${filePath}` : `https://api.telegram.org/file/bot${config.token}/${filePath}`;
+    const binRes = await fetch(dlUrl);
+    if (!binRes.ok) throw new Error('Gagal mengunduh binary');
+    return binRes.arrayBuffer();
+  }
+
+  async function fetchFileBuffer(item) {
+    if (LOCAL_BLOB_CACHE.has(item.id)) return LOCAL_BLOB_CACHE.get(item.id).buffer;
+    if (item.simulated || config.mode !== 'live') {
+      if (item.sampleText) return new TextEncoder().encode(item.sampleText).buffer;
+      throw new Error('Konten file simulasi tidak tersedia di cache sesi ini.');
+    }
+    if (item.isChunked && Array.isArray(item.chunks) && item.chunks.length > 0) {
+      const ordered = [...item.chunks].sort((a, b) => a.index - b.index);
+      const parts = [];
+      let totalLen = 0;
+      for (let i = 0; i < ordered.length; i++) {
+        logStatus(`Mengunduh ${item.name} (bagian ${i + 1}/${ordered.length})...`);
+        const buf = await downloadTelegramChunk(ordered[i].fileId);
+        parts.push(new Uint8Array(buf));
+        totalLen += buf.byteLength;
+      }
+      const merged = new Uint8Array(totalLen);
+      let offset = 0;
+      for (const p of parts) {
+        merged.set(p, offset);
+        offset += p.byteLength;
+      }
+      return merged.buffer;
+    }
+    if (!item.fileId) throw new Error('File ID tidak ditemukan.');
+    return downloadTelegramChunk(item.fileId);
+  }
+
+  async function previewOrDownload(fileId, downloadOnly = false) {
+    const item = driveData.files.find(f => f.id === fileId);
+    if (!item) return;
+    try {
+      logStatus(`Memuat ${item.name}...`);
+      let buf = await fetchFileBuffer(item);
+      if (item.encrypted) {
+        const pass = config.passphrase || prompt(`Masukkan passphrase dekripsi untuk ${item.name}:`);
+        if (!pass) return;
+        buf = await decryptBuffer(buf, pass);
+      }
+      const mime = item.mime || guessMime(item.name);
+      const blob = new Blob([buf], { type: mime });
+      if (activePreviewUrl) URL.revokeObjectURL(activePreviewUrl);
+      const url = URL.createObjectURL(blob);
+      activePreviewUrl = url;
+      if (downloadOnly) {
+        const a = document.createElement('a'); a.href = url; a.download = item.name; a.click();
+        logStatus(`Mengunduh ${item.name}.`); return;
+      }
+      const cat = getFileCategory({ name: item.name, mime });
+      const body = document.getElementById('previewBody');
+      document.getElementById('previewTitle').textContent = `${getFileIcon(item)} ${item.name}`;
+      document.getElementById('previewDownloadBtn').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = item.name; a.click(); };
+      if (cat === 'image') body.innerHTML = `<img src="${url}" alt="${escapeHtml(item.name)}" />`;
+      else if (cat === 'pdf') body.innerHTML = `<iframe src="${url}" title="PDF Preview"></iframe>`;
+      else if (cat === 'video') body.innerHTML = `<video src="${url}" controls autoplay></video>`;
+      else if (cat === 'audio') body.innerHTML = `<div style="padding:36px 20px; text-align:center;"><div style="font-size:3rem; margin-bottom:14px;">🎵</div><audio src="${url}" controls autoplay></audio></div>`;
+      else if (cat === 'sheet') body.innerHTML = renderCsvTable(await blob.text());
+      else if (cat === 'text') body.innerHTML = `<pre>${escapeHtml(await blob.text())}</pre>`;
+      else body.innerHTML = `<div class="empty-state"><div class="big">${getFileIcon(item)}</div><h3 style="color:var(--text); margin-bottom:6px;">${escapeHtml(item.name)}</h3><a class="btn btn-primary" href="${url}" download="${escapeHtml(item.name)}">⬇️ Unduh File (${formatSize(item.size)})</a></div>`;
+      document.getElementById('previewModal').classList.add('open');
+      logStatus(`Preview ${item.name} dibuka.`);
+    } catch (err) { alert(`Gagal membuka file: ${err.message}`); logStatus(`Error: ${err.message}`); }
+  }
+
+  function guessMime(name) {
+    const n = name.toLowerCase();
+    if (n.endsWith('.pdf')) return 'application/pdf';
+    if (n.endsWith('.png')) return 'image/png';
+    if (n.endsWith('.jpg') || n.endsWith('.jpeg')) return 'image/jpeg';
+    if (n.endsWith('.csv')) return 'text/csv';
+    if (n.endsWith('.json')) return 'application/json';
+    return 'application/octet-stream';
+  }
+  function renderCsvTable(text) {
+    const rows = text.split(/\r?\n/).filter(Boolean).slice(0, 300);
+    if (!rows.length) return '<pre>(Kosong)</pre>';
+    const delim = rows[0].includes('\t') ? '\t' : ',';
+    const htmlRows = rows.map((row, i) => {
+      const cells = row.split(delim).map(c => c.replace(/^"|"$/g, ''));
+      const tag = i === 0 ? 'th' : 'td';
+      return '<tr>' + cells.map(c => `<${tag}>${escapeHtml(c)}</${tag}>`).join('') + '</tr>';
+    }).join('');
+    return `<div class="preview-table-wrap"><table class="preview-table">${htmlRows}</table></div>`;
+  }
+  function closePreview() {
+    document.getElementById('previewModal').classList.remove('open');
+    document.getElementById('previewBody').innerHTML = '';
+    if (activePreviewUrl) { URL.revokeObjectURL(activePreviewUrl); activePreviewUrl = null; }
+  }
+
+  function createFolder() {
+    if (!ensureWriteAllowed()) return;
+    const name = prompt('Nama folder baru:');
+    if (!name || !name.trim()) return;
+    driveData.folders.push({
+      id: 'f_' + Date.now(), name: name.trim(),
+      parentId: currentView === 'my-drive' ? currentFolderId : 'root',
+      starred: false, trashed: false, updatedAt: Date.now()
+    });
+    saveIndex(); renderView();
+  }
+  function renameItem(kind, id) {
+    if (!ensureWriteAllowed()) return;
+    const list = kind === 'folder' ? driveData.folders : driveData.files;
+    const item = list.find(x => x.id === id);
+    if (!item) return;
+    const next = prompt(`Ubah nama ${kind === 'folder' ? 'folder' : 'file'}:`, item.name);
+    if (!next || !next.trim()) return;
+    item.name = next.trim(); item.updatedAt = Date.now();
+    saveIndex(); renderView(); renderDetails();
+  }
+  function toggleStar(kind, id, e) {
+    if (e) e.stopPropagation();
+    const list = kind === 'folder' ? driveData.folders : driveData.files;
+    const item = list.find(x => x.id === id);
+    if (!item) return;
+    item.starred = !item.starred;
+    saveIndex(); renderView(); renderDetails();
+  }
+  function copyRefInfo(kind, id) {
+    const list = kind === 'folder' ? driveData.folders : driveData.files;
+    const item = list.find(x => x.id === id);
+    if (!item) return;
+    const text = kind === 'folder'
+      ? `Folder: ${item.name} | ID: ${item.id}`
+      : `File: ${item.name} | MsgID: ${item.messageId} | FileID: ${item.fileId || '-'}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => logStatus(`Disalin: ${text}`));
+    else prompt('Salin informasi berikut:', text);
+  }
+  function cloneFolderRecursive(sourceFolderId, targetParentId, renameRoot = true) {
+    const src = driveData.folders.find(f => f.id === sourceFolderId);
+    if (!src) return null;
+    const newId = 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    driveData.folders.push({ id: newId, name: renameRoot ? makeCopyName(src.name, true) : src.name, parentId: targetParentId, starred: false, trashed: false, updatedAt: Date.now() });
+    driveData.files.filter(f => !f.trashed && f.parentId === sourceFolderId).forEach(cf => cloneFile(cf, newId, false));
+    driveData.folders.filter(f => !f.trashed && f.parentId === sourceFolderId && f.id !== newId).forEach(sub => cloneFolderRecursive(sub.id, newId, false));
+    return newId;
+  }
+  function cloneFile(src, targetParentId, addCopySuffix = true) {
+    const newId = 'file_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    if (LOCAL_BLOB_CACHE.has(src.id)) LOCAL_BLOB_CACHE.set(newId, { ...LOCAL_BLOB_CACHE.get(src.id) });
+    driveData.files.push({ ...src, id: newId, name: addCopySuffix ? makeCopyName(src.name, false) : src.name, parentId: targetParentId, starred: false, trashed: false, updatedAt: Date.now() });
+  }
+  function duplicateItem(kind, id) {
+    if (!ensureWriteAllowed()) return;
+    if (kind === 'folder') {
+      const src = driveData.folders.find(f => f.id === id);
+      if (!src) return;
+      cloneFolderRecursive(src.id, src.parentId, true);
+    } else {
+      const src = driveData.files.find(f => f.id === id);
+      if (!src) return;
+      cloneFile(src, src.parentId, true);
+    }
+    saveIndex(); renderView(); logStatus('Item berhasil diduplikat.');
+  }
+  function trashItem(kind, id) {
+    if (!ensureWriteAllowed()) return;
+    const list = kind === 'folder' ? driveData.folders : driveData.files;
+    const item = list.find(x => x.id === id);
+    if (!item) return;
+    item.trashed = true; saveIndex(); renderView();
+    logStatus(`"${item.name}" dipindahkan ke Sampah.`);
+  }
+  function restoreItem(kind, id) {
+    if (!ensureWriteAllowed()) return;
+    const list = kind === 'folder' ? driveData.folders : driveData.files;
+    const item = list.find(x => x.id === id);
+    if (!item) return;
+    item.trashed = false; saveIndex(); renderView();
+  }
+  async function deletePermanent(kind, id) {
+    if (!ensureWriteAllowed()) return;
+    if (!confirm('Hapus permanen dari index?')) return;
+    if (kind === 'folder') driveData.folders = driveData.folders.filter(f => f.id !== id);
+    else {
+      const target = driveData.files.find(f => f.id === id);
+      if (target) await deleteFileFromTelegram(target);
+      driveData.files = driveData.files.filter(f => f.id !== id);
+      LOCAL_BLOB_CACHE.delete(id);
+    }
+    if (selectedItem && selectedItem.id === id) selectedItem = null;
+    saveIndex(); renderView(); renderDetails();
+  }
+  async function emptyTrash() {
+    if (!ensureWriteAllowed()) return;
+    if (!confirm('Kosongkan semua item di Sampah?')) return;
+    driveData.folders = driveData.folders.filter(f => !f.trashed);
+    for (const f of driveData.files.filter(f => f.trashed)) { await deleteFileFromTelegram(f); LOCAL_BLOB_CACHE.delete(f.id); }
+    driveData.files = driveData.files.filter(f => !f.trashed);
+    saveIndex(); renderView();
+  }
+
+  function openTransferModal(mode, kind, id) {
+    if (!ensureWriteAllowed()) return;
+    transferAction = { mode, kind, id };
+    const isCopy = mode === 'copy';
+    document.getElementById('moveModalTitle').textContent = isCopy ? '📋 Salin ke Folder' : '📦 Pindahkan ke Folder';
+    document.getElementById('moveModalLabel').textContent = isCopy ? 'Pilih Folder Tujuan Salinan' : 'Pilih Folder Tujuan Pemindahan';
+    document.getElementById('moveModalConfirmBtn').textContent = isCopy ? 'Salin' : 'Pindahkan';
+    const sel = document.getElementById('moveTargetSelect');
+    sel.innerHTML = '<option value="root">🏠 Drive Saya (Root)</option>';
+    driveData.folders.filter(f => !f.trashed && !(kind === 'folder' && (f.id === id || isDescendantFolder(id, f.id)))).forEach(f => {
+      sel.innerHTML += `<option value="${f.id}">📁 ${escapeHtml(f.name)}</option>`;
+    });
+    document.getElementById('moveModal').classList.add('open');
+  }
+  function closeMoveModal() { document.getElementById('moveModal').classList.remove('open'); transferAction = null; }
+  function confirmMoveOrCopy() {
+    if (!transferAction) return;
+    const { mode, kind, id } = transferAction;
+    const targetId = document.getElementById('moveTargetSelect').value;
+    if (mode === 'move') {
+      const list = kind === 'folder' ? driveData.folders : driveData.files;
+      const item = list.find(x => x.id === id);
+      if (item) { item.parentId = targetId; item.updatedAt = Date.now(); saveIndex(); renderView(); renderDetails(); }
+    } else {
+      if (kind === 'folder') {
+        const src = driveData.folders.find(f => f.id === id);
+        if (src) cloneFolderRecursive(src.id, targetId, src.parentId === targetId);
+      } else {
+        const src = driveData.files.find(f => f.id === id);
+        if (src) cloneFile(src, targetId, src.parentId === targetId);
+      }
+      saveIndex(); renderView();
+    }
+    closeMoveModal();
+  }
+
+  function exportIndexJSON() {
+    const blob = new Blob([JSON.stringify(driveData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `telenas-index-${getActiveTenant().slug}.json`; a.click();
+    URL.revokeObjectURL(url);
+  }
+  document.getElementById('importIndexInput').addEventListener('change', async (e) => {
+    if (!ensureWriteAllowed()) { e.target.value = ''; return; }
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (!Array.isArray(parsed.folders) || !Array.isArray(parsed.files)) throw new Error('Format JSON tidak valid');
+      driveData = { meta: parsed.meta || { updatedAt: Date.now() }, folders: parsed.folders, files: parsed.files };
+      currentFolderId = 'root'; navHistory = [{ view: 'my-drive', folderId: 'root' }]; historyIndex = 0;
+      saveIndex(); updateNavButtons(); renderView();
+    } catch (err) { alert('Gagal impor index: ' + err.message); }
+    e.target.value = '';
+  });
+  function clearAllIndex() {
+    if (!ensureWriteAllowed()) return;
+    if (!confirm('Reset seluruh index folder & file untuk klien ini?')) return;
+    localStorage.removeItem(getIndexKey()); LOCAL_BLOB_CACHE.clear();
+    driveData = { meta: { updatedAt: Date.now() }, folders: [], files: [] };
+    currentFolderId = 'root'; navHistory = [{ view: 'my-drive', folderId: 'root' }]; historyIndex = 0;
+    selectedItem = null; saveIndex(true); updateNavButtons(); renderView(); closeSettings();
+  }
+
+  function buildBreadcrumb() {
+    const el = document.getElementById('breadcrumb');
+    const labels = { 'recent': '🕒 Terbaru', 'starred': '⭐ Berbintang', 'encrypted': '🔐 Terenkripsi', 'trash': '🗑️ Sampah' };
+    if (currentView !== 'my-drive') { el.innerHTML = `<span>${labels[currentView] || 'Drive Saya'}</span>`; return; }
+    const chain = []; let cursor = currentFolderId;
+    while (cursor !== 'root') {
+      const f = driveData.folders.find(x => x.id === cursor); if (!f) break;
+      chain.unshift(f); cursor = f.parentId;
+    }
+    el.innerHTML = `<span class="crumb" onclick="goRoot()">Drive Saya</span>`;
+    chain.forEach(f => { el.innerHTML += ` <span style="color:var(--muted);">›</span> <span class="crumb" onclick="openFolder('${f.id}')">${escapeHtml(f.name)}</span>`; });
+  }
+
+  function renderStats() {
+    const activeFiles = driveData.files.filter(f => !f.trashed);
+    const activeFolders = driveData.folders.filter(f => !f.trashed);
+    const totalBytes = activeFiles.reduce((s, f) => s + Number(f.size || 0), 0);
+    const t = getActiveTenant();
+    const quotaBytes = (t && t.quotaMB > 0) ? t.quotaMB * 1024 * 1024 : 500 * 1024 * 1024;
+    document.getElementById('statSizeSide').textContent = formatSize(totalBytes);
+    document.getElementById('statSummarySide').textContent = `${activeFiles.length} file · ${activeFolders.length} folder`;
+    document.getElementById('statQuotaSide').textContent = (t && t.quotaMB > 0) ? `Kuota: ${t.quotaMB} MB` : 'Kuota: Unlimited';
+    document.getElementById('navStarCount').textContent = activeFiles.filter(f => f.starred).length + activeFolders.filter(f => f.starred).length;
+    document.getElementById('navEncCount').textContent = activeFiles.filter(f => f.encrypted).length;
+    document.getElementById('navTrashCount').textContent = driveData.files.filter(f => f.trashed).length + driveData.folders.filter(f => f.trashed).length;
+    const pct = Math.min(100, Math.max(4, Math.round((totalBytes / quotaBytes) * 100)));
+    document.getElementById('storageFill').style.width = pct + '%';
+  }
+
+  function selectItem(kind, id) { selectedItem = { kind, id }; renderDetails(); }
+  function renderDetails() {
+    const box = document.getElementById('detailsContent');
+    if (!selectedItem) { box.innerHTML = 'Pilih file atau folder untuk melihat detail informasi.'; return; }
+    const list = selectedItem.kind === 'folder' ? driveData.folders : driveData.files;
+    const item = list.find(x => x.id === selectedItem.id);
+    if (!item) { box.innerHTML = 'Item tidak ditemukan.'; return; }
+    box.innerHTML = `
+      <div style="text-align:center; padding:14px 0; font-size:2.6rem;">${selectedItem.kind === 'folder' ? '📁' : getFileIcon(item)}</div>
+      <div class="details-row"><div class="k">Nama</div><strong>${escapeHtml(item.name)}</strong></div>
+      <div class="details-row"><div class="k">Tipe</div>${selectedItem.kind === 'folder' ? 'Folder' : escapeHtml(item.mime || 'file')}</div>
+      <div class="details-row"><div class="k">Ukuran</div>${selectedItem.kind === 'folder' ? '—' : formatSize(item.size)}</div>
+      <div class="details-row"><div class="k">Diperbarui</div>${formatDate(item.updatedAt)}</div>
+      ${selectedItem.kind === 'file' ? `<div class="details-row"><div class="k">Referensi Telegram</div>${item.simulated ? 'Simulasi (' + escapeHtml(item.messageId) + ')' : (item.isChunked && item.chunks ? `${item.chunks.length} bagian (Mulai Msg #${escapeHtml(item.messageId)})` : 'Msg #' + escapeHtml(item.messageId))}</div>` : ''}
+      <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
+        ${selectedItem.kind === 'folder' && !item.trashed ? `<button class="btn btn-primary btn-sm" style="justify-content:center;" onclick="openFolder('${item.id}')">📂 Buka Folder</button>` : ''}
+        ${selectedItem.kind === 'file' && !item.trashed ? `<button class="btn btn-primary btn-sm" style="justify-content:center;" onclick="previewOrDownload('${item.id}', false)">👁️ Preview</button>` : ''}
+        ${selectedItem.kind === 'file' && !item.trashed ? `<button class="btn btn-sm" style="justify-content:center;" onclick="previewOrDownload('${item.id}', true)">⬇️ Unduh</button>` : ''}
+        ${!item.trashed ? `<button class="btn btn-sm" style="justify-content:center;" onclick="renameItem('${selectedItem.kind}','${item.id}')">✏️ Ganti Nama</button>` : ''}
+        ${!item.trashed ? `<button class="btn btn-sm" style="justify-content:center;" onclick="openTransferModal('move','${selectedItem.kind}','${item.id}')">📦 Pindahkan</button>` : ''}
+        ${!item.trashed ? `<button class="btn btn-sm" style="justify-content:center;" onclick="openTransferModal('copy','${selectedItem.kind}','${item.id}')">📋 Salin ke Folder</button>` : ''}
+        ${!item.trashed ? `<button class="btn btn-sm" style="justify-content:center;" onclick="duplicateItem('${selectedItem.kind}','${item.id}')">📄 Duplikat</button>` : ''}
+        ${!item.trashed ? `<button class="btn btn-sm" style="justify-content:center;" onclick="copyRefInfo('${selectedItem.kind}','${item.id}')">🔗 Salin Info ID</button>` : ''}
+        ${item.trashed
+          ? `<button class="btn btn-sm" style="justify-content:center;" onclick="restoreItem('${selectedItem.kind}','${item.id}')">↩️ Pulihkan</button>
+             <button class="btn btn-danger btn-sm" style="justify-content:center;" onclick="deletePermanent('${selectedItem.kind}','${item.id}')">Hapus Permanen</button>`
+          : `<button class="btn btn-danger btn-sm" style="justify-content:center;" onclick="trashItem('${selectedItem.kind}','${item.id}')">🗑️ Pindah ke Sampah</button>`
+        }
+      </div>
+    `;
+  }
+
+  function renderView() {
+    updateNavButtons(); buildBreadcrumb(); renderStats();
+    document.getElementById('emptyTrashBtn').style.display = currentView === 'trash' ? 'inline-flex' : 'none';
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const filterType = document.getElementById('filterType').value;
+    const sortBy = document.getElementById('sortBy').value;
+
+    let folders = driveData.folders.filter(f => {
+      if (currentView === 'trash') return f.trashed;
+      if (f.trashed) return false;
+      if (q) return f.name.toLowerCase().includes(q);
+      if (currentView === 'starred') return f.starred;
+      if (currentView === 'my-drive') return f.parentId === currentFolderId;
+      return false;
+    });
+    let files = driveData.files.filter(f => {
+      if (currentView === 'trash') return f.trashed;
+      if (f.trashed) return false;
+      if (filterType !== 'all' && getFileCategory(f) !== filterType) return false;
+      if (q) return f.name.toLowerCase().includes(q);
+      if (currentView === 'starred') return f.starred;
+      if (currentView === 'encrypted') return f.encrypted;
+      if (currentView === 'recent') return true;
+      if (currentView === 'my-drive') return f.parentId === currentFolderId;
+      return true;
+    });
+    const sorter = (a, b) => sortBy === 'date' ? (b.updatedAt || 0) - (a.updatedAt || 0) : sortBy === 'size' ? (b.size || 0) - (a.size || 0) : a.name.localeCompare(b.name, 'id');
+    folders.sort(sorter); files.sort(sorter);
+    if (currentView === 'recent') files = files.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 30);
+
+    const container = document.getElementById('contentContainer');
+    if (!folders.length && !files.length) {
+      container.innerHTML = `<div class="empty-state"><div class="big">${currentView === 'trash' ? '🗑️' : '📂'}</div><p>${currentView === 'trash' ? 'Sampah kosong.' : 'Belum ada file atau folder di sini. Klik "+ Baru" atau seret file ke area ini.'}</p></div>`;
+      return;
+    }
+
+    if (prefs.layout === 'grid') {
+      let html = '';
+      if (folders.length) {
+        html += `<div class="sec-title">Folder</div><div class="grid-view">` + folders.map(f => `<div class="file-card" onclick="selectItem('folder','${f.id}')" ondblclick="${f.trashed ? '' : `openFolder('${f.id}')`}" oncontextmenu="openContextMenu('folder','${f.id}',event)"><div class="file-card-top"><span>📁</span><span class="title">${escapeHtml(f.name)}</span><button class="star-btn ${f.starred ? 'starred' : ''}" onclick="toggleStar('folder','${f.id}',event)">★</button><button class="btn-icon" style="width:26px;height:26px;" onclick="openContextMenu('folder','${f.id}',event)">⋮</button></div></div>`).join('') + `</div>`;
+      }
+      if (files.length) {
+        html += `<div class="sec-title">File</div><div class="grid-view">` + files.map(file => `<div class="file-card" onclick="selectItem('file','${file.id}')" ondblclick="${file.trashed ? '' : `previewOrDownload('${file.id}',false)`}" oncontextmenu="openContextMenu('file','${file.id}',event)"><div class="file-card-top"><span>${getFileIcon(file)}</span><span class="title">${escapeHtml(file.name)}</span><button class="star-btn ${file.starred ? 'starred' : ''}" onclick="toggleStar('file','${file.id}',event)">★</button><button class="btn-icon" style="width:26px;height:26px;" onclick="openContextMenu('file','${file.id}',event)">⋮</button></div><div class="file-card-thumb">${getFileIcon(file)}</div><div class="file-card-meta"><span>${formatSize(file.size)}</span><span>${file.encrypted ? '<span class="badge badge-enc">ENC</span>' : ''}${file.simulated ? '<span class="badge badge-sim">SIM</span>' : '<span class="badge badge-live">LIVE</span>'}</span></div></div>`).join('') + `</div>`;
+      }
+      container.innerHTML = html; return;
+    }
+
+    let rows = folders.map(f => `<tr onclick="selectItem('folder','${f.id}')" ondblclick="${f.trashed ? '' : `openFolder('${f.id}')`}" oncontextmenu="openContextMenu('folder','${f.id}',event)">
+      <td><div class="name-cell"><button class="star-btn ${f.starred ? 'starred' : ''}" onclick="toggleStar('folder','${f.id}',event)">★</button> 📁 ${escapeHtml(f.name)}</div></td>
+      <td>${formatDate(f.updatedAt)}</td><td>—</td><td>Folder</td>
+      <td><div class="row-actions">${f.trashed ? `<button class="btn btn-sm" onclick="event.stopPropagation();restoreItem('folder','${f.id}')">Pulihkan</button><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deletePermanent('folder','${f.id}')">Hapus</button>` : `<button class="btn btn-sm" onclick="event.stopPropagation();openFolder('${f.id}')">Buka</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('move','folder','${f.id}')">Pindah</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('copy','folder','${f.id}')">Salin</button><button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('folder','${f.id}',event)">⋮</button>`}</div></td>
+    </tr>`).join('');
+    rows += files.map(file => {
+      const badge = `${file.encrypted ? '<span class="badge badge-enc">AES</span>' : ''}${file.simulated ? '<span class="badge badge-sim">SIM</span>' : '<span class="badge badge-live">#' + escapeHtml(file.messageId) + '</span>'}`;
+      return `<tr onclick="selectItem('file','${file.id}')" ondblclick="${file.trashed ? '' : `previewOrDownload('${file.id}',false)`}" oncontextmenu="openContextMenu('file','${file.id}',event)">
+        <td><div class="name-cell"><button class="star-btn ${file.starred ? 'starred' : ''}" onclick="toggleStar('file','${file.id}',event)">★</button> ${getFileIcon(file)} ${escapeHtml(file.name)} ${badge}</div></td>
+        <td>${formatDate(file.updatedAt)}</td><td>${formatSize(file.size)}</td><td>${escapeHtml(getFileCategory(file).toUpperCase())}</td>
+        <td><div class="row-actions">${file.trashed ? `<button class="btn btn-sm" onclick="event.stopPropagation();restoreItem('file','${file.id}')">Pulihkan</button><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deletePermanent('file','${file.id}')">Hapus</button>` : `<button class="btn btn-sm" onclick="event.stopPropagation();previewOrDownload('${file.id}',false)">Lihat</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('move','file','${file.id}')">Pindah</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('copy','file','${file.id}')">Salin</button><button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('file','${file.id}',event)">⋮</button>`}</div></td>
+      </tr>`;
+    }).join('');
+    container.innerHTML = `<table><thead><tr><th>Nama</th><th>Diperbarui</th><th>Ukuran</th><th>Tipe</th><th style="text-align:right;">Aksi</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  document.getElementById('fileUploadInput').addEventListener('change', e => { uploadFiles(e.target.files); e.target.value = ''; });
+  const dz = document.getElementById('dropzone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); uploadFiles(e.dataTransfer.files); });
+
+  checkLicenseFromUrl();
+  config = loadConfig();
+  driveData = loadIndex();
+  applyConfigToUI();
+  applyTheme();
+  applyRentalUI();
+  updateNavButtons();
+  renderView();
+  if (config.mode === 'live' && config.autoPull && config.token && config.chatId) {
+    pullIndexFromTelegram(true);
+  }
+</script>
+</body>
+</html>
