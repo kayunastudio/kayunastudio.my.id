@@ -2,9 +2,11 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TeleNAS</title>
-  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=YdPtD9p9L7eiFmRbaoVSMrwtbvUschHWlUW2VOE-2CoUejSHgbAnqmTMONVZZf6FN7YoTX95uU_tedR_9WJEeIZHhFVbQDlYlg0LAjBOUitfMxg6-KY2U-0--5upc4TU13kP4DZBN4hOGuLaW65Crfas5MHAjnUtoqdM4b7W4NzOwcxQODxsY_oNYRpV7cC4LLbgXU-2w8t8NxPmbhbjBQX48kJFEd9qtTYS8XMPueeHwCNfI5Hrv_2dA16cq1vrIz-8OQGR8DPbu6D9hBI0aakSmhZqa-Yu8yU3J3Yr7gBP5APqVkDoabtW0rJYoabINMZukhRJpTbIHSVwoYy51eGNGy5BVaz-w_PEXAYWf-o" charset="UTF-8"></script><script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=p2woPGFiKPtZPWF-FCFkUQLzklqWMDrbmOPyk-O8FnaN2MywmSZf24pKoSU2prJv9u12tw_oGLG0csl3t8VaLvrFZUCpjJ8C6RRAqVlyV_yNMMXlbXabD-3KVD6Ul-u9ncLOAXHFW7q6B-etam8QyvjEWo7fytMLYZ-H6x4KGSomBVRXcWcmcBxpQgo2wT3pQFw3nPPLnQojEmze-6yD09EHSHxwWl2PG36-7_RQH36CmICizRehQNHG1KKj9whkuYfjhHACIi4-Qhy-RduyOXiD72Z2bDE0UwecyK-VIV7YHDq5wrID455gfPNT82MsRAzClQFKALbv_KrayHH4GQ" charset="UTF-8"></script><style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b57d0" />
+  <link rel="preconnect" href="https://api.telegram.org" crossorigin />
+  <title>TeleNAS Drive</title>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=2ur6CVx4g5tQye1zSFU-FRUTz009x3zHDcNKQxjM_KLj5NegPFwx99_33imU5y8wU_Qj0HtQ42IJn9ZrmsJkAhUqK5FjT5ILdRyxwjXk7roS-9fpG5FMwisWcC5HZV4VmjFnRD_V-27Xfhq_06GN0FnEhFshXD_2Ti4Gx3FVixeZbLAfro2NemMsPHdo3ePDQz7VbUUZjZy3NH9CXvmsqmlvbbyCo-CW2dwNuTL6P5Aw9OvIxQ4pYTxpYceafmshBpa79sRttsLqUWux4FpAW3O63_9XxyR39iGgUQONBCTwsptoOF1lFnt5iKcE6KJV7X9D-u37sYcGC3KGGwc5vA" charset="UTF-8"></script><style>
     :root {
       --bg: #f8fafd;
       --sidebar: #f8fafd;
@@ -449,18 +451,76 @@
     .empty-state { text-align: center; padding: 56px 20px; color: var(--muted); }
     .empty-state .big { font-size: 3rem; margin-bottom: 10px; }
 
-    @media (max-width: 900px) {
-      aside { width: 200px; }
+    /* Performance: GPU-friendly scrolling & containment */
+    .content-scroll { -webkit-overflow-scrolling: touch; contain: layout style; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { min-width: 560px; }
+    .mobile-menu-btn { display: none; }
+
+    @media (max-width: 960px) {
+      aside { width: 210px; }
       .brand { min-width: auto; }
-      .pill { display: none; }
+      .pill, .pill-sync { display: none !important; }
       .grid-2 { grid-template-columns: 1fr; }
     }
-    @media (max-width: 680px) {
-      .shell { flex-direction: column; overflow-y: auto; }
-      aside { width: 100%; flex-direction: row; flex-wrap: wrap; overflow: visible; }
+
+    @media (max-width: 720px) {
+      body { height: auto; min-height: 100dvh; overflow-y: auto; }
+      header {
+        height: auto; flex-wrap: wrap; padding: 10px 12px; gap: 8px;
+        position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--border);
+      }
+      .brand { font-size: 1.02rem; min-width: 0; flex: 1; }
+      .brand-icon { width: 32px; height: 32px; font-size: 1rem; }
+      .header-actions { margin-left: 0; gap: 2px; }
+      .search-wrap { order: 3; width: 100%; max-width: none; }
+      .search-wrap input { height: 40px; font-size: 0.9rem; }
+
+      .shell { flex-direction: column; padding: 8px; gap: 8px; overflow: visible; }
+      aside {
+        width: 100%; flex-direction: row; align-items: center; gap: 6px;
+        padding: 4px 2px; overflow-x: auto; overflow-y: visible;
+        -webkit-overflow-scrolling: touch; scrollbar-width: none;
+      }
+      aside::-webkit-scrollbar { display: none; }
+      .new-btn {
+        height: 40px; padding: 0 14px; font-size: 0.84rem;
+        margin-bottom: 0; flex-shrink: 0; border-radius: 999px;
+      }
+      .menu-popover { position: fixed; top: 120px; left: 12px; right: 12px; min-width: 0; z-index: 120; }
+      .nav-item {
+        padding: 8px 12px; font-size: 0.82rem; white-space: nowrap; flex-shrink: 0; gap: 6px;
+      }
+      .nav-badge { display: none; }
       .storage-card { display: none; }
-      .main-card { min-height: 60vh; }
-      .details-drawer { width: 100%; }
+
+      .main-card { border-radius: 12px; overflow: visible; min-height: 60vh; }
+      .toolbar { padding: 8px 10px; gap: 8px; }
+      .breadcrumb { font-size: 0.9rem; }
+      .toolbar-right { width: 100%; justify-content: flex-start; gap: 6px; }
+      select.clean { flex: 1; min-width: 110px; font-size: 0.78rem; padding: 6px 8px; }
+      .content-scroll { padding: 10px; overflow-y: visible; }
+
+      .grid-view { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .file-card-top { padding: 8px; font-size: 0.78rem; gap: 4px; }
+      .file-card-thumb { height: 84px; font-size: 2rem; }
+      .file-card-meta { padding: 6px 8px; font-size: 0.68rem; }
+
+      /* Mobile bottom-sheet style details drawer */
+      .details-drawer.open {
+        position: fixed; left: 0; right: 0; bottom: 0; width: 100%;
+        max-height: 75vh; border-radius: 18px 18px 0 0; z-index: 90;
+        box-shadow: 0 -8px 24px rgba(0,0,0,0.2);
+      }
+      .status-bar { padding: 8px 12px; font-size: 0.72rem; flex-direction: column; gap: 4px; }
+      #storageHint { display: none; }
+
+      /* Mobile modal sizing */
+      .modal { padding: 8px; }
+      .modal-card { max-height: 94dvh; border-radius: 14px; }
+      .modal-body { padding: 12px; }
+      .btn-sm { padding: 6px 10px; font-size: 0.75rem; }
+      th, td { padding: 8px 8px; font-size: 0.8rem; }
     }
   </style>
 </head>
@@ -469,22 +529,23 @@
 <header>
   <div class="brand">
     <div class="brand-icon">☁</div>
-    <span id="brandTitle">TeleNAS</span>
+    <span id="brandTitle">TeleNAS Drive</span>
   </div>
 
   <div class="search-wrap">
     <span class="search-icon">🔍</span>
-    <input type="text" id="searchInput" placeholder="Telusuri di TeleNAS Drive..." oninput="renderView()" />
+    <input type="text" id="searchInput" placeholder="Telusuri di TeleNAS Drive..." oninput="debouncedRender()" />
   </div>
 
   <div class="header-actions">
     <span class="pill-sync" id="syncPill">SYNC OK</span>
     <span class="pill pill-ok" id="tenantPill" title="Tenant / Klien Aktif">ADMIN</span>
     <span class="pill" id="modePill">SIMULASI</span>
+    <button class="btn-icon" title="Salin Link Sama (Tampilan & Konfigurasi Lintas Device)" onclick="copySharedLink()" id="shareLinkBtn">🔗</button>
     <button class="btn-icon" title="Panel Sewa & Multi-Klien (Admin)" onclick="openTenantModal()" id="tenantBtn">🏢</button>
-    <button class="btn-icon" title="Tarik Index Terbaru dari Telegram" onclick="pullIndexFromTelegram()" id="syncPullBtn">🔄</button>
+    <button class="btn-icon" title="Tarik Index Terbaru dari  " onclick="pullIndexFromTelegram()" id="syncPullBtn">🔄</button>
     <button class="btn-icon" title="Ganti Tema Terang / Gelap" onclick="toggleTheme()" id="themeBtn">🌙</button>
-    <button class="btn-icon" title="Pengaturan Telegram & Enkripsi" onclick="openSettings()">⚙️</button>
+    <button class="btn-icon" title="Pengaturan   & Enkripsi" onclick="openSettings()">⚙️</button>
   </div>
 </header>
 
@@ -500,8 +561,8 @@
       <div class="menu-popover" id="newMenu">
         <div class="menu-item" onclick="closeNewMenu(); createFolder();">📁 Folder baru</div>
         <div class="menu-item" onclick="closeNewMenu(); document.getElementById('fileUploadInput').click();">⬆️ Upload file</div>
-        <div class="menu-item" onclick="closeNewMenu(); pushIndexToTelegram(false);">☁️ Simpan Index</div>
-        <div class="menu-item" onclick="closeNewMenu(); pullIndexFromTelegram();">🔄 Muat Index</div>
+        <div class="menu-item" onclick="closeNewMenu(); pushIndexToTelegram(false);">☁️ Simpan Index ke </div>
+        <div class="menu-item" onclick="closeNewMenu(); pullIndexFromTelegram();">🔄 Muat Index dari </div>
         <div class="menu-item" onclick="closeNewMenu(); exportIndexJSON();">📤 Export Index JSON</div>
         <div class="menu-item" onclick="closeNewMenu(); document.getElementById('importIndexInput').click();">📥 Import Index JSON</div>
       </div>
@@ -535,7 +596,7 @@
       <div style="color:var(--muted);" id="statSummarySide">0 file · 0 folder</div>
       <div style="color:var(--muted); margin-top:4px; font-size:0.72rem;" id="statQuotaSide">Kuota: Unlimited</div>
       <div style="margin-top:8px; display:flex; gap:6px;">
-        <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="pushIndexToTelegram(false)" title="Simpan & Pin Index di Telegram">Sync Cloud</button>
+        <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="pushIndexToTelegram(false)" title="Simpan & Pin Index di ">Sync Cloud</button>
         <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="exportIndexJSON()">Backup JSON</button>
       </div>
     </div>
@@ -641,8 +702,8 @@
       <div class="field">
         <label>Mode Penyimpanan</label>
         <select id="cfgMode" onchange="saveConfig()">
-          <option value="sim">Simulasi Lokal</option>
-          <option value="live">Live (sendDocument)</option>
+          <option value="sim">Simulasi Lokal (Tanpa Kirim ke )</option>
+          <option value="live">Live  Bot API (sendDocument)</option>
         </select>
       </div>
       <div class="field">
@@ -660,7 +721,7 @@
       <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
       <label class="check-row">
         <input type="checkbox" id="cfgAutoSync" onchange="saveConfig()" />
-        <span><strong>Auto-Sync Index</strong> (simpan & pin otomatis)</span>
+        <span><strong>Auto-Sync Index ke </strong> (simpan & pin otomatis)</span>
       </label>
       <label class="check-row">
         <input type="checkbox" id="cfgAutoPull" onchange="saveConfig()" />
@@ -668,7 +729,7 @@
       </label>
       <label class="check-row">
         <input type="checkbox" id="cfgDeleteTg" onchange="saveConfig()" />
-        <span><strong>Hapus pesan</strong> saat Hapus Permanen</span>
+        <span><strong>Hapus pesan di </strong> saat Hapus Permanen</span>
       </label>
       <div style="display:flex; gap:8px; margin:10px 0 14px;">
         <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="pushIndexToTelegram(false)">☁️ Simpan & Pin Index</button>
@@ -678,6 +739,18 @@
       <div class="field">
         <label>Passphrase Enkripsi Sisi Klien (AES-GCM, Opsional)</label>
         <input type="password" id="cfgPassphrase" placeholder="Kosongkan jika tanpa enkripsi" onchange="saveConfig()" />
+      </div>
+      <div class="field">
+        <label>URL Index JSON Publik / Shared (Opsional, sinkron lintas device tanpa Bot)</label>
+        <input type="url" id="cfgIndexUrl" placeholder="https://.../telenas-index.json" onchange="saveConfig()" />
+      </div>
+      <label class="check-row">
+        <input type="checkbox" id="cfgShareToken" onchange="saveConfig()" />
+        <span>Sertakan Bot Token di Link Berbagi (hanya untuk tim tepercaya)</span>
+      </label>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="copySharedLink()">🔗 Salin Link Sama</button>
+        <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="pullSharedIndexUrl(false)">🌐 Tarik URL Index</button>
       </div>
       <div style="display:flex; justify-content:space-between; gap:8px; margin-top:16px;">
         <button class="btn btn-danger btn-sm" onclick="clearAllIndex()">Reset Index Klien Ini</button>
@@ -895,20 +968,148 @@
   }
   function savePrefs() { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); }
 
+  function encodeB64Json(obj) {
+    return btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+  }
+  function decodeB64Json(str) {
+    return JSON.parse(decodeURIComponent(escape(atob(str))));
+  }
+
+  function applySharedStateFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const hashMatch = (window.location.hash || '').match(/share=([^&]+)/);
+    const shareParam = params.get('share') || (hashMatch ? decodeURIComponent(hashMatch[1]) : '');
+    if (!shareParam) return;
+    try {
+      const s = decodeB64Json(shareParam);
+      if (!s || typeof s !== 'object') return;
+      if (s.prefs && typeof s.prefs === 'object') {
+        prefs = Object.assign({ layout: 'list', dark: false }, s.prefs);
+        savePrefs();
+      }
+      if (s.tenant && s.tenant.id) {
+        const rec = {
+          id: s.tenant.id,
+          name: s.tenant.name || 'Workspace Bersama',
+          slug: s.tenant.slug || s.tenant.id,
+          token: s.config && s.config.token ? s.config.token : (s.tenant.token || ''),
+          chatId: s.config && s.config.chatId ? s.config.chatId : (s.tenant.chatId || ''),
+          expiry: s.tenant.expiry || '2099-12-31',
+          quotaMB: Number(s.tenant.quotaMB || 0),
+          status: s.tenant.status || 'active',
+          contact: s.tenant.contact || 'Admin TeleNAS'
+        };
+        const idx = tenants.findIndex(t => t.id === rec.id);
+        if (idx >= 0) tenants[idx] = Object.assign({}, tenants[idx], rec);
+        else tenants.push(rec);
+        saveTenants();
+        activeTenantId = rec.id;
+        localStorage.setItem(ACTIVE_TENANT_KEY, activeTenantId);
+      }
+      if (s.config && typeof s.config === 'object') {
+        const existing = loadConfig();
+        const mergedCfg = Object.assign({}, existing, s.config, {
+          autoPull: s.config.autoPull !== undefined ? !!s.config.autoPull : true
+        });
+        localStorage.setItem(getCfgKey(), JSON.stringify(mergedCfg));
+      }
+      if (s.view) {
+        currentView = s.view.currentView || 'my-drive';
+        currentFolderId = s.view.currentFolderId || 'root';
+        navHistory = [{ view: currentView, folderId: currentFolderId }];
+        historyIndex = 0;
+      }
+      if (s.snapshot && Array.isArray(s.snapshot.folders) && Array.isArray(s.snapshot.files)) {
+        const localIdx = loadIndex();
+        const localTs = (localIdx.meta && localIdx.meta.updatedAt) || 0;
+        const snapTs = (s.snapshot.meta && s.snapshot.meta.updatedAt) || 0;
+        if (snapTs >= localTs) {
+          driveData = { meta: s.snapshot.meta || { updatedAt: Date.now() }, folders: s.snapshot.folders, files: s.snapshot.files };
+          localStorage.setItem(getIndexKey(), JSON.stringify(driveData));
+        }
+      }
+    } catch (err) {
+      console.warn('Shared link tidak valid:', err);
+    }
+  }
+
+  function buildShareUrl(includeInlineSnapshot = false) {
+    const t = getActiveTenant();
+    const cfg = loadConfig();
+    const payload = {
+      v: 1,
+      prefs: { layout: prefs.layout, dark: !!prefs.dark },
+      view: { currentView, currentFolderId },
+      tenant: {
+        id: t.id, name: t.name, slug: t.slug,
+        chatId: cfg.chatId || t.chatId || '',
+        expiry: t.expiry, quotaMB: t.quotaMB,
+        status: t.status, contact: t.contact
+      },
+      config: {
+        mode: cfg.mode,
+        chatId: cfg.chatId || '',
+        proxy: cfg.proxy || '',
+        indexUrl: cfg.indexUrl || '',
+        autoSync: !!cfg.autoSync,
+        autoPull: true,
+        deleteTg: !!cfg.deleteTg,
+        shareToken: !!cfg.shareToken,
+        token: cfg.shareToken ? (cfg.token || '') : ''
+      }
+    };
+    const jsonStr = JSON.stringify(payload);
+    if (includeInlineSnapshot || jsonStr.length < 1800) {
+      const compactFiles = driveData.files.slice(0, 120).map(f => ({
+        id: f.id, name: f.name, parentId: f.parentId, size: f.size, mime: f.mime,
+        encrypted: !!f.encrypted, simulated: !!f.simulated, starred: !!f.starred, trashed: !!f.trashed,
+        updatedAt: f.updatedAt, messageId: f.messageId, fileId: f.fileId,
+        isChunked: !!f.isChunked, chunks: f.chunks, sampleText: f.sampleText
+      }));
+      const snapPayload = Object.assign({}, payload, {
+        snapshot: { meta: driveData.meta || { updatedAt: Date.now() }, folders: driveData.folders.slice(0, 120), files: compactFiles }
+      });
+      const encodedSnap = encodeURIComponent(encodeB64Json(snapPayload));
+      if (encodedSnap.length < 28000) {
+        return `${window.location.href.split('#')[0].split('?')[0]}?share=${encodedSnap}`;
+      }
+    }
+    return `${window.location.href.split('#')[0].split('?')[0]}?share=${encodeURIComponent(encodeB64Json(payload))}`;
+  }
+
+  function copySharedLink() {
+    const cfg = loadConfig();
+    const hasLive = cfg.mode === 'live' && cfg.token && cfg.chatId;
+    const includeSnap = !hasLive || !cfg.shareToken;
+    const url = buildShareUrl(includeSnap);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => {
+        logStatus('Link sinkron lintas device disalin ke clipboard.');
+        alert(
+          hasLive && !cfg.shareToken
+            ? 'Link disalin! Catatan: Bot Token tidak disertakan demi keamanan; isi Token di Pengaturan device lain atau aktifkan "Sertakan Bot Token di Link Berbagi" + Sync Cloud.'
+            : 'Link disalin! Buka link yang sama di device lain untuk tampilan & konfigurasi yang sama.'
+        );
+      });
+    } else {
+      prompt('Salin link berikut:', url);
+    }
+  }
+
   function loadConfig() {
     const t = getActiveTenant();
     try {
       const base = Object.assign({
-        mode: 'sim', token: '', chatId: '', proxy: '', passphrase: '',
-        autoSync: false, autoPull: false, deleteTg: false
+        mode: 'sim', token: '', chatId: '', proxy: '', indexUrl: '', passphrase: '',
+        autoSync: true, autoPull: true, deleteTg: false, shareToken: false
       }, JSON.parse(localStorage.getItem(getCfgKey()) || '{}'));
       if (t && t.chatId && !base.chatId) base.chatId = t.chatId;
       if (t && t.token && !base.token) base.token = t.token;
       return base;
     } catch {
       return {
-        mode: 'sim', token: (t && t.token) || '', chatId: (t && t.chatId) || '', proxy: '', passphrase: '',
-        autoSync: false, autoPull: false, deleteTg: false
+        mode: 'sim', token: (t && t.token) || '', chatId: (t && t.chatId) || '', proxy: '', indexUrl: '', passphrase: '',
+        autoSync: true, autoPull: true, deleteTg: false, shareToken: false
       };
     }
   }
@@ -918,10 +1119,12 @@
       token: document.getElementById('cfgToken').value.trim(),
       chatId: document.getElementById('cfgChatId').value.trim(),
       proxy: document.getElementById('cfgProxy').value.trim().replace(/\/+$/, ''),
+      indexUrl: document.getElementById('cfgIndexUrl').value.trim(),
       passphrase: document.getElementById('cfgPassphrase').value,
       autoSync: document.getElementById('cfgAutoSync').checked,
       autoPull: document.getElementById('cfgAutoPull').checked,
-      deleteTg: document.getElementById('cfgDeleteTg').checked
+      deleteTg: document.getElementById('cfgDeleteTg').checked,
+      shareToken: document.getElementById('cfgShareToken').checked
     };
     localStorage.setItem(getCfgKey(), JSON.stringify(config));
     const t = getActiveTenant();
@@ -937,10 +1140,12 @@
     document.getElementById('cfgToken').value = config.token;
     document.getElementById('cfgChatId').value = config.chatId;
     document.getElementById('cfgProxy').value = config.proxy;
+    document.getElementById('cfgIndexUrl').value = config.indexUrl || '';
     document.getElementById('cfgPassphrase').value = config.passphrase;
     document.getElementById('cfgAutoSync').checked = !!config.autoSync;
     document.getElementById('cfgAutoPull').checked = !!config.autoPull;
     document.getElementById('cfgDeleteTg').checked = !!config.deleteTg;
+    document.getElementById('cfgShareToken').checked = !!config.shareToken;
     updateModePill();
   }
   function updateModePill() {
@@ -1377,12 +1582,12 @@
   async function pushIndexToTelegram(silent = false) {
     if (isSyncing) return;
     if (config.mode !== 'live' || !config.token || !config.chatId) {
-      if (!silent) { alert('Aktifkan Mode Live serta isi Bot Token & Chat ID di Pengaturan.'); openSettings(); }
+      if (!silent) { alert('Aktifkan Mode Live  serta isi Bot Token & Chat ID di Pengaturan.'); openSettings(); }
       return;
     }
     isSyncing = true;
     setSyncBadge('MENYIMPAN...', true);
-    logStatus('Menyimpan index...');
+    logStatus('Menyimpan index ke ...');
     try {
       const payloadStr = JSON.stringify({
         meta: { updatedAt: Date.now(), version: 2, tenantId: activeTenantId },
@@ -1405,21 +1610,21 @@
       driveData.meta = { updatedAt: Date.now(), lastIndexMsgId: newMsgId };
       localStorage.setItem(getIndexKey(), JSON.stringify(driveData));
       setSyncBadge('SYNC OK', true);
-      logStatus(`Index tersinkron & di-pin (Msg #${newMsgId}).`);
+      logStatus(`Index tersinkron & di-pin di  (Msg #${newMsgId}).`);
     } catch (err) {
       setSyncBadge('SYNC GAGAL', true);
       logStatus(`Gagal sync index: ${err.message}`);
-      if (!silent) alert(`Gagal menyimpan index: ${err.message}`);
+      if (!silent) alert(`Gagal menyimpan index ke : ${err.message}`);
     } finally { isSyncing = false; }
   }
 
   async function pullIndexFromTelegram(silent = false) {
     if (config.mode !== 'live' || !config.token || !config.chatId) {
-      if (!silent) { alert('Aktifkan Mode Live serta isi Bot Token & Chat ID di Pengaturan.'); openSettings(); }
+      if (!silent) { alert('Aktifkan Mode Live  serta isi Bot Token & Chat ID di Pengaturan.'); openSettings(); }
       return;
     }
     setSyncBadge('MEMUAT...', true);
-    logStatus('Mencari index ter-pin...');
+    logStatus('Mencari index ter-pin di ...');
     try {
       const chatRes = await fetch(`${getApiBase()}/getChat?chat_id=${encodeURIComponent(config.chatId)}`);
       const chatJson = await chatRes.json();
@@ -1563,7 +1768,7 @@
     const filePath = metaJson.result.file_path;
     const dlUrl = config.proxy ? `${config.proxy}/file/${filePath}` : `https://api.telegram.org/file/bot${config.token}/${filePath}`;
     const binRes = await fetch(dlUrl);
-    if (!binRes.ok) throw new Error('Gagal mengunduh binary');
+    if (!binRes.ok) throw new Error('Gagal mengunduh binary dari ');
     return binRes.arrayBuffer();
   }
 
@@ -1591,7 +1796,7 @@
       }
       return merged.buffer;
     }
-    if (!item.fileId) throw new Error('File ID tidak ditemukan.');
+    if (!item.fileId) throw new Error('File ID  tidak ditemukan.');
     return downloadTelegramChunk(item.fileId);
   }
 
@@ -1865,7 +2070,7 @@
       <div class="details-row"><div class="k">Tipe</div>${selectedItem.kind === 'folder' ? 'Folder' : escapeHtml(item.mime || 'file')}</div>
       <div class="details-row"><div class="k">Ukuran</div>${selectedItem.kind === 'folder' ? '—' : formatSize(item.size)}</div>
       <div class="details-row"><div class="k">Diperbarui</div>${formatDate(item.updatedAt)}</div>
-      ${selectedItem.kind === 'file' ? `<div class="details-row"><div class="k">Referensi Telegram</div>${item.simulated ? 'Simulasi (' + escapeHtml(item.messageId) + ')' : (item.isChunked && item.chunks ? `${item.chunks.length} bagian (Mulai Msg #${escapeHtml(item.messageId)})` : 'Msg #' + escapeHtml(item.messageId))}</div>` : ''}
+      ${selectedItem.kind === 'file' ? `<div class="details-row"><div class="k">Referensi </div>${item.simulated ? 'Simulasi (' + escapeHtml(item.messageId) + ')' : (item.isChunked && item.chunks ? `${item.chunks.length} bagian (Mulai Msg #${escapeHtml(item.messageId)})` : 'Msg #' + escapeHtml(item.messageId))}</div>` : ''}
       <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
         ${selectedItem.kind === 'folder' && !item.trashed ? `<button class="btn btn-primary btn-sm" style="justify-content:center;" onclick="openFolder('${item.id}')">📂 Buka Folder</button>` : ''}
         ${selectedItem.kind === 'file' && !item.trashed ? `<button class="btn btn-primary btn-sm" style="justify-content:center;" onclick="previewOrDownload('${item.id}', false)">👁️ Preview</button>` : ''}
@@ -1884,6 +2089,11 @@
     `;
   }
 
+  let _searchTimer = null;
+  function debouncedRender() {
+    clearTimeout(_searchTimer);
+    _searchTimer = setTimeout(renderView, 120);
+  }
   function renderView() {
     updateNavButtons(); buildBreadcrumb(); renderStats();
     document.getElementById('emptyTrashBtn').style.display = currentView === 'trash' ? 'inline-flex' : 'none';
@@ -1944,7 +2154,7 @@
         <td><div class="row-actions">${file.trashed ? `<button class="btn btn-sm" onclick="event.stopPropagation();restoreItem('file','${file.id}')">Pulihkan</button><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deletePermanent('file','${file.id}')">Hapus</button>` : `<button class="btn btn-sm" onclick="event.stopPropagation();previewOrDownload('${file.id}',false)">Lihat</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('move','file','${file.id}')">Pindah</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('copy','file','${file.id}')">Salin</button><button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('file','${file.id}',event)">⋮</button>`}</div></td>
       </tr>`;
     }).join('');
-    container.innerHTML = `<table><thead><tr><th>Nama</th><th>Diperbarui</th><th>Ukuran</th><th>Tipe</th><th style="text-align:right;">Aksi</th></tr></thead><tbody>${rows}</tbody></table>`;
+    container.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Nama</th><th>Diperbarui</th><th>Ukuran</th><th>Tipe</th><th style="text-align:right;">Aksi</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
   document.getElementById('fileUploadInput').addEventListener('change', e => { uploadFiles(e.target.files); e.target.value = ''; });
@@ -1953,7 +2163,35 @@
   dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
   dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); uploadFiles(e.dataTransfer.files); });
 
+  async function pullSharedIndexUrl(silent = false) {
+    if (!config.indexUrl) {
+      if (!silent) alert('Isi URL Index JSON Publik / Shared terlebih dahulu.');
+      return;
+    }
+    setSyncBadge('MEMUAT URL...', true);
+    try {
+      const sep = config.indexUrl.includes('?') ? '&' : '?';
+      const res = await fetch(`${config.indexUrl}${sep}_t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const parsed = await res.json();
+      if (!Array.isArray(parsed.folders) || !Array.isArray(parsed.files)) throw new Error('Format JSON tidak valid');
+      const remoteTs = (parsed.meta && parsed.meta.updatedAt) || 0;
+      const localTs = (driveData.meta && driveData.meta.updatedAt) || 0;
+      if (!silent || remoteTs >= localTs) {
+        driveData = { meta: parsed.meta || { updatedAt: Date.now() }, folders: parsed.folders, files: parsed.files };
+        saveIndex(true);
+        renderView();
+      }
+      setSyncBadge('SYNC OK', true);
+      if (!silent) logStatus('Index berhasil disinkronkan dari URL Shared.');
+    } catch (err) {
+      setSyncBadge('SYNC ERR', true);
+      if (!silent) alert('Gagal menarik URL Index: ' + err.message);
+    }
+  }
+
   checkLicenseFromUrl();
+  applySharedStateFromUrl();
   config = loadConfig();
   driveData = loadIndex();
   applyConfigToUI();
@@ -1961,9 +2199,21 @@
   applyRentalUI();
   updateNavButtons();
   renderView();
-  if (config.mode === 'live' && config.autoPull && config.token && config.chatId) {
-    pullIndexFromTelegram(true);
+
+  function syncRemoteState(silent = true) {
+    if (config.mode === 'live' && config.autoPull && config.token && config.chatId) {
+      pullIndexFromTelegram(silent);
+    } else if (config.autoPull && config.indexUrl) {
+      pullSharedIndexUrl(silent);
+    }
   }
+
+  if (config.autoPull) {
+    setTimeout(() => syncRemoteState(true), 80);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && config.autoPull) syncRemoteState(true);
+  });
 </script>
 </body>
 </html>
