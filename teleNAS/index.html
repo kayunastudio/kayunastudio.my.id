@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b57d0" />
   <link rel="preconnect" href="https://api.telegram.org" crossorigin />
-  <title>TeleNAS Drive — Cloud Storage & Multi-Tenant Rental</title>
+  <title>TeleNAS Drive</title>
   <style>
     :root {
       --bg: #f8fafd;
@@ -663,7 +663,7 @@
 
     <div class="status-bar">
       <span id="statusLog">Siap. Klik kanan atau tombol ⋮ untuk aksi lengkap. Klik 🏢 untuk manajemen sewa klien.</span>
-      <span id="storageHint">Shortcut: Alt+← / Alt+→ / Alt+↑</span>
+      <span id="storageHint">Auto-pull: 2 dtk · Alt+← / Alt+→ / Alt+↑</span>
     </div>
   </section>
 
@@ -743,7 +743,7 @@
       </label>
       <label class="check-row">
         <input type="checkbox" id="cfgAutoPull" onchange="saveConfig()" />
-        <span><strong>Auto-Load Index saat dibuka</strong> (tarik dari pesan ter-pin)</span>
+        <span><strong>Auto-Pull Index tiap 2 detik</strong> (tarik otomatis dari pesan ter-pin)</span>
       </label>
       <label class="check-row">
         <input type="checkbox" id="cfgDeleteTg" onchange="saveConfig()" />
@@ -872,8 +872,9 @@
   // =========================================================================
   // KONFIGURASI TERPUSAT BOT TOKEN & PROXY URL (BERLAKU UNTUK SEMUA KLIEN)
   // =========================================================================
-  const SHARED_BOT_TOKEN = '8759431644:AAFF8T0J2xq0cZUiDgMZNm1efdwVyvaSUP4'; // Isi Bot Token utama di sini jika tidak ingin mengisi manual
-  const SHARED_PROXY_URL = 'https://telenas.kayunastudio.workers.dev'; // Isi URL Proxy ber-CORS di sini (tanpa slash di akhir), atau kosongkan
+  const SHARED_BOT_TOKEN = '8759431644:AAFF8T0J2xq0cZUiDgMZNm1efdwVyvaSUP4';
+  const SHARED_PROXY_URL = 'https://telenas.kayunastudio.workers.dev';
+  const AUTO_PULL_INTERVAL_MS = 2000;
 
   const TENANTS_KEY = 'telenas_tenants_v1';
   const ACTIVE_TENANT_KEY = 'telenas_active_tenant_v1';
@@ -893,7 +894,9 @@
   let transferAction = null;
   let activePreviewUrl = null;
   let syncTimer = null;
+  let autoPullTimer = null;
   let isSyncing = false;
+  let isPulling = false;
   let hasPendingPush = false;
   let isLicenseLockedMode = false;
 
@@ -1049,6 +1052,7 @@
     updateModePill();
     driveData = loadIndex();
     renderView();
+    syncAutoPullLoop();
     if (config.mode === 'live' && config.autoPull && config.token && config.chatId) {
       pullIndexFromTelegram(true);
     }
@@ -1225,6 +1229,7 @@
     applyRentalUI();
     renderView();
     closeTenantModal();
+    syncAutoPullLoop();
     logStatus(`Beralih ke workspace: ${getActiveTenant().name}`);
     if (config.mode === 'live' && config.autoPull && config.token && config.chatId) {
       pullIndexFromTelegram(true);
@@ -1337,6 +1342,20 @@
     clearTimeout(syncTimer);
     setSyncBadge('MENUNGGU SYNC...', true);
     syncTimer = setTimeout(() => { pushIndexToTelegram(true); }, 1500);
+  }
+
+  function syncAutoPullLoop() {
+    if (autoPullTimer) {
+      clearInterval(autoPullTimer);
+      autoPullTimer = null;
+    }
+    if (config.mode !== 'live' || !config.autoPull || !config.token || !config.chatId) {
+      return;
+    }
+    autoPullTimer = setInterval(() => {
+      if (document.hidden || isPulling || isSyncing || hasPendingPush) return;
+      pullIndexFromTelegram(true);
+    }, AUTO_PULL_INTERVAL_MS);
   }
 
   function logStatus(msg) { document.getElementById('statusLog').textContent = msg; }
@@ -1662,12 +1681,14 @@
       if (!silent) { alert('Aktifkan Mode Live Telenas & isi Chat ID di Pengaturan (serta pastikan SHARED_BOT_TOKEN terisi di kode).'); openSettings(); }
       return;
     }
+    if (isPulling) return;
     if (isSyncing || hasPendingPush) {
       if (!silent) await pushIndexToTelegram(true);
       else return;
     }
+    isPulling = true;
     setSyncBadge('MEMUAT...', true);
-    logStatus('Mencari index ter-pin di Telenas...');
+    if (!silent) logStatus('Mencari index ter-pin di Telenas...');
     try {
       const chatInfo = await telegramGetChatInfo();
       const pinned = chatInfo.pinned_message;
@@ -1716,10 +1737,14 @@
       }
 
       saveIndex(true);
-      updateNavButtons();
-      renderView();
+      const activeTag = document.activeElement && document.activeElement.tagName;
+      if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
+        updateNavButtons();
+        renderView();
+      }
       setSyncBadge('SYNC OK', true);
-      logStatus(`Index tersinkron (${driveData.files.length} file, ${driveData.folders.length} folder).`);
+      const timeStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
+      logStatus(`Auto-pull 2d: ${driveData.files.length} file, ${driveData.folders.length} folder (${timeStr}).`);
     } catch (err) {
       setSyncBadge('SYNC ERR', true);
       logStatus(`Gagal memuat index: ${err.message}`);
@@ -1734,6 +1759,8 @@
               : `Gagal menarik index: getChat: ${err.message}`
         );
       }
+    } finally {
+      isPulling = false;
     }
   }
 
@@ -2267,6 +2294,7 @@
   applyRentalUI();
   updateNavButtons();
   renderView();
+  syncAutoPullLoop();
   if (config.mode === 'live' && config.autoPull && config.token && config.chatId) {
     setTimeout(() => pullIndexFromTelegram(true), 80);
   }
@@ -2275,7 +2303,7 @@
       if (hasPendingPush && config.mode === 'live' && config.autoSync && config.token && config.chatId) {
         pushIndexToTelegram(true);
       }
-    } else if (!isSyncing && !hasPendingPush && config.mode === 'live' && config.autoPull && config.token && config.chatId) {
+    } else if (!isSyncing && !isPulling && !hasPendingPush && config.mode === 'live' && config.autoPull && config.token && config.chatId) {
       pullIndexFromTelegram(true);
     }
   });
