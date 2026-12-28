@@ -3025,7 +3025,7 @@
     rows += files.map(file => {
       const key = makeItemKey('file', file.id);
       const isSel = selectedKeys.has(key);
-      const badge = `${file.encrypted ? '<span class="badge badge-enc">AES</span>' : ''}${file.simulated ? '<span class="badge badge-sim">SIM</span>' : '<span class="badge badge-live">#' + escapeHtml(file.messageId) + '</span>'}`;
+      const badge = `${file.encrypted ? '<span class="badge badge-enc">AES</span>' : ''}${file.simulated ? '<span class="badge badge-sim">SIM</span>' : '<span class="badge badge-live">LIVE</span>'}`;
       return `<tr class="${isSel ? 'selected' : ''}" onclick="selectItem('file','${file.id}')" ondblclick="${file.trashed ? '' : `previewOrDownload('${file.id}',false)`}" oncontextmenu="openContextMenu('file','${file.id}',event)">
         <td class="td-check-cell" onclick="event.stopPropagation()"><input type="checkbox" class="item-check" ${isSel ? 'checked' : ''} onclick="toggleSelectKey('${key}',this.checked,event.shiftKey)" /></td>
         <td><div class="name-cell"><button class="star-btn ${file.starred ? 'starred' : ''}" onclick="toggleStar('file','${file.id}',event)">★</button> <span>${getFileIcon(file)}</span> <span class="name-label">${escapeHtml(file.name)}</span> ${badge}</div></td>
