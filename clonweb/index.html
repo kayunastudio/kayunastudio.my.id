@@ -1,1 +1,486 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Single-File Full-DOM HTML Cloner & Editor Undangan Digital</title>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=ohwUGw7r4EzjrXja2l6bHwC0QxmsaL5ez0K3yrOUL6EovIYLj9_Z-wSceoAK2jDTelSs0Hxdq97vRmnwMKE0H6rPT7TxeiXsUcpZNsaNcBxODlducqWUG9ZHYIpWtzX-7iq85uoNzbHKgJyTR8y1oTopROCEi59i5G1T5Pb9g_kCnuSkMT8cR0i9XNmq8lK8Q5Z00k1lkVBB2V7cbVsakZlF7rKrXQr8VelKVxVU8YIoU7TUiELLfOQHoz2uoX6dUfnDEIfZO6caKNlI5jj40wOo_7hSFK_WoN8qNq2wbsCkQQ_ma-gINhRVxfdJ9UeFNSfk9cgFmCdcICtB2KSBig" charset="UTF-8"></script><style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Header / Toolbar */
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-weight: 700; font-size: 1rem; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1; justify-content: flex-end; }
+    
+    input[type="text"], select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--primary); }
+    #urlInput { width: 260px; max-width: 100%; }
+
+    button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.btn-success { background: var(--success); }
+    button.btn-secondary { background: var(--border); color: var(--text); }
+    button.btn-danger { background: var(--danger); }
+
+    /* Saved Projects & Tools Bar */
+    .saved-bar {
+      background: #162032;
+      border-bottom: 1px solid var(--border);
+      padding: 6px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+    .saved-bar select { padding: 4px 8px; font-size: 0.8rem; }
+    .tools-group { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+
+    /* Workspace Split View */
+    .workspace { display: flex; flex: 1; overflow: hidden; }
+    .pane { display: flex; flex-direction: column; width: 50%; height: 100%; }
+    .pane-left { border-right: 1px solid var(--border); }
+    .pane-header {
+      background: #162032;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    textarea#codeEditor {
+      flex: 1;
+      width: 100%;
+      background: #0b1120;
+      color: #e2e8f0;
+      border: none;
+      padding: 14px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      resize: none;
+      outline: none;
+      tab-size: 2;
+    }
+
+    iframe#previewFrame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #ffffff;
+    }
+
+    /* Status Bar */
+    footer {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 6px 16px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+    }
+    footer code {
+      background: #0b1120;
+      color: #93c5fd;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: 'Consolas', monospace;
+    }
+
+    /* Responsive Mobile */
+    @media (max-width: 768px) {
+      .workspace { flex-direction: column; }
+      .pane { width: 100%; height: 50%; }
+      .pane-left { border-right: none; border-bottom: 1px solid var(--border); }
+      #urlInput { width: 100%; }
+      .tools-group { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">🛠️ Full-DOM Single-File HTML Cloner & Editor</div>
+    <div class="controls">
+      <input type="text" id="urlInput" placeholder="https://contoh-undangan.com" />
+      <button onclick="fetchFromUrl()" title="Ambil HTML dari URL menggunakan CORS Proxy">🌐 Ambil URL</button>
+      <button class="btn-secondary" onclick="document.getElementById('fileUpload').click()">📂 Import HTML</button>
+      <input type="file" id="fileUpload" accept=".html,.htm" style="display:none" onchange="importFile(event)" />
+      <button class="btn-success" onclick="downloadSingleFile()">💾 Download 1 HTML</button>
+    </div>
+  </header>
+
+  <div class="saved-bar">
+    <span>Proyek Tersimpan:</span>
+    <select id="projectList" onchange="loadSelectedProject()">
+      <option value="">-- Pilih Proyek --</option>
+    </select>
+    <input type="text" id="projectName" placeholder="Nama Proyek (mis: Undangan Budi)" style="width:190px; padding:4px 8px;" />
+    <button onclick="saveProject()" style="padding:4px 10px; font-size:0.78rem;">Simpan</button>
+    <button class="btn-danger" onclick="deleteProject()" style="padding:4px 10px; font-size:0.78rem;">Hapus</button>
+    
+    <div class="tools-group">
+      <button class="btn-secondary" onclick="bundleExternalCss()" style="padding:4px 10px; font-size:0.78rem;" title="Gabungkan link CSS eksternal ke dalam tag style">⚡ Gabung CSS Eksternal</button>
+      <button class="btn-secondary" onclick="inlineImages()" style="padding:4px 10px; font-size:0.78rem;" title="Konversi gambar eksternal menjadi Base64 agar bisa offline">🖼️ Inline Gambar (Base64)</button>
+      <button class="btn-secondary" onclick="toggleMobilePreview()" style="padding:4px 10px; font-size:0.78rem;">📱 Toggle Mobile View</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <!-- Panel Editor -->
+    <div class="pane pane-left">
+      <div class="pane-header">
+        <span>KODE HTML (Paste full outerHTML di sini atau edit langsung)</span>
+        <button class="btn-secondary" onclick="updatePreview()" style="padding:2px 8px; font-size:0.72rem;">▶ Jalankan Preview</button>
+      </div>
+      <textarea id="codeEditor" spellcheck="false" placeholder="Paste full outerHTML di sini, atau gunakan tombol Ambil URL / Import HTML di atas..."></textarea>
+    </div>
+
+    <!-- Panel Preview -->
+    <div class="pane">
+      <div class="pane-header">
+        <span>LIVE PREVIEW</span>
+        <span id="previewSizeLabel">Desktop / Full</span>
+      </div>
+      <div style="flex:1; display:flex; justify-content:center; background:#334155; overflow:auto;" id="previewContainer">
+        <iframe id="previewFrame"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span id="statusText">Siap. Tempel kode HTML atau ambil dari URL.</span>
+    <span>Full-DOM: di web target scroll sampai bawah → F12 Console → <code>copy('<!DOCTYPE html>\n' + document.documentElement.outerHTML)</code> → Ctrl+V di editor.</span>
+  </footer>
+
+  <script>
+    const editor = document.getElementById('codeEditor');
+    const previewFrame = document.getElementById('previewFrame');
+    const statusText = document.getElementById('statusText');
+    const STORAGE_KEY = 'undangan_cloner_projects_v1';
+    let isMobileMode = false;
+    let debounceTimer;
+
+    // Template awal contoh undangan
+    const defaultTemplate = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Undangan Pernikahan</title>
+  <style>
+    body { font-family: Georgia, serif; text-align: center; background: #fdf6f0; color: #4a3f35; padding: 40px 20px; }
+    .card { max-width: 480px; margin: auto; background: #fff; padding: 40px 25px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); border: 1px solid #e6d5c3; }
+    h1 { color: #b07d62; margin: 10px 0; font-size: 2rem; }
+    .btn { display: inline-block; margin-top: 20px; padding: 10px 24px; background: #b07d62; color: #fff; text-decoration: none; border-radius: 25px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <p>THE WEDDING OF</p>
+    <h1>Romeo &amp; Juliet</h1>
+    <p>Sabtu, 28 Desember 2026</p>
+    <p style="margin-top:15px; font-size:0.9rem;">Tanpa mengurangi rasa hormat, kami mengundang Anda untuk hadir di acara pernikahan kami.</p>
+    <a href="#" class="btn" onclick="alert('Terima kasih atas konfirmasinya!')">Konfirmasi Kehadiran</a>
+  </div>
+</body>
+</html>`;
+
+    // Inisialisasi
+    window.onload = () => {
+      editor.value = defaultTemplate;
+      updatePreview();
+      refreshProjectList();
+    };
+
+    // Auto-preview saat mengetik
+    editor.addEventListener('input', () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(updatePreview, 500);
+    });
+
+    function setStatus(msg) {
+      statusText.textContent = msg;
+    }
+
+    function updatePreview() {
+      previewFrame.srcdoc = editor.value;
+      setStatus('Preview diperbarui.');
+    }
+
+    // 1. Ambil HTML dari URL via Public CORS Proxy
+    async function fetchFromUrl() {
+      const url = document.getElementById('urlInput').value.trim();
+      if (!url || !url.startsWith('http')) {
+        alert('Masukkan URL yang valid (diawali http:// atau https://)');
+        return;
+      }
+      setStatus('Mengambil HTML dari ' + url + ' ...');
+      try {
+        const proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+        const res = await fetch(proxyUrl);
+        if (!res.ok) throw new Error('Gagal mengambil halaman (HTTP ' + res.status + ')');
+        let html = await res.text();
+
+        // Sisipkan <base href="..."> agar link gambar/css relatif tetap terbaca
+        if (!/<base\s/i.test(html)) {
+          const baseTag = `<base href="${url}">`;
+          if (/<head[^>]*>/i.test(html)) {
+            html = html.replace(/<head[^>]*>/i, match => match + '\n  ' + baseTag);
+          } else {
+            html = baseTag + '\n' + html;
+          }
+        }
+
+        editor.value = html;
+        updatePreview();
+        setStatus('Berhasil mengambil HTML dari ' + url);
+      } catch (err) {
+        setStatus('Gagal: ' + err.message);
+        alert('Tidak dapat mengambil URL secara otomatis karena proteksi website target/CORS.\n\nSolusi Full-DOM: Buka URL di tab baru -> scroll sampai bawah -> tekan F12 (Console) -> ketik: copy(document.documentElement.outerHTML) -> Paste ke editor.');
+      }
+    }
+
+    // 2. Import file HTML lokal
+    function importFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        editor.value = e.target.result;
+        document.getElementById('projectName').value = file.name.replace(/\.[^/.]+$/, "");
+        updatePreview();
+        setStatus('File diimpor: ' + file.name);
+      };
+      reader.readAsText(file);
+    }
+
+    // Helper resolusi URL dasar (dari <base> atau input URL)
+    function getBaseHref(doc) {
+      const baseEl = doc.querySelector('base');
+      return (baseEl ? baseEl.getAttribute('href') : '') || document.getElementById('urlInput').value.trim();
+    }
+
+    // 3. Gabungkan (Inline) tag <link rel="stylesheet"> eksternal menjadi <style>
+    async function bundleExternalCss() {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(editor.value, 'text/html');
+      const baseHref = getBaseHref(doc);
+
+      const links = Array.from(doc.querySelectorAll('link[rel="stylesheet"]'));
+      if (links.length === 0) {
+        alert('Tidak ditemukan tag <link rel="stylesheet"> eksternal.');
+        return;
+      }
+
+      setStatus(`Menggabungkan ${links.length} file CSS...`);
+      let count = 0;
+
+      for (const link of links) {
+        const href = link.getAttribute('href');
+        if (!href) continue;
+
+        try {
+          const fullUrl = new URL(href, baseHref || window.location.href).href;
+          const proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(fullUrl);
+          const res = await fetch(proxyUrl);
+          if (res.ok) {
+            const cssText = await res.text();
+            const styleEl = doc.createElement('style');
+            styleEl.textContent = `/* Bundled from: ${fullUrl} */\n` + cssText;
+            link.replaceWith(styleEl);
+            count++;
+          }
+        } catch (e) {
+          console.warn('Gagal inline CSS:', href, e);
+        }
+      }
+
+      editor.value = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+      updatePreview();
+      setStatus(`Selesai! ${count} dari ${links.length} CSS berhasil disatukan ke dalam 1 file HTML.`);
+    }
+
+    // 4. Inline Gambar (<img>) menjadi Base64 (fitur gabungan & diperbarui)
+    async function inlineImages() {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(editor.value, 'text/html');
+      const baseHref = getBaseHref(doc);
+
+      const imgs = Array.from(doc.querySelectorAll('img[src]')).filter(img => {
+        const src = img.getAttribute('src');
+        return src && !src.startsWith('data:');
+      });
+
+      if (imgs.length === 0) {
+        alert('Tidak ditemukan gambar eksternal untuk dikonversi ke Base64.');
+        return;
+      }
+
+      setStatus(`Mengonversi ${imgs.length} gambar ke Base64...`);
+      let count = 0;
+
+      for (const img of imgs) {
+        const rawUrl = img.getAttribute('src');
+        try {
+          const fullUrl = new URL(rawUrl, baseHref || window.location.href).href;
+          let res;
+          try {
+            res = await fetch(fullUrl, { mode: 'cors' });
+          } catch {
+            res = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(fullUrl));
+          }
+          if (!res || !res.ok) continue;
+          const blob = await res.blob();
+          const b64 = await new Promise((resolve, reject) => {
+            const fr = new FileReader();
+            fr.onload = () => resolve(fr.result);
+            fr.onerror = reject;
+            fr.readAsDataURL(blob);
+          });
+          img.setAttribute('src', b64);
+          count++;
+        } catch (e) {
+          console.warn('Gagal inline gambar:', rawUrl, e);
+        }
+      }
+
+      editor.value = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+      updatePreview();
+      setStatus(`Selesai! ${count} dari ${imgs.length} gambar berhasil diubah ke Base64.`);
+    }
+
+    // 5. Download menjadi 1 file HTML
+    function downloadSingleFile() {
+      const name = (document.getElementById('projectName').value.trim() || 'undangan-duplikat').replace(/[^a-zA-Z0-9-_]/g, '-');
+      const blob = new Blob([editor.value], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${name}.html`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setStatus(`File ${name}.html berhasil diunduh!`);
+    }
+
+    // 6. Simpan, Muat, Hapus Proyek (LocalStorage)
+    function getProjects() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      } catch { return {}; }
+    }
+
+    function refreshProjectList() {
+      const select = document.getElementById('projectList');
+      const projects = getProjects();
+      select.innerHTML = '<option value="">-- Pilih Proyek --</option>';
+      Object.keys(projects).forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        select.appendChild(opt);
+      });
+    }
+
+    function saveProject() {
+      const name = document.getElementById('projectName').value.trim();
+      if (!name) {
+        alert('Masukkan nama proyek terlebih dahulu!');
+        return;
+      }
+      const projects = getProjects();
+      projects[name] = editor.value;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+      refreshProjectList();
+      document.getElementById('projectList').value = name;
+      setStatus(`Proyek "${name}" disimpan di browser.`);
+    }
+
+    function loadSelectedProject() {
+      const name = document.getElementById('projectList').value;
+      if (!name) return;
+      const projects = getProjects();
+      if (projects[name]) {
+        editor.value = projects[name];
+        document.getElementById('projectName').value = name;
+        updatePreview();
+        setStatus(`Proyek "${name}" dimuat.`);
+      }
+    }
+
+    function deleteProject() {
+      const name = document.getElementById('projectList').value;
+      if (!name) return;
+      if (!confirm(`Hapus proyek "${name}"?`)) return;
+      const projects = getProjects();
+      delete projects[name];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+      refreshProjectList();
+      document.getElementById('projectName').value = '';
+      setStatus(`Proyek "${name}" dihapus.`);
+    }
+
+    // 7. Toggle tampilan preview Mobile (375px) vs Desktop
+    function toggleMobilePreview() {
+      isMobileMode = !isMobileMode;
+      if (isMobileMode) {
+        previewFrame.style.width = '375px';
+        previewFrame.style.boxShadow = '0 0 20px rgba(0,0,0,0.5)';
+        document.getElementById('previewSizeLabel').textContent = 'Mobile (375px)';
+      } else {
+        previewFrame.style.width = '100%';
+        previewFrame.style.boxShadow = 'none';
+        document.getElementById('previewSizeLabel').textContent = 'Desktop / Full';
+      }
+    }
+  </script>
+</body>
+</html>
