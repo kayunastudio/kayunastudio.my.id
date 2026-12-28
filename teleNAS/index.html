@@ -2,9 +2,11 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TeleNAS</title>
-  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=YdPtD9p9L7eiFmRbaoVSMrwtbvUschHWlUW2VOE-2CoUejSHgbAnqmTMONVZZf6FN7YoTX95uU_tedR_9WJEeIZHhFVbQDlYlg0LAjBOUitfMxg6-KY2U-0--5upc4TU13kP4DZBN4hOGuLaW65Crfas5MHAjnUtoqdM4b7W4NzOwcxQODxsY_oNYRpV7cC4LLbgXU-2w8t8NxPmbhbjBQX48kJFEd9qtTYS8XMPueeHwCNfI5Hrv_2dA16cq1vrIz-8OQGR8DPbu6D9hBI0aakSmhZqa-Yu8yU3J3Yr7gBP5APqVkDoabtW0rJYoabINMZukhRJpTbIHSVwoYy51eGNGy5BVaz-w_PEXAYWf-o" charset="UTF-8"></script><script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=p2woPGFiKPtZPWF-FCFkUQLzklqWMDrbmOPyk-O8FnaN2MywmSZf24pKoSU2prJv9u12tw_oGLG0csl3t8VaLvrFZUCpjJ8C6RRAqVlyV_yNMMXlbXabD-3KVD6Ul-u9ncLOAXHFW7q6B-etam8QyvjEWo7fytMLYZ-H6x4KGSomBVRXcWcmcBxpQgo2wT3pQFw3nPPLnQojEmze-6yD09EHSHxwWl2PG36-7_RQH36CmICizRehQNHG1KKj9whkuYfjhHACIi4-Qhy-RduyOXiD72Z2bDE0UwecyK-VIV7YHDq5wrID455gfPNT82MsRAzClQFKALbv_KrayHH4GQ" charset="UTF-8"></script><style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b57d0" />
+  <link rel="preconnect" href="https://api.telegram.org" crossorigin />
+  <title>TeleNAS Drive — Cloud Storage & Multi-Tenant Rental</title>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=Ax8MC8iCobq4PKF6FVjr7diANBMTaNQGZfYwmD9MtT6t6cUn3oJrIJzUdqQklftOKTjZ08mKhOimZrj3aOfDOz4C-Bx1wVm8wOuS44NmEfYGl894eZox6df-H6wyM5gqhKhaAEpi3k5sju9uTmIhmBi66U6kRxFSSnfYzxalPQS8odfDtSD3sIiTBWSjRWX2GcsbuABanUOhLcJwQDm9bMLuQePKoUO04DsdEjhp4EfxjBtGscXZ5uT-N0q7y5x278w3ryRlrQs8KyaPj03bYP8_dQCU5SRnsKomL-0QjaRPZiHr_x40iODCiMdCC2NLks5l-_6GM7mym1WrJNvKjw" charset="UTF-8"></script><style>
     :root {
       --bg: #f8fafd;
       --sidebar: #f8fafd;
@@ -449,18 +451,76 @@
     .empty-state { text-align: center; padding: 56px 20px; color: var(--muted); }
     .empty-state .big { font-size: 3rem; margin-bottom: 10px; }
 
-    @media (max-width: 900px) {
-      aside { width: 200px; }
+    /* Performance: GPU-friendly scrolling & containment */
+    .content-scroll { -webkit-overflow-scrolling: touch; contain: layout style; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { min-width: 560px; }
+    .mobile-menu-btn { display: none; }
+
+    @media (max-width: 960px) {
+      aside { width: 210px; }
       .brand { min-width: auto; }
-      .pill { display: none; }
+      .pill, .pill-sync { display: none !important; }
       .grid-2 { grid-template-columns: 1fr; }
     }
-    @media (max-width: 680px) {
-      .shell { flex-direction: column; overflow-y: auto; }
-      aside { width: 100%; flex-direction: row; flex-wrap: wrap; overflow: visible; }
+
+    @media (max-width: 720px) {
+      body { height: auto; min-height: 100dvh; overflow-y: auto; }
+      header {
+        height: auto; flex-wrap: wrap; padding: 10px 12px; gap: 8px;
+        position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--border);
+      }
+      .brand { font-size: 1.02rem; min-width: 0; flex: 1; }
+      .brand-icon { width: 32px; height: 32px; font-size: 1rem; }
+      .header-actions { margin-left: 0; gap: 2px; }
+      .search-wrap { order: 3; width: 100%; max-width: none; }
+      .search-wrap input { height: 40px; font-size: 0.9rem; }
+
+      .shell { flex-direction: column; padding: 8px; gap: 8px; overflow: visible; }
+      aside {
+        width: 100%; flex-direction: row; align-items: center; gap: 6px;
+        padding: 4px 2px; overflow-x: auto; overflow-y: visible;
+        -webkit-overflow-scrolling: touch; scrollbar-width: none;
+      }
+      aside::-webkit-scrollbar { display: none; }
+      .new-btn {
+        height: 40px; padding: 0 14px; font-size: 0.84rem;
+        margin-bottom: 0; flex-shrink: 0; border-radius: 999px;
+      }
+      .menu-popover { position: fixed; top: 120px; left: 12px; right: 12px; min-width: 0; z-index: 120; }
+      .nav-item {
+        padding: 8px 12px; font-size: 0.82rem; white-space: nowrap; flex-shrink: 0; gap: 6px;
+      }
+      .nav-badge { display: none; }
       .storage-card { display: none; }
-      .main-card { min-height: 60vh; }
-      .details-drawer { width: 100%; }
+
+      .main-card { border-radius: 12px; overflow: visible; min-height: 60vh; }
+      .toolbar { padding: 8px 10px; gap: 8px; }
+      .breadcrumb { font-size: 0.9rem; }
+      .toolbar-right { width: 100%; justify-content: flex-start; gap: 6px; }
+      select.clean { flex: 1; min-width: 110px; font-size: 0.78rem; padding: 6px 8px; }
+      .content-scroll { padding: 10px; overflow-y: visible; }
+
+      .grid-view { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .file-card-top { padding: 8px; font-size: 0.78rem; gap: 4px; }
+      .file-card-thumb { height: 84px; font-size: 2rem; }
+      .file-card-meta { padding: 6px 8px; font-size: 0.68rem; }
+
+      /* Mobile bottom-sheet style details drawer */
+      .details-drawer.open {
+        position: fixed; left: 0; right: 0; bottom: 0; width: 100%;
+        max-height: 75vh; border-radius: 18px 18px 0 0; z-index: 90;
+        box-shadow: 0 -8px 24px rgba(0,0,0,0.2);
+      }
+      .status-bar { padding: 8px 12px; font-size: 0.72rem; flex-direction: column; gap: 4px; }
+      #storageHint { display: none; }
+
+      /* Mobile modal sizing */
+      .modal { padding: 8px; }
+      .modal-card { max-height: 94dvh; border-radius: 14px; }
+      .modal-body { padding: 12px; }
+      .btn-sm { padding: 6px 10px; font-size: 0.75rem; }
+      th, td { padding: 8px 8px; font-size: 0.8rem; }
     }
   </style>
 </head>
@@ -469,12 +529,12 @@
 <header>
   <div class="brand">
     <div class="brand-icon">☁</div>
-    <span id="brandTitle">TeleNAS</span>
+    <span id="brandTitle">TeleNAS Drive</span>
   </div>
 
   <div class="search-wrap">
     <span class="search-icon">🔍</span>
-    <input type="text" id="searchInput" placeholder="Telusuri di TeleNAS Drive..." oninput="renderView()" />
+    <input type="text" id="searchInput" placeholder="Telusuri di TeleNAS Drive..." oninput="debouncedRender()" />
   </div>
 
   <div class="header-actions">
@@ -500,8 +560,8 @@
       <div class="menu-popover" id="newMenu">
         <div class="menu-item" onclick="closeNewMenu(); createFolder();">📁 Folder baru</div>
         <div class="menu-item" onclick="closeNewMenu(); document.getElementById('fileUploadInput').click();">⬆️ Upload file</div>
-        <div class="menu-item" onclick="closeNewMenu(); pushIndexToTelegram(false);">☁️ Simpan Index</div>
-        <div class="menu-item" onclick="closeNewMenu(); pullIndexFromTelegram();">🔄 Muat Index</div>
+        <div class="menu-item" onclick="closeNewMenu(); pushIndexToTelegram(false);">☁️ Simpan Index ke Telegram</div>
+        <div class="menu-item" onclick="closeNewMenu(); pullIndexFromTelegram();">🔄 Muat Index dari Telegram</div>
         <div class="menu-item" onclick="closeNewMenu(); exportIndexJSON();">📤 Export Index JSON</div>
         <div class="menu-item" onclick="closeNewMenu(); document.getElementById('importIndexInput').click();">📥 Import Index JSON</div>
       </div>
@@ -641,8 +701,8 @@
       <div class="field">
         <label>Mode Penyimpanan</label>
         <select id="cfgMode" onchange="saveConfig()">
-          <option value="sim">Simulasi Lokal</option>
-          <option value="live">Live (sendDocument)</option>
+          <option value="sim">Simulasi Lokal (Tanpa Kirim ke Telegram)</option>
+          <option value="live">Live Telegram Bot API (sendDocument)</option>
         </select>
       </div>
       <div class="field">
@@ -660,7 +720,7 @@
       <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
       <label class="check-row">
         <input type="checkbox" id="cfgAutoSync" onchange="saveConfig()" />
-        <span><strong>Auto-Sync Index</strong> (simpan & pin otomatis)</span>
+        <span><strong>Auto-Sync Index ke Telegram</strong> (simpan & pin otomatis)</span>
       </label>
       <label class="check-row">
         <input type="checkbox" id="cfgAutoPull" onchange="saveConfig()" />
@@ -668,7 +728,7 @@
       </label>
       <label class="check-row">
         <input type="checkbox" id="cfgDeleteTg" onchange="saveConfig()" />
-        <span><strong>Hapus pesan</strong> saat Hapus Permanen</span>
+        <span><strong>Hapus pesan di Telegram</strong> saat Hapus Permanen</span>
       </label>
       <div style="display:flex; gap:8px; margin:10px 0 14px;">
         <button class="btn btn-sm" style="flex:1; justify-content:center;" onclick="pushIndexToTelegram(false)">☁️ Simpan & Pin Index</button>
@@ -828,6 +888,8 @@
     return tenants.find(t => t.id === activeTenantId) || tenants[0];
   }
   function getIndexKey() {
+    const cid = (typeof config !== 'undefined' && config && config.chatId) ? String(config.chatId).trim() : ((getActiveTenant() && getActiveTenant().chatId) || '');
+    if (cid) return `telenas_drive_index_chat_${cid.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
     return activeTenantId === 'default' ? 'telenas_drive_index_v2' : `telenas_drive_index_${activeTenantId}`;
   }
   function getCfgKey() {
@@ -900,7 +962,7 @@
     try {
       const base = Object.assign({
         mode: 'sim', token: '', chatId: '', proxy: '', passphrase: '',
-        autoSync: false, autoPull: false, deleteTg: false
+        autoSync: true, autoPull: true, deleteTg: false
       }, JSON.parse(localStorage.getItem(getCfgKey()) || '{}'));
       if (t && t.chatId && !base.chatId) base.chatId = t.chatId;
       if (t && t.token && !base.token) base.token = t.token;
@@ -931,6 +993,8 @@
       saveTenants();
     }
     updateModePill();
+    driveData = loadIndex();
+    renderView();
   }
   function applyConfigToUI() {
     document.getElementById('cfgMode').value = config.mode;
@@ -1377,22 +1441,22 @@
   async function pushIndexToTelegram(silent = false) {
     if (isSyncing) return;
     if (config.mode !== 'live' || !config.token || !config.chatId) {
-      if (!silent) { alert('Aktifkan Mode Live serta isi Bot Token & Chat ID di Pengaturan.'); openSettings(); }
+      if (!silent) { alert('Aktifkan Mode Live Telegram serta isi Bot Token & Chat ID di Pengaturan.'); openSettings(); }
       return;
     }
     isSyncing = true;
     setSyncBadge('MENYIMPAN...', true);
-    logStatus('Menyimpan index...');
+    logStatus('Menyimpan index ke Telegram...');
     try {
       const payloadStr = JSON.stringify({
-        meta: { updatedAt: Date.now(), version: 2, tenantId: activeTenantId },
+        meta: { updatedAt: Date.now(), version: 2, chatId: String(config.chatId).trim(), tenantId: activeTenantId },
         folders: driveData.folders,
         files: driveData.files
       });
       const fd = new FormData();
       fd.append('chat_id', config.chatId);
-      fd.append('caption', `${INDEX_MARKER} [${getActiveTenant().slug}] Updated: ${new Date().toISOString()}`);
-      fd.append('document', new Blob([payloadStr], { type: 'application/json' }), `telenas-index-${getActiveTenant().slug}.json`);
+      fd.append('caption', `${INDEX_MARKER} [CHAT:${String(config.chatId).trim()}] Updated: ${new Date().toISOString()}`);
+      fd.append('document', new Blob([payloadStr], { type: 'application/json' }), `telenas-index-${String(config.chatId).replace(/[^a-zA-Z0-9_-]/g, '_')}.json`);
       const res = await fetch(`${getApiBase()}/sendDocument`, { method: 'POST', body: fd });
       const data = await res.json();
       if (!data.ok) throw new Error(data.description || 'Gagal sendDocument index');
@@ -1402,26 +1466,45 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ chat_id: config.chatId, message_id: newMsgId, disable_notification: true })
       });
-      driveData.meta = { updatedAt: Date.now(), lastIndexMsgId: newMsgId };
+      driveData.meta = { updatedAt: Date.now(), lastIndexMsgId: newMsgId, chatId: String(config.chatId).trim() };
       localStorage.setItem(getIndexKey(), JSON.stringify(driveData));
       setSyncBadge('SYNC OK', true);
-      logStatus(`Index tersinkron & di-pin (Msg #${newMsgId}).`);
+      logStatus(`Index tersinkron & di-pin di Telegram (Msg #${newMsgId}).`);
     } catch (err) {
       setSyncBadge('SYNC GAGAL', true);
       logStatus(`Gagal sync index: ${err.message}`);
-      if (!silent) alert(`Gagal menyimpan index: ${err.message}`);
+      if (!silent) alert(`Gagal menyimpan index ke Telegram: ${err.message}`);
     } finally { isSyncing = false; }
+  }
+
+  function mergeDriveItems(localArr = [], remoteArr = []) {
+    const map = new Map();
+    for (const item of remoteArr) {
+      if (item && item.id) map.set(item.id, item);
+    }
+    for (const item of localArr) {
+      if (!item || !item.id) continue;
+      if (!map.has(item.id)) {
+        map.set(item.id, item);
+      } else {
+        const remote = map.get(item.id);
+        if ((item.updatedAt || 0) > (remote.updatedAt || 0)) {
+          map.set(item.id, item);
+        }
+      }
+    }
+    return Array.from(map.values());
   }
 
   async function pullIndexFromTelegram(silent = false) {
     if (config.mode !== 'live' || !config.token || !config.chatId) {
-      if (!silent) { alert('Aktifkan Mode Live serta isi Bot Token & Chat ID di Pengaturan.'); openSettings(); }
+      if (!silent) { alert('Aktifkan Mode Live Telegram serta isi Bot Token & Chat ID di Pengaturan.'); openSettings(); }
       return;
     }
     setSyncBadge('MEMUAT...', true);
-    logStatus('Mencari index ter-pin...');
+    logStatus('Mencari index ter-pin di Telegram...');
     try {
-      const chatRes = await fetch(`${getApiBase()}/getChat?chat_id=${encodeURIComponent(config.chatId)}`);
+      const chatRes = await fetch(`${getApiBase()}/getChat?chat_id=${encodeURIComponent(config.chatId)}&_t=${Date.now()}`, { cache: 'no-store' });
       const chatJson = await chatRes.json();
       if (!chatJson.ok) throw new Error(chatJson.description || 'Gagal getChat');
       const pinned = chatJson.result.pinned_message;
@@ -1431,23 +1514,47 @@
       if (!metaJson.ok) throw new Error(metaJson.description || 'Gagal getFile index');
       const filePath = metaJson.result.file_path;
       const dlUrl = config.proxy ? `${config.proxy}/file/${filePath}` : `https://api.telegram.org/file/bot${config.token}/${filePath}`;
-      const binRes = await fetch(dlUrl);
+      const binRes = await fetch(dlUrl, { cache: 'no-store' });
       if (!binRes.ok) throw new Error('Gagal mengunduh file index');
       const parsed = JSON.parse(await binRes.text());
       if (!Array.isArray(parsed.folders) || !Array.isArray(parsed.files)) throw new Error('Format JSON tidak valid.');
-      driveData = { meta: parsed.meta || { updatedAt: Date.now() }, folders: parsed.folders, files: parsed.files };
-      currentFolderId = 'root';
-      navHistory = [{ view: 'my-drive', folderId: 'root' }];
-      historyIndex = 0;
+
+      // Merge remote & local by updatedAt so folders and files stay in sync across devices
+      const mergedFolders = mergeDriveItems(driveData.folders, parsed.folders);
+      const mergedFiles = mergeDriveItems(driveData.files, parsed.files);
+      driveData = {
+        meta: {
+          updatedAt: Math.max((parsed.meta && parsed.meta.updatedAt) || 0, (driveData.meta && driveData.meta.updatedAt) || 0, Date.now()),
+          lastIndexMsgId: pinned.message_id,
+          chatId: String(config.chatId).trim()
+        },
+        folders: mergedFolders,
+        files: mergedFiles
+      };
+
+      // Keep current folder if it still exists
+      if (currentFolderId !== 'root' && !driveData.folders.some(f => f.id === currentFolderId && !f.trashed)) {
+        currentFolderId = 'root';
+        navHistory = [{ view: 'my-drive', folderId: 'root' }];
+        historyIndex = 0;
+      }
+
       saveIndex(true);
       updateNavButtons();
       renderView();
       setSyncBadge('SYNC OK', true);
-      logStatus(`Index berhasil dimuat (${driveData.files.length} file, ${driveData.folders.length} folder).`);
+      logStatus(`Index tersinkron (${driveData.files.length} file, ${driveData.folders.length} folder).`);
     } catch (err) {
       setSyncBadge('SYNC ERR', true);
       logStatus(`Gagal memuat index: ${err.message}`);
-      if (!silent) alert(`Gagal menarik index: ${err.message}`);
+      if (!silent) {
+        const isFetchErr = /failed to fetch/i.test(err.message || '');
+        alert(
+          isFetchErr
+            ? 'Gagal menarik index (Failed to fetch / CORS). Pastikan Proxy URL (dengan header Access-Control-Allow-Origin: *) sudah diisi di Pengaturan atau koneksi ke api.telegram.org tidak diblokir.'
+            : `Gagal menarik index: ${err.message}`
+        );
+      }
     }
   }
 
@@ -1563,7 +1670,7 @@
     const filePath = metaJson.result.file_path;
     const dlUrl = config.proxy ? `${config.proxy}/file/${filePath}` : `https://api.telegram.org/file/bot${config.token}/${filePath}`;
     const binRes = await fetch(dlUrl);
-    if (!binRes.ok) throw new Error('Gagal mengunduh binary');
+    if (!binRes.ok) throw new Error('Gagal mengunduh binary dari Telegram');
     return binRes.arrayBuffer();
   }
 
@@ -1591,7 +1698,7 @@
       }
       return merged.buffer;
     }
-    if (!item.fileId) throw new Error('File ID tidak ditemukan.');
+    if (!item.fileId) throw new Error('File ID Telegram tidak ditemukan.');
     return downloadTelegramChunk(item.fileId);
   }
 
@@ -1884,6 +1991,11 @@
     `;
   }
 
+  let _searchTimer = null;
+  function debouncedRender() {
+    clearTimeout(_searchTimer);
+    _searchTimer = setTimeout(renderView, 120);
+  }
   function renderView() {
     updateNavButtons(); buildBreadcrumb(); renderStats();
     document.getElementById('emptyTrashBtn').style.display = currentView === 'trash' ? 'inline-flex' : 'none';
@@ -1944,7 +2056,7 @@
         <td><div class="row-actions">${file.trashed ? `<button class="btn btn-sm" onclick="event.stopPropagation();restoreItem('file','${file.id}')">Pulihkan</button><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deletePermanent('file','${file.id}')">Hapus</button>` : `<button class="btn btn-sm" onclick="event.stopPropagation();previewOrDownload('${file.id}',false)">Lihat</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('move','file','${file.id}')">Pindah</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('copy','file','${file.id}')">Salin</button><button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('file','${file.id}',event)">⋮</button>`}</div></td>
       </tr>`;
     }).join('');
-    container.innerHTML = `<table><thead><tr><th>Nama</th><th>Diperbarui</th><th>Ukuran</th><th>Tipe</th><th style="text-align:right;">Aksi</th></tr></thead><tbody>${rows}</tbody></table>`;
+    container.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Nama</th><th>Diperbarui</th><th>Ukuran</th><th>Tipe</th><th style="text-align:right;">Aksi</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
   document.getElementById('fileUploadInput').addEventListener('change', e => { uploadFiles(e.target.files); e.target.value = ''; });
@@ -1962,8 +2074,13 @@
   updateNavButtons();
   renderView();
   if (config.mode === 'live' && config.autoPull && config.token && config.chatId) {
-    pullIndexFromTelegram(true);
+    setTimeout(() => pullIndexFromTelegram(true), 80);
   }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && config.mode === 'live' && config.autoPull && config.token && config.chatId) {
+      pullIndexFromTelegram(true);
+    }
+  });
 </script>
 </body>
 </html>
