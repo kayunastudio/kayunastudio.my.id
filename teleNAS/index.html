@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b57d0" />
   <link rel="preconnect" href="https://api.telegram.org" crossorigin />
   <title>TeleNAS Drive — Cloud Storage & Multi-Tenant Rental</title>
-  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=Ax8MC8iCobq4PKF6FVjr7diANBMTaNQGZfYwmD9MtT6t6cUn3oJrIJzUdqQklftOKTjZ08mKhOimZrj3aOfDOz4C-Bx1wVm8wOuS44NmEfYGl894eZox6df-H6wyM5gqhKhaAEpi3k5sju9uTmIhmBi66U6kRxFSSnfYzxalPQS8odfDtSD3sIiTBWSjRWX2GcsbuABanUOhLcJwQDm9bMLuQePKoUO04DsdEjhp4EfxjBtGscXZ5uT-N0q7y5x278w3ryRlrQs8KyaPj03bYP8_dQCU5SRnsKomL-0QjaRPZiHr_x40iODCiMdCC2NLks5l-_6GM7mym1WrJNvKjw" charset="UTF-8"></script><style>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=oRqAIUfNjpLzuMrsJO-qTnwaky5BL35fRDz3_N7w2xj6tFDHHTD026G1eLAlw3pPwDbcBAsJ6DHd5B_DtMoZ8ECMYbPrVJJY0xlpMgBLv3tIIBc1jXZ_otjnHmHNHFu8n9sRQx5-aRcLgMFYNzsW3m3E954tpvfTodQXr-OBTGrGqrpJZKRxiVT_sD7lGu2FmhE_s3gE_C9vf2rUns1eOZ0SWanDWupCpa0q2PvlGUUWnTM1eox6WwcpCB5ewll5Ve3AD_ovRN1u4bFHuZ_Mwtjc80pob4dErdxJCX--UVKKj3mz3zv32EZyzt9KJHRnS2xLRk0nnUpBAMs4I4Jv8w" charset="UTF-8"></script><style>
     :root {
       --bg: #f8fafd;
       --sidebar: #f8fafd;
@@ -979,7 +979,7 @@
       mode: document.getElementById('cfgMode').value,
       token: document.getElementById('cfgToken').value.trim(),
       chatId: document.getElementById('cfgChatId').value.trim(),
-      proxy: document.getElementById('cfgProxy').value.trim().replace(/\/+$/, ''),
+      proxy: document.getElementById('cfgProxy').value.trim().replace(/\/+$/, '').replace(/\/(bot[^/]*|file.*)$/i, ''),
       passphrase: document.getElementById('cfgPassphrase').value,
       autoSync: document.getElementById('cfgAutoSync').checked,
       autoPull: document.getElementById('cfgAutoPull').checked,
@@ -1436,7 +1436,12 @@
     return crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(16, 28) }, key, bytes.slice(28));
   }
 
-  function getApiBase() { return config.proxy || `https://api.telegram.org/bot${config.token}`; }
+  function getApiBase() {
+    if (config.proxy) {
+      return `${config.proxy}/bot${config.token}`;
+    }
+    return `https://api.telegram.org/bot${config.token}`;
+  }
 
   async function pushIndexToTelegram(silent = false) {
     if (isSyncing) return;
@@ -1504,16 +1509,25 @@
     setSyncBadge('MEMUAT...', true);
     logStatus('Mencari index ter-pin di Telegram...');
     try {
-      const chatRes = await fetch(`${getApiBase()}/getChat?chat_id=${encodeURIComponent(config.chatId)}&_t=${Date.now()}`, { cache: 'no-store' });
+      const apiBase = getApiBase();
+      const chatRes = await fetch(`${apiBase}/getChat?chat_id=${encodeURIComponent(config.chatId)}&_t=${Date.now()}`, { cache: 'no-store' });
+      const contentType = chatRes.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        const rawText = await chatRes.text().catch(() => '');
+        throw new Error(`HTTP ${chatRes.status} dari ${apiBase}: ${rawText.slice(0, 140) || 'Respons bukan JSON (Gagal getChat)'}`);
+      }
       const chatJson = await chatRes.json();
-      if (!chatJson.ok) throw new Error(chatJson.description || 'Gagal getChat');
+      if (!chatJson.ok) {
+        const code = chatJson.error_code ? ` (${chatJson.error_code})` : '';
+        throw new Error(`getChat${code}: ${chatJson.description || 'Gagal getChat'}`);
+      }
       const pinned = chatJson.result.pinned_message;
       if (!pinned || !pinned.document) throw new Error('Belum ada dokumen index ter-pin di channel ini.');
       const metaRes = await fetch(`${getApiBase()}/getFile?file_id=${encodeURIComponent(pinned.document.file_id)}`);
       const metaJson = await metaRes.json();
       if (!metaJson.ok) throw new Error(metaJson.description || 'Gagal getFile index');
       const filePath = metaJson.result.file_path;
-      const dlUrl = config.proxy ? `${config.proxy}/file/${filePath}` : `https://api.telegram.org/file/bot${config.token}/${filePath}`;
+      const dlUrl = config.proxy ? `${config.proxy}/file/bot${config.token}/${filePath}` : `https://api.telegram.org/file/bot${config.token}/${filePath}`;
       const binRes = await fetch(dlUrl, { cache: 'no-store' });
       if (!binRes.ok) throw new Error('Gagal mengunduh file index');
       const parsed = JSON.parse(await binRes.text());
@@ -1668,7 +1682,7 @@
     const metaJson = await metaRes.json();
     if (!metaJson.ok) throw new Error(metaJson.description || 'Gagal getFile');
     const filePath = metaJson.result.file_path;
-    const dlUrl = config.proxy ? `${config.proxy}/file/${filePath}` : `https://api.telegram.org/file/bot${config.token}/${filePath}`;
+    const dlUrl = config.proxy ? `${config.proxy}/file/bot${config.token}/${filePath}` : `https://api.telegram.org/file/bot${config.token}/${filePath}`;
     const binRes = await fetch(dlUrl);
     if (!binRes.ok) throw new Error('Gagal mengunduh binary dari Telegram');
     return binRes.arrayBuffer();
