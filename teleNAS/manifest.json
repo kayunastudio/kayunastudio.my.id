@@ -1,19 +1,20 @@
 {
   "name": "TeleNAS Drive",
   "short_name": "TeleNAS",
-  "start_url": "/",
+  "start_url": "/teleNAS/",
+  "scope": "/teleNAS/",
   "display": "standalone",
   "background_color": "#0b57d0",
   "theme_color": "#0b57d0",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/icontelenas-192.png",
+      "src": "/teleNAS/icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/icontelenas-512.png",
+      "src": "/teleNAS/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
