@@ -4,8 +4,8 @@
   "start_url": "/teleNAS/",
   "scope": "/teleNAS/",
   "display": "standalone",
-  "background_color": "#0b57d0",
-  "theme_color": "#0b57d0",
+  "background_color": "#4bcee2",
+  "theme_color": "#27cdaf",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -18,5 +18,14 @@
       "sizes": "512x512",
       "type": "image/png"
     }
+  ],
+  "id": "teleNAS_001",
+  "description": "Cloud Storage",
+  "dir": "auto",
+  "lang": "en",
+  "categories": [
+    "developer",
+    "network",
+    "utilities"
   ]
 }
