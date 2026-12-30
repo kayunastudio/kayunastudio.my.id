@@ -402,7 +402,7 @@
     .menu-popover {
       display: none; position: absolute; top: 58px; left: 4px;
       background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      box-shadow: var(--shadow); min-width: 250px; padding: 6px; z-index: 40;
+      box-shadow: var(--shadow); min-width: 255px; padding: 6px; z-index: 40;
     }
     .menu-popover.open { display: block; }
     .menu-item { padding: 10px 12px; border-radius: 8px; font-size: 0.86rem; display: flex; align-items: center; gap: 10px; cursor: pointer; }
@@ -605,7 +605,7 @@
       <div class="menu-popover" id="newMenu">
         <div class="menu-item" onclick="closeNewMenu(); createFolder();">📁 Folder baru</div>
         <div class="menu-item" onclick="closeNewMenu(); document.getElementById('fileUploadInput').click();">⬆️ Upload file</div>
-        <div class="menu-item" onclick="closeNewMenu(); document.getElementById('folderUploadInput').click();">📂 Upload folder</div>
+        <div class="menu-item" onclick="closeNewMenu(); document.getElementById('folderUploadInput').click();">🗂️ Upload folder</div>
         <div class="menu-item" onclick="closeNewMenu(); document.getElementById('galleryUploadInput').click();">🖼️ Upload dari Galeri</div>
         <div class="menu-item" onclick="closeNewMenu(); pushIndexToTelegram(false);">☁️ Simpan Index ke Telenas</div>
         <div class="menu-item" onclick="closeNewMenu(); pullIndexFromTelegram();">🔄 Muat Index dari Telenas</div>
@@ -2205,20 +2205,21 @@
   }
 
   // =========================================================================
-  // FOLDER UPLOAD HELPER (OTOMATIS BUAT STRUKTUR SUBFOLDER)
+  // UPLOAD FILE & FOLDER (STRUKTUR SUBFOLDER OTOMATIS)
   // =========================================================================
-  function ensureFolderPath(pathParts, baseParentId) {
+  function ensureFolderPath(parts, baseParentId = 'root') {
     const t = getActiveTenant();
-    let parentId = baseParentId || 'root';
-    let created = false;
-    for (const rawName of pathParts) {
-      const name = String(rawName || '').trim();
-      if (!name) continue;
-      let existing = driveData.folders.find(f => !f.trashed && f.parentId === parentId && f.name === name);
+    let parentId = baseParentId;
+    for (const rawPart of parts) {
+      const folderName = String(rawPart || '').trim();
+      if (!folderName) continue;
+      let existing = driveData.folders.find(
+        f => !f.trashed && f.parentId === parentId && f.name.toLowerCase() === folderName.toLowerCase()
+      );
       if (!existing) {
         existing = {
           id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          name,
+          name: folderName,
           parentId,
           starred: false,
           trashed: false,
@@ -2226,205 +2227,248 @@
           ownerSlug: (t && t.slug) || 'admin'
         };
         driveData.folders.push(existing);
-        created = true;
       }
       parentId = existing.id;
     }
-    return { parentId, created };
+    return parentId;
   }
 
-  async function collectDroppedItems(dataTransfer) {
-    const items = dataTransfer.items ? Array.from(dataTransfer.items) : [];
-    const hasEntryApi = items.some(it => typeof it.webkitGetAsEntry === 'function');
-    if (!hasEntryApi) {
-      return Array.from(dataTransfer.files || []).map(file => ({ file, relativePath: file.webkitRelativePath || '' }));
+  async function uploadSingleFile(file, targetParentId, quotaContext) {
+    const task = createTransferTask('upload', file.name, file.size);
+    if (quotaContext.quotaBytes && (quotaContext.usedBytes + file.size) > quotaContext.quotaBytes) {
+      updateTransferTask(task.id, { state: 'error', percent: 100, statusText: 'Dibatalkan: kuota terlampaui' });
+      throw new Error(`Kuota penyimpanan klien "${quotaContext.tenantName}" penuh (${quotaContext.quotaMB} MB).`);
     }
-
-    const collected = [];
-    const readEntriesBatch = (reader) => new Promise((resolve, reject) => reader.readEntries(resolve, reject));
-
-    async function traverseEntry(entry, prefix = '') {
-      if (entry.isFile) {
-        await new Promise((resolve) => {
-          entry.file((file) => {
-            collected.push({ file, relativePath: prefix ? `${prefix}/${file.name}` : file.name });
-            resolve();
-          }, () => resolve());
-        });
-      } else if (entry.isDirectory) {
-        const reader = entry.createReader();
-        const nextPrefix = prefix ? `${prefix}/${entry.name}` : entry.name;
-        while (true) {
-          const entries = await readEntriesBatch(reader);
-          if (!entries || !entries.length) break;
-          for (const child of entries) await traverseEntry(child, nextPrefix);
-        }
+    try {
+      updateTransferTask(task.id, { percent: 5, statusText: 'Membaca file...' });
+      logStatus(`Memproses ${file.name}...`);
+      let rawBuffer = await file.arrayBuffer();
+      let encrypted = false;
+      let baseName = file.name;
+      if (config.passphrase) {
+        updateTransferTask(task.id, { percent: 12, statusText: 'Mengenkripsi AES-GCM...' });
+        rawBuffer = await encryptBuffer(rawBuffer, config.passphrase);
+        encrypted = true;
+        baseName = file.name + '.enc';
       }
-    }
 
-    for (const item of items) {
-      const entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
-      if (entry) await traverseEntry(entry, '');
+      const totalBytes = rawBuffer.byteLength;
+      const totalChunks = Math.ceil(totalBytes / CHUNK_SIZE_BYTES);
+      const chunks = [];
+      let simulated = true;
+
+      for (let i = 0; i < totalChunks; i++) {
+        const start = i * CHUNK_SIZE_BYTES;
+        const end = Math.min(start + CHUNK_SIZE_BYTES, totalBytes);
+        const sliceBuffer = rawBuffer.slice(start, end);
+        const blobToSend = new Blob([sliceBuffer], { type: 'application/octet-stream' });
+        const partName = totalChunks > 1 ? `${baseName}.part${i + 1}of${totalChunks}` : baseName;
+
+        let messageId = 'SIM-' + Math.floor(1000 + Math.random() * 9000);
+        let fileId = 'SIM_' + Date.now() + '_' + i;
+
+        if (config.mode === 'live') {
+          const data = await executeWithRateLimitRetry(
+            async () => {
+              logStatus(`Mengunggah ${file.name} (bagian ${i + 1}/${totalChunks})...`);
+              const fd = new FormData();
+              fd.append('chat_id', String(config.chatId).trim());
+              fd.append('caption', `Tenant:${quotaContext.tenantSlug} | Folder:${targetParentId} | Enc:${encrypted ? '1' : '0'}${totalChunks > 1 ? ` | Part:${i + 1}/${totalChunks}` : ''}`);
+              fd.append('document', blobToSend, partName);
+
+              const res = await xhrRequestWithProgress(`${getApiBase()}/sendDocument`, {
+                method: 'POST',
+                body: fd,
+                timeoutMs: 60000,
+                onProgress: (loadedChunk, totalChunk) => {
+                  const overallLoaded = Math.min(totalBytes, start + Math.round((loadedChunk / Math.max(1, totalChunk)) * sliceBuffer.byteLength));
+                  const pct = Math.min(99, Math.round((overallLoaded / Math.max(1, totalBytes)) * 100));
+                  updateTransferTask(task.id, {
+                    state: 'running',
+                    loaded: overallLoaded,
+                    total: totalBytes,
+                    percent: pct,
+                    statusText: totalChunks > 1 ? `Mengunggah bagian ${i + 1}/${totalChunks}...` : 'Mengunggah ke Telenas...'
+                  });
+                }
+              });
+              const json = await res.json().catch(() => null);
+              if (!json || !json.ok) {
+                const ra = extractRetryAfterSeconds(json) || extractRetryAfterSeconds(json?.description || `HTTP ${res.status}`);
+                const err = new Error(json?.description || `Gagal sendDocument bagian ${i + 1} (HTTP ${res.status})`);
+                if (ra) err.retryAfter = ra;
+                throw err;
+              }
+              return json;
+            },
+            (remSec, attempt) => {
+              updateTransferTask(task.id, {
+                state: 'retry',
+                statusText: `Rate limit (Too Many Requests): retry after ${remSec}d (ulang #${attempt})...`
+              });
+            }
+          );
+          const doc = data.result.document || data.result.video || data.result.audio;
+          messageId = String(data.result.message_id);
+          fileId = doc ? doc.file_id : '';
+          simulated = false;
+          if (totalChunks > 1 && i < totalChunks - 1) await sleep(1200);
+        } else {
+          const pct = Math.round(((i + 1) / totalChunks) * 95);
+          updateTransferTask(task.id, {
+            loaded: end, total: totalBytes, percent: pct,
+            statusText: `Simulasi upload ${i + 1}/${totalChunks}...`
+          });
+        }
+        chunks.push({ index: i, messageId, fileId, size: sliceBuffer.byteLength });
+      }
+
+      const id = 'file_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      LOCAL_BLOB_CACHE.set(id, { buffer: rawBuffer, mime: file.type || 'application/octet-stream', encrypted });
+      driveData.files.push({
+        id,
+        name: file.name,
+        parentId: targetParentId,
+        size: file.size,
+        mime: file.type || 'application/octet-stream',
+        encrypted, simulated, starred: false, trashed: false,
+        updatedAt: Date.now(),
+        ownerSlug: quotaContext.tenantSlug,
+        messageId: chunks[0].messageId,
+        fileId: chunks[0].fileId,
+        isChunked: totalChunks > 1,
+        chunks: totalChunks > 1 ? chunks : undefined
+      });
+      quotaContext.usedBytes += file.size;
+      updateTransferTask(task.id, {
+        loaded: totalBytes, total: totalBytes, percent: 100, state: 'done',
+        statusText: simulated ? 'Selesai (Simulasi)' : 'Selesai diunggah ke Telenas'
+      });
+      logStatus(`Berhasil mengunggah ${file.name}.`);
+    } catch (err) {
+      updateTransferTask(task.id, {
+        state: 'error', percent: 100, statusText: `Gagal: ${err.message}`
+      });
+      throw err;
     }
-    return collected;
   }
 
-  async function uploadFiles(fileList) {
+  async function uploadEntriesWithHierarchy(entries) {
     if (!ensureWriteAllowed()) return;
-    const rawItems = Array.from(fileList || []).map(entry => {
-      if (entry && entry.file instanceof File) return entry;
-      return { file: entry, relativePath: (entry && entry.webkitRelativePath) || '' };
-    }).filter(x => x && x.file);
-    if (!rawItems.length) return;
-
+    if (!entries || !entries.length) return;
     if (config.mode === 'live' && (!config.token || !config.chatId)) {
       alert('Isi Chat/Channel ID di Pengaturan dan pastikan SHARED_BOT_TOKEN terisi di kode, atau gunakan Mode Simulasi Lokal.');
       openSettings(); return;
     }
 
     const t = getActiveTenant();
-    const quotaBytes = (t && t.quotaMB > 0) ? t.quotaMB * 1024 * 1024 : 0;
-    let usedBytes = driveData.files.filter(f => !f.trashed).reduce((s, f) => s + Number(f.size || 0), 0);
     const baseParentId = currentView === 'my-drive' ? currentFolderId : 'root';
+    const quotaContext = {
+      tenantName: (t && t.name) || 'Admin',
+      tenantSlug: (t && t.slug) || 'admin',
+      quotaMB: (t && t.quotaMB) || 0,
+      quotaBytes: (t && t.quotaMB > 0) ? t.quotaMB * 1024 * 1024 : 0,
+      usedBytes: driveData.files.filter(f => !f.trashed).reduce((s, f) => s + Number(f.size || 0), 0)
+    };
 
-    for (const { file, relativePath } of rawItems) {
-      let targetParentId = baseParentId;
-      const rel = String(relativePath || file.webkitRelativePath || '').replace(/^\/+/, '');
-      const parts = rel.split('/').filter(Boolean);
-      if (parts.length > 1) {
-        const dirParts = parts.slice(0, -1);
-        const ensured = ensureFolderPath(dirParts, baseParentId);
-        targetParentId = ensured.parentId;
-        if (ensured.created) {
-          saveIndex(true);
-          renderView();
-        }
-      }
+    let createdFolders = false;
+    for (const entry of entries) {
+      const relPath = String(entry.relPath || entry.file.webkitRelativePath || entry.file.name || '').replace(/^\/+|\/+$/g, '');
+      const segments = relPath.split('/').filter(Boolean);
+      const folderSegments = segments.length > 1 ? segments.slice(0, -1) : [];
+      const beforeCount = driveData.folders.length;
+      const targetFolderId = folderSegments.length ? ensureFolderPath(folderSegments, baseParentId) : baseParentId;
+      if (driveData.folders.length > beforeCount) createdFolders = true;
+    }
 
-      const displayName = parts.length > 1 ? rel : file.name;
-      const task = createTransferTask('upload', displayName, file.size);
-      if (quotaBytes && (usedBytes + file.size) > quotaBytes) {
-        updateTransferTask(task.id, { state: 'error', percent: 100, statusText: 'Dibatalkan: kuota terlampaui' });
-        alert(`Kuota penyimpanan klien "${t.name}" penuh (${t.quotaMB} MB).`);
-        logStatus('Upload dibatalkan: kuota terlampaui.');
-        return;
-      }
+    if (createdFolders) {
+      saveIndex();
+      renderView();
+    }
+
+    for (let idx = 0; idx < entries.length; idx++) {
+      const entry = entries[idx];
+      const relPath = String(entry.relPath || entry.file.webkitRelativePath || entry.file.name || '').replace(/^\/+|\/+$/g, '');
+      const segments = relPath.split('/').filter(Boolean);
+      const folderSegments = segments.length > 1 ? segments.slice(0, -1) : [];
+      const targetFolderId = folderSegments.length ? ensureFolderPath(folderSegments, baseParentId) : baseParentId;
+
       try {
-        updateTransferTask(task.id, { percent: 5, statusText: 'Membaca file...' });
-        logStatus(`Memproses ${displayName}...`);
-        let rawBuffer = await file.arrayBuffer();
-        let encrypted = false;
-        let baseName = file.name;
-        if (config.passphrase) {
-          updateTransferTask(task.id, { percent: 12, statusText: 'Mengenkripsi AES-GCM...' });
-          rawBuffer = await encryptBuffer(rawBuffer, config.passphrase);
-          encrypted = true;
-          baseName = file.name + '.enc';
-        }
-
-        const totalBytes = rawBuffer.byteLength;
-        const totalChunks = Math.ceil(totalBytes / CHUNK_SIZE_BYTES);
-        const chunks = [];
-        let simulated = true;
-
-        for (let i = 0; i < totalChunks; i++) {
-          const start = i * CHUNK_SIZE_BYTES;
-          const end = Math.min(start + CHUNK_SIZE_BYTES, totalBytes);
-          const sliceBuffer = rawBuffer.slice(start, end);
-          const blobToSend = new Blob([sliceBuffer], { type: 'application/octet-stream' });
-          const partName = totalChunks > 1 ? `${baseName}.part${i + 1}of${totalChunks}` : baseName;
-
-          let messageId = 'SIM-' + Math.floor(1000 + Math.random() * 9000);
-          let fileId = 'SIM_' + Date.now() + '_' + i;
-
-          if (config.mode === 'live') {
-            const data = await executeWithRateLimitRetry(
-              async () => {
-                logStatus(`Mengunggah ${displayName} (bagian ${i + 1}/${totalChunks})...`);
-                const fd = new FormData();
-                fd.append('chat_id', String(config.chatId).trim());
-                fd.append('caption', `Tenant:${t.slug} | Folder:${targetParentId} | Enc:${encrypted ? '1' : '0'}${totalChunks > 1 ? ` | Part:${i + 1}/${totalChunks}` : ''}`);
-                fd.append('document', blobToSend, partName);
-
-                const res = await xhrRequestWithProgress(`${getApiBase()}/sendDocument`, {
-                  method: 'POST',
-                  body: fd,
-                  timeoutMs: 60000,
-                  onProgress: (loadedChunk, totalChunk) => {
-                    const overallLoaded = Math.min(totalBytes, start + Math.round((loadedChunk / Math.max(1, totalChunk)) * sliceBuffer.byteLength));
-                    const pct = Math.min(99, Math.round((overallLoaded / Math.max(1, totalBytes)) * 100));
-                    updateTransferTask(task.id, {
-                      state: 'running',
-                      loaded: overallLoaded,
-                      total: totalBytes,
-                      percent: pct,
-                      statusText: totalChunks > 1 ? `Mengunggah bagian ${i + 1}/${totalChunks}...` : 'Mengunggah ke Telenas...'
-                    });
-                  }
-                });
-                const json = await res.json().catch(() => null);
-                if (!json || !json.ok) {
-                  const ra = extractRetryAfterSeconds(json) || extractRetryAfterSeconds(json?.description || `HTTP ${res.status}`);
-                  const err = new Error(json?.description || `Gagal sendDocument bagian ${i + 1} (HTTP ${res.status})`);
-                  if (ra) err.retryAfter = ra;
-                  throw err;
-                }
-                return json;
-              },
-              (remSec, attempt) => {
-                updateTransferTask(task.id, {
-                  state: 'retry',
-                  statusText: `Rate limit (Too Many Requests): retry after ${remSec}d (ulang #${attempt})...`
-                });
-              }
-            );
-            const doc = data.result.document || data.result.video || data.result.audio;
-            messageId = String(data.result.message_id);
-            fileId = doc ? doc.file_id : '';
-            simulated = false;
-            if (totalChunks > 1 && i < totalChunks - 1) await sleep(1200);
-          } else {
-            const pct = Math.round(((i + 1) / totalChunks) * 95);
-            updateTransferTask(task.id, {
-              loaded: end, total: totalBytes, percent: pct,
-              statusText: `Simulasi upload ${i + 1}/${totalChunks}...`
-            });
-          }
-          chunks.push({ index: i, messageId, fileId, size: sliceBuffer.byteLength });
-        }
-
-        const id = 'file_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-        LOCAL_BLOB_CACHE.set(id, { buffer: rawBuffer, mime: file.type || 'application/octet-stream', encrypted });
-        driveData.files.push({
-          id,
-          name: file.name,
-          parentId: targetParentId,
-          size: file.size,
-          mime: file.type || 'application/octet-stream',
-          encrypted, simulated, starred: false, trashed: false,
-          updatedAt: Date.now(),
-          ownerSlug: (t && t.slug) || 'admin',
-          messageId: chunks[0].messageId,
-          fileId: chunks[0].fileId,
-          isChunked: totalChunks > 1,
-          chunks: totalChunks > 1 ? chunks : undefined
-        });
-        usedBytes += file.size;
-        updateTransferTask(task.id, {
-          loaded: totalBytes, total: totalBytes, percent: 100, state: 'done',
-          statusText: simulated ? 'Selesai (Simulasi)' : 'Selesai diunggah ke Telenas'
-        });
-        saveIndex(); renderView();
-        logStatus(`Berhasil mengunggah ${displayName}.`);
-        if (config.mode === 'live' && rawItems.length > 1) await sleep(900);
+        await uploadSingleFile(entry.file, targetFolderId, quotaContext);
+        saveIndex();
+        renderView();
+        if (config.mode === 'live' && idx < entries.length - 1) await sleep(900);
       } catch (err) {
-        updateTransferTask(task.id, {
-          state: 'error', percent: 100, statusText: `Gagal: ${err.message}`
-        });
-        logStatus(`Error upload ${displayName}: ${err.message}`);
-        alert(`Gagal mengunggah ${displayName}: ${err.message}`);
+        logStatus(`Error upload ${entry.file.name}: ${err.message}`);
+        alert(`Gagal mengunggah ${entry.file.name}: ${err.message}`);
+        if (String(err.message || '').toLowerCase().includes('kuota')) return;
       }
     }
+  }
+
+  async function uploadFiles(fileList) {
+    const arr = Array.from(fileList || []).map(file => ({
+      file,
+      relPath: file.webkitRelativePath || file.name
+    }));
+    await uploadEntriesWithHierarchy(arr);
+  }
+
+  async function extractDroppedEntries(dataTransfer) {
+    const items = dataTransfer && dataTransfer.items ? Array.from(dataTransfer.items) : [];
+    const supportsEntry = items.some(it => typeof it.webkitGetAsEntry === 'function');
+
+    if (!supportsEntry) {
+      return Array.from((dataTransfer && dataTransfer.files) || []).map(file => ({
+        file,
+        relPath: file.webkitRelativePath || file.name
+      }));
+    }
+
+    async function traverseEntry(entry, prefix = '') {
+      if (!entry) return [];
+      if (entry.isFile) {
+        return new Promise(resolve => {
+          entry.file(
+            file => resolve([{ file, relPath: prefix + file.name }]),
+            () => resolve([])
+          );
+        });
+      }
+      if (entry.isDirectory) {
+        const reader = entry.createReader();
+        const allChildren = [];
+        while (true) {
+          const batch = await new Promise(resolve => {
+            reader.readEntries(res => resolve(res || []), () => resolve([]));
+          });
+          if (!batch.length) break;
+          allChildren.push(...batch);
+        }
+        const collected = [];
+        for (const child of allChildren) {
+          const nested = await traverseEntry(child, `${prefix}${entry.name}/`);
+          collected.push(...nested);
+        }
+        return collected;
+      }
+      return [];
+    }
+
+    const results = [];
+    for (const item of items) {
+      if (item.kind === 'file') {
+        const entry = item.webkitGetAsEntry();
+        if (entry) {
+          const found = await traverseEntry(entry, '');
+          results.push(...found);
+        } else {
+          const f = item.getAsFile();
+          if (f) results.push({ file: f, relPath: f.webkitRelativePath || f.name });
+        }
+      }
+    }
+    return results;
   }
 
   async function downloadTelegramChunk(fileId, onChunkProgress = null) {
@@ -3043,8 +3087,8 @@
   dz.addEventListener('drop', async e => {
     e.preventDefault();
     dz.classList.remove('dragover');
-    const items = await collectDroppedItems(e.dataTransfer);
-    uploadFiles(items);
+    const entries = await extractDroppedEntries(e.dataTransfer);
+    await uploadEntriesWithHierarchy(entries);
   });
 
   checkLicenseFromUrl();
