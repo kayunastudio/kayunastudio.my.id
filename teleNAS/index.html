@@ -247,12 +247,35 @@
     .btn-icon {
       width: 36px; height: 36px; padding: 0; justify-content: center;
       border-radius: 50%; border-color: transparent; background: transparent; font-size: 1rem;
+      color: var(--text);
       flex-shrink: 0;
     }
     .btn-icon:hover:not(:disabled) { background: var(--surface-hover); }
-    .btn-sm { padding: 6px 10px; font-size: 0.76rem; min-height: 32px; }
-    .btn-danger { color: var(--danger); border-color: var(--danger); background: transparent; }
-    .btn-danger:hover:not(:disabled) { background: var(--danger-soft); }
+    .nav-controls .btn-icon {
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-controls .btn-icon svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      display: block;
+    }
+    .nav-controls .btn-icon:disabled {
+      opacity: 0.38;
+    }
+    body.dark .nav-controls .btn-icon {
+      color: #e8eaed;
+    }
+    body.dark .nav-controls .btn-icon:disabled {
+      opacity: 0.4;
+    }
 
     /* Main Shell */
     .shell { display: flex; flex: 1; min-height: 0; padding: 0 12px 12px 12px; gap: 12px; }
@@ -652,7 +675,7 @@
 
     <div class="login-meta">
       <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-        <input type="checkbox" id="rememberSession" checked /> Ingat sesi ini
+        <input type="checkbox" id="rememberSession" checked /> Tetap Masuk
       </label>
       <span id="supabaseStatusTag">● Menghubungkan DB...</span>
     </div>
@@ -673,7 +696,7 @@
   <div class="header-actions">
     <span class="sync-lamp green" id="syncLamp" title="Status Sinkronisasi: Tersinkronisasi">
       <span class="lamp-dot"></span>
-      <span id="syncLampText">SYNC OK</span>
+      <span id="syncLampText"> </span>
     </span>
     <span class="pill pill-ok" id="tenantPill" title="Tenant / Klien Aktif">ADMIN</span>
     <span class="pill" id="modePill">SIMULASI</span>
@@ -745,10 +768,18 @@
     <div class="toolbar">
       <div class="breadcrumb-wrap">
         <div class="nav-controls">
-          <button class="btn-icon" id="btnBack" title="Mundur (Alt + ←)" onclick="goBack()" disabled>←</button>
-          <button class="btn-icon" id="btnForward" title="Maju (Alt + →)" onclick="goForward()" disabled>→</button>
-          <button class="btn-icon" id="btnUp" title="Naik 1 Folder (Alt + ↑)" onclick="goUpFolder()" disabled>↑</button>
-          <button class="btn-icon" title="Ke Root Drive Saya" onclick="goRoot()">⌂</button>
+          <button class="btn-icon" id="btnBack" title="Mundur (Alt + ←)" onclick="goBack()" disabled aria-label="Mundur">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          </button>
+          <button class="btn-icon" id="btnForward" title="Maju (Alt + →)" onclick="goForward()" disabled aria-label="Maju">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+          </button>
+          <button class="btn-icon" id="btnUp" title="Naik 1 Folder (Alt + ↑)" onclick="goUpFolder()" disabled aria-label="Naik 1 Folder">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+          </button>
+          <button class="btn-icon" id="btnHome" title="Ke Root Drive Saya" onclick="goRoot()" aria-label="Ke Root Drive Saya">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"></path><path d="M9.5 21v-6h5v6"></path></svg>
+          </button>
         </div>
         <div class="breadcrumb" id="breadcrumb"></div>
       </div>
@@ -789,8 +820,8 @@
     </div>
 
     <div class="status-bar">
-      <span id="statusLog">Siap. Pilih banyak file sekaligus — otomatis diunggah satu per satu berurutan.</span>
-      <span id="storageHint">Antrean otomatis · Alt+← / Alt+→ / Alt+↑</span>
+      <span id="statusLog">Siap. Pilih banyak file</span>
+      <span id="storageHint">· Alt+← / Alt+→ / Alt+↑</span>
     </div>
   </section>
 
@@ -868,8 +899,8 @@
       <div class="field">
         <label>Mode Penyimpanan</label>
         <select id="cfgMode" onchange="saveConfig()">
-          <option value="sim">Simulasi Lokal (Tanpa Kirim ke Telenas)</option>
-          <option value="live">Live Telenas Bot API (sendDocument)</option>
+          <option value="sim">Simulasi Lokal</option>
+          <option value="live">Live Telenas</option>
         </select>
       </div>
       <div class="field">
@@ -894,7 +925,7 @@
       </label>
       <label class="check-row">
         <input type="checkbox" id="cfgAutoPull" onchange="saveConfig()" />
-        <span><strong>Auto-Pull Index tiap 10 detik</strong> (tarik otomatis dari pesan ter-pin)</span>
+        <span><strong>Auto-Pull Index</strong> (tarik otomatis dari pesan ter-pin)</span>
       </label>
       <label class="check-row">
         <input type="checkbox" id="cfgDeleteTg" onchange="saveConfig()" />
@@ -1045,7 +1076,7 @@
   let loginFailCount = 0;
   let loginLockUntil = 0;
 
-  const AUTO_PULL_INTERVAL_MS = 10000;
+  const AUTO_PULL_INTERVAL_MS = 20000;
   const MAX_RATE_LIMIT_RETRIES = 6;
 
   const TENANTS_KEY = 'telenas_tenants_v1';
@@ -1424,22 +1455,22 @@
 
   function refreshSyncLampFromState() {
     if (isSyncing || isPulling || activeTransferCount > 0) {
-      setSyncLamp('blue', 'SYNCING...', 'Sedang melakukan sinkronisasi atau transfer data');
+      setSyncLamp('blue', '...', 'Sedang melakukan sinkronisasi atau transfer data');
       return;
     }
     if (hasPendingPush) {
-      setSyncLamp('yellow', 'PENDING', 'Perubahan lokal menunggu dikirim ke Telegram');
+      setSyncLamp('yellow', '!', 'Perubahan lokal menunggu dikirim ke Telegram');
       return;
     }
     if (config.mode !== 'live') {
-      setSyncLamp('yellow', 'SIMULASI', 'Mode Simulasi Lokal (tidak terhubung ke Telegram)');
+      setSyncLamp('yellow', '/', 'Mode Simulasi Lokal (tidak terhubung ke Telegram)');
       return;
     }
     if (!config.token || !config.chatId) {
       setSyncLamp('red', 'NO CONFIG', 'Mode Live aktif tetapi Bot Token atau Chat ID belum lengkap');
       return;
     }
-    setSyncLamp('green', 'SYNC OK', 'Tersinkronisasi dengan Telegram');
+    setSyncLamp('green', ' ', 'Tersinkronisasi dengan Telegram');
   }
 
   function saveConfig() {
@@ -1493,7 +1524,7 @@
     refreshSyncLampFromState();
   }
   function updateModePill() {
-    document.getElementById('modePill').textContent = config.mode === 'live' ? 'LIVE TELENAS' : 'SIMULASI LOKAL';
+    document.getElementById('modePill').textContent = config.mode === 'live' ? 'ACTIVE' : 'LOCAL';
   }
 
   function setSyncLamp(color, label, detail = '') {
@@ -2369,7 +2400,7 @@
       return;
     }
     isSyncing = true;
-    setSyncLamp('blue', 'PUSHING...', 'Menyimpan index ke Telegram...');
+    setSyncLamp('blue', '...', 'Menyimpan index ke TeleNAS...');
     logStatus('Menyimpan index ke Telenas...');
     try {
       const t = getActiveTenant();
@@ -2418,12 +2449,12 @@
       hasPendingPush = false;
       isSyncing = false;
       refreshSyncLampFromState();
-      logStatus(`Index tersinkron & di-pin di Telegram (Msg #${newMsgId}).`);
+      logStatus(`Index tersinkron & di-pin di TeleNAS (Msg #${newMsgId}).`);
     } catch (err) {
       isSyncing = false;
       setSyncLamp('red', 'SYNC ERR', `Gagal menyimpan index: ${err.message}`);
       logStatus(`Gagal sync index: ${err.message}`);
-      if (!silent) alert(`Gagal menyimpan index ke Telegram: ${err.message}`);
+      if (!silent) alert(`Gagal menyimpan index ke TeleNAS: ${err.message}`);
     }
   }
 
@@ -2470,7 +2501,7 @@
       else return;
     }
     isPulling = true;
-    setSyncLamp('blue', 'PULLING...', 'Menarik index terbaru dari Telegram...');
+    setSyncLamp('blue', '...', 'Menarik index terbaru dari TeleNAS...');
     if (!silent) logStatus('Mencari index ter-pin di Telenas...');
     try {
       const chatInfo = await executeWithRateLimitRetry(() => telegramGetChatInfo());
@@ -2536,10 +2567,10 @@
       isPulling = false;
       refreshSyncLampFromState();
       const timeStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
-      logStatus(`Auto-pull 10d: ${driveData.files.length} file, ${driveData.folders.length} folder (${timeStr}).`);
+      logStatus(`${driveData.files.length} file, ${driveData.folders.length} folder`);
     } catch (err) {
       isPulling = false;
-      setSyncLamp('red', 'SYNC ERR', `Gagal memuat index: ${err.message}`);
+      setSyncLamp('red', 'ERROR', `Gagal memuat index: ${err.message}`);
       logStatus(`Gagal memuat index: ${err.message}`);
       if (!silent) alert(`Gagal menarik index: ${err.message}`);
     }
