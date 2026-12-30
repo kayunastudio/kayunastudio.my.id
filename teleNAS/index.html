@@ -2207,23 +2207,29 @@
       const saveBtn = document.getElementById('saveTenantBtn');
       if (saveBtn) saveBtn.disabled = true;
       try {
-        const { error } = await sbClient.from('telenas_tenants').upsert({
+        const rowPayload = {
           id: rec.id,
           name: rec.name,
           slug: rec.slug,
           chat_id: rec.chatId,
-          pin: rec.pin || null,
+          pin: rec.pin || '',
           expiry: rec.expiry,
           quota_mb: rec.quotaMB,
           status: rec.status,
           contact: rec.contact
-        }, { onConflict: 'id' });
+        };
+
+        const { error } = await sbClient
+          .from('telenas_tenants')
+          .upsert(rowPayload, { onConflict: 'id' });
 
         if (error) {
-          alert(`Gagal menyimpan klien ke Supabase: ${error.message}\nPastikan tabel "telenas_tenants" ada dan kebijakan RLS mengizinkan INSERT/UPDATE.`);
+          alert(`Gagal menyimpan klien ke Supabase: ${error.message}\n\nCek SQL Editor Supabase dan jalankan policy RLS untuk tabel "telenas_tenants".`);
           logStatus(`Gagal simpan ke Supabase: ${error.message}`);
           return;
         }
+        await pullTenantsFromSupabase();
+        renderTenantTable();
         logStatus(`Data klien "${name}" tersimpan di lokal & Supabase.`);
       } catch (err) {
         alert(`Gagal terhubung ke Supabase: ${err.message}`);
