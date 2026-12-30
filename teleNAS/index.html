@@ -9,6 +9,8 @@
   <!-- Pustaka preview DOCX & XLS/XLSX (dengan fallback aman jika offline) -->
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <!-- // [SUPABASE] Pustaka resmi Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #f8fafd;
@@ -59,6 +61,69 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
     button, a, select, input, .nav-item, .menu-item, .file-card, .crumb { touch-action: manipulation; }
+
+    /* // [SUPABASE] HALAMAN LOGIN PIN */
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #0b57d0 0%, #1e1f20 100%);
+      z-index: 999;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .login-overlay.hidden { display: none; }
+    .login-card {
+      background: var(--surface);
+      color: var(--text);
+      width: 100%;
+      max-width: 400px;
+      border-radius: 24px;
+      padding: 32px 26px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+    .login-logo {
+      width: 58px; height: 58px; border-radius: 16px;
+      background: linear-gradient(135deg, #1a73e8, #34a853);
+      display: grid; place-items: center; color: #fff; font-size: 1.8rem;
+      margin: 0 auto 14px;
+    }
+    .pin-dots {
+      display: flex; justify-content: center; gap: 10px; margin: 18px 0;
+    }
+    .pin-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid var(--muted); transition: all 0.15s;
+    }
+    .pin-dot.filled { background: var(--accent); border-color: var(--accent); transform: scale(1.15); }
+    .pin-input-wrap {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 12px;
+    }
+    .pin-input-wrap input {
+      flex: 1; text-align: center; font-size: 1.35rem; letter-spacing: 0.3em;
+      padding: 10px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-weight: 700;
+    }
+    .pin-keypad {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0;
+    }
+    .pin-key {
+      padding: 14px 0; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 1.15rem; font-weight: 700;
+      cursor: pointer; transition: background 0.12s, transform 0.08s;
+    }
+    .pin-key:hover { background: var(--surface-hover); }
+    .pin-key:active { transform: scale(0.95); }
+    .login-error {
+      color: var(--danger); font-size: 0.8rem; min-height: 20px; margin-bottom: 8px; font-weight: 600;
+    }
+    .login-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.78rem; color: var(--muted); margin-top: 12px;
+    }
 
     /* Top Header */
     header {
@@ -572,6 +637,53 @@
 </head>
 <body>
 
+<!-- // [SUPABASE] HALAMAN LOGIN PIN -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <div class="login-logo">☁</div>
+    <h2 style="margin-bottom:4px;">TeleNAS Drive</h2>
+    <p style="font-size:0.84rem; color:var(--muted);">Masukkan PIN untuk membuka workspace &amp; file sesuai Chat ID</p>
+
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+    </div>
+
+    <div class="pin-input-wrap">
+      <input type="password" id="loginPinInput" inputmode="numeric" maxlength="12" placeholder="••••••" autocomplete="off" />
+      <button class="btn-icon" onclick="togglePinVisibility()" title="Tampilkan/Sembunyikan PIN">👁️</button>
+    </div>
+
+    <div class="login-error" id="loginErrorMsg"></div>
+
+    <div class="pin-keypad">
+      <button class="pin-key" onclick="appendPin('1')">1</button>
+      <button class="pin-key" onclick="appendPin('2')">2</button>
+      <button class="pin-key" onclick="appendPin('3')">3</button>
+      <button class="pin-key" onclick="appendPin('4')">4</button>
+      <button class="pin-key" onclick="appendPin('5')">5</button>
+      <button class="pin-key" onclick="appendPin('6')">6</button>
+      <button class="pin-key" onclick="appendPin('7')">7</button>
+      <button class="pin-key" onclick="appendPin('8')">8</button>
+      <button class="pin-key" onclick="appendPin('9')">9</button>
+      <button class="pin-key" onclick="clearPin()" style="font-size:0.9rem; color:var(--danger);">CLR</button>
+      <button class="pin-key" onclick="appendPin('0')">0</button>
+      <button class="pin-key" onclick="backspacePin()">⌫</button>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%; justify-content:center; padding:12px; font-size:0.95rem;" id="loginSubmitBtn" onclick="submitPinLogin()">
+      🔓 Masuk Drive
+    </button>
+
+    <div class="login-meta">
+      <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+        <input type="checkbox" id="rememberSession" checked /> Ingat sesi ini
+      </label>
+      <span id="supabaseStatusTag">● Menghubungkan DB...</span>
+    </div>
+  </div>
+</div>
+
 <header>
   <div class="brand">
     <div class="brand-icon">☁</div>
@@ -594,6 +706,8 @@
     <button class="btn-icon" title="Tarik Index Terbaru dari Telegram" onclick="pullIndexFromTelegram()" id="syncPullBtn">🔄</button>
     <button class="btn-icon" title="Ganti Tema Terang / Gelap" onclick="toggleTheme()" id="themeBtn">🌙</button>
     <button class="btn-icon" title="Pengaturan Telegram & Enkripsi" onclick="openSettings()">⚙️</button>
+    <!-- // [SUPABASE] Tombol Logout / Kunci Akun -->
+    <button class="btn-icon" title="Kunci / Ganti Akun (Logout)" onclick="logoutSession()" id="logoutBtn">🔒</button>
   </div>
 </header>
 
@@ -874,6 +988,11 @@
           <label>Chat / Channel ID Klien</label>
           <input type="text" id="tnChatId" placeholder="-1009876543210" />
         </div>
+        <!-- // [SUPABASE] Kolom input PIN Login Klien -->
+        <div class="field">
+          <label>PIN Login Klien (Sinkron Chat ID)</label>
+          <input type="text" id="tnPin" placeholder="Contoh: 123456" />
+        </div>
         <div class="field">
           <label>Tanggal Kedaluwarsa Sewa</label>
           <input type="date" id="tnExpiry" />
@@ -936,6 +1055,21 @@
   // =========================================================================
   const SHARED_BOT_TOKEN = '8759431644:AAFF8T0J2xq0cZUiDgMZNm1efdwVyvaSUP4';
   const SHARED_PROXY_URL = 'https://telenas.kayunastudio.workers.dev';
+
+  // =========================================================================
+  // // [SUPABASE] KONFIGURASI DATABASE SUPABASE (WAJIB ANDA ISI)
+  // =========================================================================
+  const SUPABASE_URL = 'https://qhuijciuvgobuvilknlu.supabase.co'; // [SUPABASE] Ganti dengan URL project Anda
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFodWlqY2l1dmdvYnV2aWxrbmx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2MTUwMTQsImV4cCI6MjEwMTE5MTAxNH0.giHriDXp3Ks0VIMIh1I2Axgf4RQ-zpXTQanfz1CcCi0'; // [SUPABASE] Ganti dengan Anon Public Key Anda
+
+  const sbClient = (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('ISI_ANON_KEY'))
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
+
+  const SESSION_KEY = 'telenas_login_session_v1';
+  let loginFailCount = 0;
+  let loginLockUntil = 0;
+
   const AUTO_PULL_INTERVAL_MS = 10000;
   const MAX_RATE_LIMIT_RETRIES = 6;
 
@@ -980,6 +1114,208 @@
   let prefs = loadPrefs();
   let config = loadConfig();
   let driveData = loadIndex();
+
+  // =========================================================================
+  // // [SUPABASE] FUNGSI LOGIN PIN & SINKRONISASI SUPABASE
+  // =========================================================================
+  function updateSupabaseBadge() {
+    const el = document.getElementById('supabaseStatusTag');
+    if (!el) return;
+    if (sbClient) {
+      el.textContent = '● Supabase Terhubung';
+      el.style.color = 'var(--ok)';
+    } else {
+      el.textContent = '● Mode Lokal (Anon Key belum diisi)';
+      el.style.color = 'var(--warn)';
+    }
+  }
+
+  function syncPinDots() {
+    const val = (document.getElementById('loginPinInput')?.value || '');
+    const dots = document.querySelectorAll('#pinDots .pin-dot');
+    dots.forEach((d, idx) => d.classList.toggle('filled', idx < val.length));
+  }
+  function appendPin(num) {
+    const inp = document.getElementById('loginPinInput');
+    if (!inp || inp.value.length >= 12) return;
+    inp.value += num;
+    syncPinDots();
+  }
+  function backspacePin() {
+    const inp = document.getElementById('loginPinInput');
+    if (!inp) return;
+    inp.value = inp.value.slice(0, -1);
+    syncPinDots();
+  }
+  function clearPin() {
+    const inp = document.getElementById('loginPinInput');
+    if (!inp) return;
+    inp.value = '';
+    syncPinDots();
+  }
+  function togglePinVisibility() {
+    const inp = document.getElementById('loginPinInput');
+    if (!inp) return;
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  }
+
+  async function logLoginAttempt(tenant, status) {
+    if (!sbClient) return;
+    try {
+      await sbClient.from('telenas_login_logs').insert({
+        tenant_id: tenant ? tenant.id : null,
+        tenant_name: tenant ? tenant.name : 'Unknown',
+        chat_id: tenant ? tenant.chatId : '',
+        status
+      });
+    } catch {}
+  }
+
+  async function submitPinLogin() {
+    const errEl = document.getElementById('loginErrorMsg');
+    const btn = document.getElementById('loginSubmitBtn');
+    const now = Date.now();
+    if (now < loginLockUntil) {
+      const rem = Math.ceil((loginLockUntil - now) / 1000);
+      errEl.textContent = `Terlalu banyak percobaan. Tunggu ${rem} detik.`;
+      return;
+    }
+
+    const pin = (document.getElementById('loginPinInput').value || '').trim();
+    if (!pin) { errEl.textContent = 'Masukkan PIN terlebih dahulu.'; return; }
+
+    btn.disabled = true;
+    errEl.textContent = '';
+
+    try {
+      let matched = null;
+
+      if (sbClient) {
+        // [SUPABASE] Cari klien berdasarkan PIN di tabel telenas_tenants
+        const { data, error } = await sbClient
+          .from('telenas_tenants')
+          .select('*')
+          .eq('pin', pin)
+          .maybeSingle();
+
+        if (error) throw new Error(error.message);
+        if (data) {
+          matched = {
+            id: data.id,
+            name: data.name,
+            slug: data.slug,
+            chatId: data.chat_id,
+            pin: data.pin,
+            expiry: data.expiry || '2099-12-31',
+            quotaMB: Number(data.quota_mb || 0),
+            status: data.status || 'active',
+            contact: data.contact || 'Admin TeleNAS'
+          };
+        }
+      } else {
+        // Fallback lokal jika Supabase Anon Key belum diisi
+        matched = tenants.find(t => String(t.pin || '246998') === pin) || null;
+      }
+
+      if (!matched) {
+        loginFailCount++;
+        await logLoginAttempt(null, 'FAILED');
+        if (loginFailCount >= 5) {
+          loginLockUntil = Date.now() + 30000;
+          loginFailCount = 0;
+          errEl.textContent = 'PIN salah 5x! Login dikunci 30 detik.';
+        } else {
+          errEl.textContent = `PIN tidak ditemukan. (${loginFailCount}/5)`;
+        }
+        clearPin();
+        return;
+      }
+
+      // Sinkronkan tenant ke memori lokal & aktifkan sesuai Chat ID
+      loginFailCount = 0;
+      const idx = tenants.findIndex(t => t.id === matched.id);
+      if (idx >= 0) tenants[idx] = matched; else tenants.push(matched);
+      saveTenants();
+
+      activeTenantId = matched.id;
+      localStorage.setItem(ACTIVE_TENANT_KEY, activeTenantId);
+
+      // Simpan Chat ID otomatis ke konfigurasi aktif
+      const cfgKey = getCfgKey();
+      const prevCfg = JSON.parse(localStorage.getItem(cfgKey) || '{}');
+      localStorage.setItem(cfgKey, JSON.stringify({
+        ...prevCfg,
+        chatId: matched.chatId,
+        mode: (SHARED_BOT_TOKEN && matched.chatId) ? 'live' : (prevCfg.mode || 'sim')
+      }));
+
+      if (document.getElementById('rememberSession').checked) {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ tenantId: matched.id, chatId: matched.chatId, at: Date.now() }));
+      } else {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ tenantId: matched.id, chatId: matched.chatId, at: Date.now() }));
+      }
+
+      await logLoginAttempt(matched, 'SUCCESS');
+      config = loadConfig();
+      await pullIndexFromSupabase(); // [SUPABASE] Ambil data file sesuai Chat ID
+
+      applyConfigToUI();
+      applyRentalUI();
+      renderView();
+      syncAutoPullLoop();
+      document.getElementById('loginOverlay').classList.add('hidden');
+      clearPin();
+      logStatus(`Login berhasil: ${matched.name} (Chat ID: ${matched.chatId})`);
+    } catch (e) {
+      errEl.textContent = `Gagal verifikasi: ${e.message}`;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function logoutSession() {
+    localStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(SESSION_KEY);
+    document.getElementById('loginOverlay').classList.remove('hidden');
+    clearPin();
+    document.getElementById('loginErrorMsg').textContent = '';
+  }
+
+  async function saveIndexToSupabase() {
+    if (!sbClient || !config.chatId) return;
+    try {
+      await sbClient.from('telenas_indexes').upsert({
+        chat_id: String(config.chatId).trim(),
+        data: driveData,
+        updated_at: new Date().toISOString()
+      });
+    } catch (err) {
+      console.warn('[SUPABASE] Gagal simpan index:', err);
+    }
+  }
+
+  async function pullIndexFromSupabase() {
+    if (!sbClient || !config.chatId) {
+      driveData = loadIndex();
+      return;
+    }
+    try {
+      const { data, error } = await sbClient
+        .from('telenas_indexes')
+        .select('data')
+        .eq('chat_id', String(config.chatId).trim())
+        .maybeSingle();
+
+      if (!error && data && data.data && Array.isArray(data.data.files)) {
+        driveData = normalizeIndexData(data.data, config.chatId);
+        localStorage.setItem(getIndexKey(), JSON.stringify(driveData));
+      } else {
+        driveData = loadIndex();
+      }
+    } catch {
+      driveData = loadIndex();
+    }
+  }
 
   function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, Math.max(0, ms)));
@@ -1032,13 +1368,14 @@
     return [
       {
         id: 'default',
-        name: 'Workspace Utama (Admin)',
+        name: 'Workspace Utama (Master Admin)',
         slug: 'admin',
-        chatId: '',
+        chatId: '-1005796665117',
+        pin: '246998',
         expiry: '2099-12-31',
         quotaMB: 0,
         status: 'active',
-        contact: 'Admin TeleNAS'
+        contact: 'Master Admin TeleNAS'
       }
     ];
   }
@@ -1060,6 +1397,7 @@
           name: decoded.name,
           slug: decoded.slug || decoded.id,
           chatId: decoded.chatId || '',
+          pin: decoded.pin || '246998',
           expiry: decoded.expiry || '2099-12-31',
           quotaMB: Number(decoded.quotaMB || 0),
           status: decoded.status || 'active',
@@ -1634,6 +1972,7 @@
     document.getElementById('tnName').value = '';
     document.getElementById('tnSlug').value = '';
     document.getElementById('tnChatId').value = '';
+    document.getElementById('tnPin').value = '';
     document.getElementById('tnExpiry').value = '';
     document.getElementById('tnQuota').value = '500';
     document.getElementById('tnStatus').value = 'active';
@@ -1650,9 +1989,11 @@
     const slug = document.getElementById('tnSlug').value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
     if (!name || !slug) { alert('Nama klien dan kode/slug wajib diisi.'); return; }
     const id = slug === 'admin' ? 'default' : 't_' + slug;
+    const pinVal = (document.getElementById('tnPin')?.value || '').trim();
     const rec = {
       id, name, slug,
       chatId: document.getElementById('tnChatId').value.trim(),
+      pin: pinVal,
       expiry: document.getElementById('tnExpiry').value || '2099-12-31',
       quotaMB: Math.max(0, Number(document.getElementById('tnQuota').value || 0)),
       status: document.getElementById('tnStatus').value,
@@ -1661,6 +2002,16 @@
     const idx = tenants.findIndex(t => t.id === id);
     if (idx >= 0) tenants[idx] = rec; else tenants.push(rec);
     saveTenants(); renderTenantTable(); applyRentalUI();
+
+    // [SUPABASE] Upsert klien & PIN ke Supabase
+    if (sbClient && pinVal) {
+      sbClient.from('telenas_tenants').upsert({
+        id: rec.id, name: rec.name, slug: rec.slug,
+        chat_id: rec.chatId, pin: rec.pin, expiry: rec.expiry,
+        quota_mb: rec.quotaMB, status: rec.status, contact: rec.contact
+      }).then(() => {});
+    }
+
     logStatus(`Data klien "${name}" berhasil disimpan.`);
   }
   function editTenant(id) {
@@ -1669,6 +2020,7 @@
     document.getElementById('tnName').value = t.name;
     document.getElementById('tnSlug').value = t.slug;
     document.getElementById('tnChatId').value = t.chatId || '';
+    document.getElementById('tnPin').value = t.pin || '';
     document.getElementById('tnExpiry').value = t.expiry || '';
     document.getElementById('tnQuota').value = t.quotaMB || 0;
     document.getElementById('tnStatus').value = t.status || 'active';
@@ -1698,6 +2050,7 @@
       id: t.id, name: t.name, slug: t.slug,
       mode: (config.token && t.chatId) ? 'live' : config.mode,
       chatId: t.chatId || '',
+      pin: t.pin || '',
       autoSync: true, autoPull: true,
       expiry: t.expiry, quotaMB: t.quotaMB,
       status: t.status, contact: t.contact
@@ -1784,6 +2137,8 @@
     driveData.meta.updatedAt = Date.now();
     driveData.meta.deletedIds = driveData.meta.deletedIds || {};
     localStorage.setItem(getIndexKey(), JSON.stringify(driveData));
+    // [SUPABASE] Simpan otomatis setiap ada perubahan file/folder
+    saveIndexToSupabase();
     renderStats();
     if (!skipSync && config.mode === 'live' && config.autoSync && config.token && config.chatId) {
       hasPendingPush = true;
@@ -2413,7 +2768,6 @@
 
     const concurrency = Math.max(1, Math.min(3, Number(config.uploadConcurrency || 1)));
 
-    // Daftarkan seluruh antrean ke dock dari belakang ke depan agar urutan #1 berada di atas
     const jobsWithTask = preparedJobs.map((job, idx) => {
       const queueNum = idx + 1;
       const initStatus = idx === 0
@@ -2461,7 +2815,6 @@
     }
 
     if (concurrency === 1) {
-      // Mode satu-satu berurutan otomatis: setiap file selesai penuh sebelum file berikutnya dimulai
       for (let i = 0; i < jobsWithTask.length; i++) {
         await processJob(jobsWithTask[i]);
         if (config.mode === 'live' && i < jobsWithTask.length - 1 && !quotaExceeded) {
@@ -2561,7 +2914,6 @@
   }
 
   async function extractDroppedEntries(dataTransfer) {
-    // 1. Snapshot secara sinkron SEBELUM ada proses await (mencegah item ke-2 dst hilang)
     const fallbackFiles = Array.from((dataTransfer && dataTransfer.files) || []).map(file => ({
       file,
       relPath: file.webkitRelativePath || file.name
@@ -2614,7 +2966,6 @@
       return [];
     }
 
-    // 2. Proses semua entry yang sudah diamankan di snapshot
     const results = [];
     for (const item of snapshot) {
       if (item.type === 'entry') {
@@ -2625,7 +2976,6 @@
       }
     }
 
-    // 3. Fallback jika hasil ekstraksi kosong atau lebih sedikit dari dataTransfer.files (tanpa folder)
     const hasDirectory = snapshot.some(x => x.type === 'entry' && x.data.isDirectory);
     if (!hasDirectory && fallbackFiles.length > results.length) {
       return fallbackFiles;
@@ -3259,6 +3609,13 @@
     await uploadEntriesWithHierarchy(entries);
   });
 
+  // // [SUPABASE] Listener input PIN & status awal
+  document.getElementById('loginPinInput').addEventListener('input', syncPinDots);
+  document.getElementById('loginPinInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') submitPinLogin();
+  });
+  updateSupabaseBadge();
+
   checkLicenseFromUrl();
   config = loadConfig();
   driveData = loadIndex();
@@ -3268,6 +3625,13 @@
   updateNavButtons();
   renderView();
   syncAutoPullLoop();
+
+  // Auto-masuk jika sesi "Ingat saya" masih tersimpan
+  const savedSession = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
+  if (savedSession) {
+    document.getElementById('loginOverlay').classList.add('hidden');
+  }
+
   if (config.mode === 'live' && config.autoPull && config.token && config.chatId) {
     setTimeout(() => pullIndexFromTelegram(true), 80);
   }
