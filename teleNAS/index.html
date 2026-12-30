@@ -311,7 +311,7 @@
 
     .content-scroll { flex: 1; overflow-y: auto; padding: 12px 20px 24px; position: relative; }
     .content-scroll.dragover::after {
-      content: "Lepaskan banyak file atau folder di sini untuk mengunggah sekaligus";
+      content: "Lepaskan banyak file atau folder di sini untuk masuk antrean upload otomatis";
       position: absolute; inset: 12px;
       border: 2px dashed var(--accent);
       border-radius: 14px;
@@ -700,8 +700,8 @@
     </div>
 
     <div class="status-bar">
-      <span id="statusLog">Siap. Pilih banyak file sekaligus (Ctrl/Shift atau drag-drop) untuk mengunggah.</span>
-      <span id="storageHint">Auto-pull: 10 dtk · Alt+← / Alt+→ / Alt+↑</span>
+      <span id="statusLog">Siap. Pilih banyak file sekaligus — otomatis diunggah satu per satu berurutan.</span>
+      <span id="storageHint">Antrean otomatis · Alt+← / Alt+→ / Alt+↑</span>
     </div>
   </section>
 
@@ -788,11 +788,11 @@
         <input type="text" id="cfgChatId" placeholder="-1001234567890" onchange="saveConfig()" />
       </div>
       <div class="field">
-        <label>Jalur Upload Multi-File Sekaligus (Live Telegram)</label>
+        <label>Mode Antrean Upload Multi-File</label>
         <select id="cfgUploadConcurrency" onchange="saveConfig()">
-          <option value="2">2 File Paralel (Direkomendasikan — Aman dari Rate Limit)</option>
-          <option value="1">1 File Berurutan (Paling Aman)</option>
-          <option value="3">3 File Paralel (Lebih Cepat)</option>
+          <option value="1">1 File Berurutan — Otomatis Antri (Default / Direkomendasikan)</option>
+          <option value="2">2 File Paralel</option>
+          <option value="3">3 File Paralel</option>
         </select>
       </div>
       <div style="font-size:0.75rem; color:var(--muted); margin:-4px 0 12px; padding:8px 10px; border-radius:8px; background:var(--bg); border:1px solid var(--border);">
@@ -801,7 +801,7 @@
       <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
       <label class="check-row">
         <input type="checkbox" id="cfgAutoSync" onchange="saveConfig()" />
-        <span><strong>Auto-Sync Index ke Telenas</strong> (simpan &amp; pin setelah batch selesai)</span>
+        <span><strong>Auto-Sync Index ke Telenas</strong> (simpan &amp; pin setelah antrean selesai)</span>
       </label>
       <label class="check-row">
         <input type="checkbox" id="cfgAutoPull" onchange="saveConfig()" />
@@ -1107,7 +1107,7 @@
       mode = 'live';
     }
     const conc = Number(parsed.uploadConcurrency);
-    const uploadConcurrency = [1, 2, 3].includes(conc) ? conc : 2;
+    const uploadConcurrency = [1, 2, 3].includes(conc) ? conc : 1;
     return {
       mode,
       token,
@@ -1150,7 +1150,7 @@
       token: prevToken,
       chatId: document.getElementById('cfgChatId').value.trim(),
       proxy: prevProxy,
-      uploadConcurrency: [1, 2, 3].includes(concVal) ? concVal : 2,
+      uploadConcurrency: [1, 2, 3].includes(concVal) ? concVal : 1,
       passphrase: document.getElementById('cfgPassphrase').value,
       autoSync: document.getElementById('cfgAutoSync').checked,
       autoPull: document.getElementById('cfgAutoPull').checked,
@@ -1183,7 +1183,7 @@
   function applyConfigToUI() {
     document.getElementById('cfgMode').value = config.mode;
     document.getElementById('cfgChatId').value = config.chatId;
-    document.getElementById('cfgUploadConcurrency').value = String(config.uploadConcurrency || 2);
+    document.getElementById('cfgUploadConcurrency').value = String(config.uploadConcurrency || 1);
     document.getElementById('cfgPassphrase').value = config.passphrase;
     document.getElementById('cfgAutoSync').checked = !!config.autoSync;
     document.getElementById('cfgAutoPull').checked = !!config.autoPull;
@@ -1207,7 +1207,7 @@
   // =========================================================================
   // TRANSFER PROGRESS BAR DOCK (UPLOAD & DOWNLOAD)
   // =========================================================================
-  function createTransferTask(type, name, totalBytes = 0) {
+  function createTransferTask(type, name, totalBytes = 0, initialStatus = null) {
     const id = 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     const task = {
       id,
@@ -1216,7 +1216,7 @@
       loaded: 0,
       total: Number(totalBytes || 0),
       percent: 0,
-      statusText: type === 'upload' ? 'Menunggu antrean upload...' : 'Menyiapkan download...',
+      statusText: initialStatus || (type === 'upload' ? 'Menunggu antrean upload...' : 'Menyiapkan download...'),
       state: 'running'
     };
     transferTasks.unshift(task);
@@ -1271,8 +1271,8 @@
     if (batchStats.total > 0) {
       summaryEl.style.display = 'flex';
       summaryEl.innerHTML = `
-        <span>Batch: <strong>${batchStats.done}</strong> berhasil · <strong>${batchStats.failed}</strong> gagal / ${batchStats.total} file</span>
-        <span>${isBatchUploading ? 'Mengunggah...' : 'Selesai'}</span>
+        <span>Antrean: <strong>${batchStats.done}</strong> selesai · <strong>${batchStats.failed}</strong> gagal / ${batchStats.total} file</span>
+        <span>${isBatchUploading ? 'Berurutan otomatis...' : 'Selesai'}</span>
       `;
     } else {
       summaryEl.style.display = 'none';
@@ -1788,7 +1788,7 @@
     if (!skipSync && config.mode === 'live' && config.autoSync && config.token && config.chatId) {
       hasPendingPush = true;
       if (!isBatchUploading) scheduleCloudSync();
-      else setSyncLamp('yellow', 'BATCHING', 'Menunggu batch upload selesai sebelum push index...');
+      else setSyncLamp('yellow', 'BATCHING', 'Menunggu antrean upload selesai sebelum push index...');
     } else {
       refreshSyncLampFromState();
     }
@@ -2249,7 +2249,7 @@
   }
 
   // =========================================================================
-  // MULTI-FILE & FOLDER BATCH UPLOAD ENGINE
+  // MULTI-FILE & FOLDER SEQUENTIAL QUEUE UPLOAD ENGINE
   // =========================================================================
   function ensureFolderPath(parts, baseParentId = 'root') {
     const t = getActiveTenant();
@@ -2277,8 +2277,15 @@
     return parentId;
   }
 
-  async function uploadSingleFile(file, targetParentId, quotaContext) {
-    const task = createTransferTask('upload', file.name, file.size);
+  async function uploadSingleFile(file, targetParentId, quotaContext, existingTaskId = null) {
+    const task = existingTaskId
+      ? transferTasks.find(t => t.id === existingTaskId) || createTransferTask('upload', file.name, file.size)
+      : createTransferTask('upload', file.name, file.size);
+
+    if (existingTaskId) {
+      updateTransferTask(task.id, { state: 'running', percent: 2, statusText: 'Memulai upload...' });
+    }
+
     if (quotaContext.quotaBytes && (quotaContext.usedBytes + file.size) > quotaContext.quotaBytes) {
       updateTransferTask(task.id, { state: 'error', percent: 100, statusText: 'Dibatalkan: kuota terlampaui' });
       throw new Error(`Kuota penyimpanan klien "${quotaContext.tenantName}" penuh (${quotaContext.quotaMB} MB).`);
@@ -2354,7 +2361,7 @@
           messageId = String(data.result.message_id);
           fileId = doc ? doc.file_id : '';
           simulated = false;
-          if (totalChunks > 1 && i < totalChunks - 1) await sleep(500);
+          if (totalChunks > 1 && i < totalChunks - 1) await sleep(400);
         } else {
           const pct = Math.round(((i + 1) / totalChunks) * 95);
           updateTransferTask(task.id, {
@@ -2404,54 +2411,75 @@
       batchStats.failed = 0;
     }
 
+    const concurrency = Math.max(1, Math.min(3, Number(config.uploadConcurrency || 1)));
+
+    // Daftarkan seluruh antrean ke dock dari belakang ke depan agar urutan #1 berada di atas
+    const jobsWithTask = preparedJobs.map((job, idx) => {
+      const queueNum = idx + 1;
+      const initStatus = idx === 0
+        ? `Antrean #${queueNum}/${preparedJobs.length} — menyiapkan...`
+        : `Menunggu antrean #${queueNum}/${preparedJobs.length}...`;
+      return { ...job, queueNum, taskId: null, initStatus };
+    });
+
+    for (let i = jobsWithTask.length - 1; i >= 0; i--) {
+      const t = createTransferTask('upload', jobsWithTask[i].file.name, jobsWithTask[i].file.size, jobsWithTask[i].initStatus);
+      jobsWithTask[i].taskId = t.id;
+    }
+
     isBatchUploading = true;
     refreshSyncLampFromState();
     renderTransferDock();
 
-    const concurrency = config.mode === 'live' ? Math.max(1, Math.min(3, Number(config.uploadConcurrency || 2))) : 3;
     let cursor = 0;
     let quotaExceeded = false;
-    let uiRefreshTimer = null;
 
-    const scheduleViewRefresh = () => {
-      if (uiRefreshTimer) return;
-      uiRefreshTimer = setTimeout(() => {
-        uiRefreshTimer = null;
+    async function processJob(job) {
+      if (quotaExceeded) {
+        updateTransferTask(job.taskId, { state: 'error', percent: 100, statusText: 'Dibatalkan: kuota penuh' });
+        batchStats.failed++;
+        failedUploadQueue.push({ file: job.file, targetParentId: job.targetParentId });
+        renderTransferDock();
+        return;
+      }
+      logStatus(`Mengunggah (${job.queueNum}/${preparedJobs.length}): ${job.file.name}...`);
+      try {
+        await uploadSingleFile(job.file, job.targetParentId, quotaContext, job.taskId);
+        batchStats.done++;
         saveIndex(true);
         renderView();
-      }, 220);
-    };
-
-    async function worker() {
-      while (cursor < preparedJobs.length && !quotaExceeded) {
-        const idx = cursor++;
-        const job = preparedJobs[idx];
-        try {
-          await uploadSingleFile(job.file, job.targetParentId, quotaContext);
-          batchStats.done++;
-          logStatus(`Batch upload: ${batchStats.done + batchStats.failed}/${batchStats.total} selesai (${job.file.name}).`);
-          scheduleViewRefresh();
-        } catch (err) {
-          batchStats.failed++;
-          failedUploadQueue.push(job);
-          logStatus(`Gagal upload ${job.file.name}: ${err.message}`);
-          if (String(err.message || '').toLowerCase().includes('kuota')) {
-            quotaExceeded = true;
-          }
-          renderTransferDock();
+        logStatus(`Selesai (${job.queueNum}/${preparedJobs.length}): ${job.file.name}. Melanjutkan antrean berikutnya...`);
+      } catch (err) {
+        batchStats.failed++;
+        failedUploadQueue.push({ file: job.file, targetParentId: job.targetParentId });
+        logStatus(`Gagal (${job.queueNum}/${preparedJobs.length}) ${job.file.name}: ${err.message}`);
+        if (String(err.message || '').toLowerCase().includes('kuota')) {
+          quotaExceeded = true;
         }
-        if (config.mode === 'live' && !quotaExceeded) {
-          await sleep(180);
-        }
+        renderTransferDock();
       }
     }
 
-    const workers = Array.from({ length: Math.min(concurrency, preparedJobs.length) }, () => worker());
-    await Promise.all(workers);
-
-    if (uiRefreshTimer) {
-      clearTimeout(uiRefreshTimer);
-      uiRefreshTimer = null;
+    if (concurrency === 1) {
+      // Mode satu-satu berurutan otomatis: setiap file selesai penuh sebelum file berikutnya dimulai
+      for (let i = 0; i < jobsWithTask.length; i++) {
+        await processJob(jobsWithTask[i]);
+        if (config.mode === 'live' && i < jobsWithTask.length - 1 && !quotaExceeded) {
+          await sleep(200);
+        }
+      }
+    } else {
+      async function worker() {
+        while (cursor < jobsWithTask.length && !quotaExceeded) {
+          const idx = cursor++;
+          await processJob(jobsWithTask[idx]);
+          if (config.mode === 'live' && !quotaExceeded) {
+            await sleep(200);
+          }
+        }
+      }
+      const workers = Array.from({ length: Math.min(concurrency, jobsWithTask.length) }, () => worker());
+      await Promise.all(workers);
     }
 
     isBatchUploading = false;
@@ -2466,7 +2494,7 @@
     }
 
     renderTransferDock();
-    logStatus(`Batch selesai: ${batchStats.done} berhasil, ${batchStats.failed} gagal dari ${batchStats.total} file.`);
+    logStatus(`Antrean selesai: ${batchStats.done} berhasil, ${batchStats.failed} gagal dari ${batchStats.total} file.`);
     if (quotaExceeded) {
       alert('Sebagian file dibatalkan karena kuota penyimpanan klien penuh.');
     }
@@ -2533,15 +2561,28 @@
   }
 
   async function extractDroppedEntries(dataTransfer) {
-    const items = dataTransfer && dataTransfer.items ? Array.from(dataTransfer.items) : [];
-    const supportsEntry = items.some(it => typeof it.webkitGetAsEntry === 'function');
+    // 1. Snapshot secara sinkron SEBELUM ada proses await (mencegah item ke-2 dst hilang)
+    const fallbackFiles = Array.from((dataTransfer && dataTransfer.files) || []).map(file => ({
+      file,
+      relPath: file.webkitRelativePath || file.name
+    }));
 
-    if (!supportsEntry) {
-      return Array.from((dataTransfer && dataTransfer.files) || []).map(file => ({
-        file,
-        relPath: file.webkitRelativePath || file.name
-      }));
+    const rawItems = dataTransfer && dataTransfer.items ? Array.from(dataTransfer.items) : [];
+    const snapshot = [];
+    for (const item of rawItems) {
+      if (item.kind !== 'file') continue;
+      if (typeof item.webkitGetAsEntry === 'function') {
+        const entry = item.webkitGetAsEntry();
+        if (entry) {
+          snapshot.push({ type: 'entry', data: entry });
+          continue;
+        }
+      }
+      const f = item.getAsFile();
+      if (f) snapshot.push({ type: 'file', data: f });
     }
+
+    if (!snapshot.length) return fallbackFiles;
 
     async function traverseEntry(entry, prefix = '') {
       if (!entry) return [];
@@ -2573,19 +2614,23 @@
       return [];
     }
 
+    // 2. Proses semua entry yang sudah diamankan di snapshot
     const results = [];
-    for (const item of items) {
-      if (item.kind === 'file') {
-        const entry = item.webkitGetAsEntry();
-        if (entry) {
-          const found = await traverseEntry(entry, '');
-          results.push(...found);
-        } else {
-          const f = item.getAsFile();
-          if (f) results.push({ file: f, relPath: f.webkitRelativePath || f.name });
-        }
+    for (const item of snapshot) {
+      if (item.type === 'entry') {
+        const found = await traverseEntry(item.data, '');
+        results.push(...found);
+      } else if (item.type === 'file') {
+        results.push({ file: item.data, relPath: item.data.webkitRelativePath || item.data.name });
       }
     }
+
+    // 3. Fallback jika hasil ekstraksi kosong atau lebih sedikit dari dataTransfer.files (tanpa folder)
+    const hasDirectory = snapshot.some(x => x.type === 'entry' && x.data.isDirectory);
+    if (!hasDirectory && fallbackFiles.length > results.length) {
+      return fallbackFiles;
+    }
+
     return results;
   }
 
@@ -3200,10 +3245,15 @@
   document.getElementById('folderUploadInput').addEventListener('change', e => { uploadFiles(e.target.files); e.target.value = ''; });
   document.getElementById('galleryUploadInput').addEventListener('change', e => { uploadFiles(e.target.files); e.target.value = ''; });
   const dz = document.getElementById('dropzone');
-  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragover', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    dz.classList.add('dragover');
+  });
   dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
   dz.addEventListener('drop', async e => {
     e.preventDefault();
+    e.stopPropagation();
     dz.classList.remove('dragover');
     const entries = await extractDroppedEntries(e.dataTransfer);
     await uploadEntriesWithHierarchy(entries);
