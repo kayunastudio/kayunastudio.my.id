@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b57d0" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="/teleNAS/manifest.json" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -64,7 +65,22 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    html, body {
+      height: 100dvh;
+      width: 100vw;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
     button, a, select, input, .nav-item, .menu-item, .file-card, .crumb { touch-action: manipulation; }
 
     /* // [SUPABASE] HALAMAN LOGIN PIN */
@@ -129,6 +145,8 @@
       gap: 12px;
       background: var(--bg);
       flex-shrink: 0;
+      position: relative;
+      z-index: 45;
     }
     .brand {
       display: flex;
@@ -176,6 +194,24 @@
     .pill-warn { background: var(--warn-soft); color: var(--warn); }
     .pill-danger { background: var(--danger-soft); color: var(--danger); }
     body.dark .pill { color: var(--text); }
+
+    /* Hamburger button & dropdown (hidden on desktop, active on mobile) */
+    #mobileMenuBtn { display: none; }
+    .mobile-menu-drawer {
+      display: none;
+      position: fixed;
+      top: 112px;
+      right: 10px;
+      width: 245px;
+      max-width: calc(100vw - 20px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+      padding: 6px;
+      z-index: 220;
+    }
+    .mobile-menu-drawer.open { display: block; }
 
     /* Sync Lamp Indicator */
     .sync-lamp {
@@ -448,6 +484,7 @@
     .status-bar {
       padding: 8px 20px; border-top: 1px solid var(--border);
       font-size: 0.75rem; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; background: var(--surface);
+      flex-shrink: 0;
     }
 
     /* Transfer Progress Floating Dock */
@@ -492,7 +529,7 @@
       box-shadow: var(--shadow); min-width: 255px; padding: 6px; z-index: 40;
     }
     .menu-popover.open { display: block; }
-    .menu-item { padding: 10px 12px; border-radius: 8px; font-size: 0.86rem; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .menu-item { padding: 10px 12px; border-radius: 8px; font-size: 0.86rem; display: flex; align-items: center; gap: 10px; cursor: pointer; color: var(--text); }
     .menu-item:hover { background: var(--surface-hover); }
 
     /* Context Menu */
@@ -506,7 +543,7 @@
     /* Modals */
     .modal {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
-      justify-content: center; align-items: center; z-index: 100; padding: 16px;
+      justify-content: center; align-items: center; z-index: 120; padding: 16px;
     }
     .modal.open { display: flex; }
     .modal-card {
@@ -568,6 +605,28 @@
     .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { min-width: 540px; }
 
+    /* Standalone / APK / Fullscreen App Mode */
+    @media (display-mode: standalone), (display-mode: fullscreen) {
+      html, body {
+        height: 100dvh;
+        width: 100vw;
+        overflow: hidden;
+      }
+      .shell {
+        min-height: 0;
+        flex: 1;
+      }
+      .main-card {
+        min-height: 0;
+        flex: 1;
+        overflow: hidden;
+      }
+      .content-scroll {
+        overflow-y: auto;
+        flex: 1;
+      }
+    }
+
     @media (max-width: 960px) {
       aside { width: 210px; }
       .brand { min-width: auto; }
@@ -576,38 +635,66 @@
     }
 
     @media (max-width: 720px) {
-      body { height: auto; min-height: 100dvh; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); }
-      header {
-        height: auto; flex-wrap: wrap; padding: 10px 12px; gap: 8px;
-        position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--border);
+      html, body {
+        height: 100dvh;
+        overflow: hidden;
       }
-      .brand { font-size: 1rem; min-width: 0; flex: 1 1 140px; gap: 8px; }
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        height: auto;
+        flex-wrap: wrap;
+        padding: 8px 12px;
+        gap: 6px;
+        flex-shrink: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .brand { font-size: 1rem; min-width: 0; flex: 1 1 130px; gap: 8px; }
       .brand-icon { width: 32px; height: 32px; font-size: 1rem; }
-      .header-actions { margin-left: auto; gap: 3px; }
-      .sync-lamp { font-size: 0.68rem; padding: 4px 8px; gap: 5px; }
+      .header-actions { margin-left: auto; gap: 4px; }
+      /* Sembunyikan tombol toolbar lain di HP dan tampilkan Hamburger Menu, kecuali indikator sync */
+      .header-actions .desktop-only-action { display: none !important; }
+      #mobileMenuBtn { display: inline-flex; width: 36px; height: 36px; font-size: 1.15rem; }
+      .sync-lamp { font-size: 0.7rem; padding: 5px 9px; gap: 6px; }
       .btn-icon { width: 36px; height: 36px; font-size: 1rem; }
       .search-wrap { order: 3; width: 100%; max-width: none; }
-      .search-wrap input { height: 42px; font-size: 0.92rem; }
+      .search-wrap input { height: 40px; font-size: 0.92rem; }
 
-      .rental-banner { margin: 8px 8px 0; padding: 8px 12px; font-size: 0.78rem; flex-wrap: wrap; }
+      .rental-banner { margin: 6px 8px 0; padding: 8px 12px; font-size: 0.78rem; flex-wrap: wrap; flex-shrink: 0; }
 
-      .shell { flex-direction: column; padding: 8px; gap: 8px; overflow: visible; }
+      .shell {
+        flex-direction: column;
+        padding: 8px;
+        gap: 8px;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+      }
       aside {
         width: 100%; flex-direction: row; align-items: center; gap: 6px;
-        padding: 2px; overflow-x: auto; overflow-y: visible;
+        padding: 2px; overflow-x: auto; overflow-y: visible; flex-shrink: 0;
         -webkit-overflow-scrolling: touch; scrollbar-width: none;
       }
       aside::-webkit-scrollbar { display: none; }
       .new-btn {
-        height: 40px; padding: 0 14px; font-size: 0.84rem;
+        height: 38px; padding: 0 14px; font-size: 0.84rem;
         margin-bottom: 0; flex-shrink: 0; border-radius: 999px; gap: 6px;
       }
-      .menu-popover { position: fixed; top: 118px; left: 10px; right: 10px; min-width: 0; z-index: 120; }
-      .nav-item { padding: 8px 12px; font-size: 0.82rem; white-space: nowrap; flex-shrink: 0; gap: 6px; min-height: 38px; }
+      .menu-popover { position: fixed; top: 152px; left: 10px; right: 10px; min-width: 0; z-index: 120; }
+      .nav-item { padding: 8px 12px; font-size: 0.82rem; white-space: nowrap; flex-shrink: 0; gap: 6px; min-height: 36px; }
       .nav-badge, .storage-card { display: none; }
 
-      .main-card { border-radius: 14px; overflow: visible; min-height: 58dvh; }
-      .toolbar { padding: 8px 10px; gap: 8px; }
+      .main-card {
+        border-radius: 14px;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .toolbar { padding: 8px 10px; gap: 8px; flex-shrink: 0; }
       .breadcrumb-wrap { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
       .breadcrumb-wrap::-webkit-scrollbar { display: none; }
       .breadcrumb { font-size: 0.9rem; flex-wrap: nowrap; }
@@ -615,8 +702,8 @@
       .toolbar-right { width: 100%; justify-content: space-between; gap: 6px; }
       select.clean { flex: 1 1 105px; min-width: 0; font-size: 0.78rem; padding: 6px 8px; min-height: 36px; }
       .toolbar-right .btn-sm { min-height: 36px; padding: 6px 10px; }
-      .bulk-bar { padding: 8px 10px; }
-      .content-scroll { padding: 10px; overflow-y: visible; }
+      .bulk-bar { padding: 8px 10px; flex-shrink: 0; }
+      .content-scroll { padding: 10px; flex: 1; min-height: 0; overflow-y: auto; }
 
       .grid-view { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .file-card-top { padding: 8px; font-size: 0.78rem; gap: 4px; }
@@ -705,18 +792,28 @@
     </span>
     <span class="pill pill-ok" id="tenantPill" title="Tenant / Klien Aktif">ADMIN</span>
     <span class="pill" id="modePill">SIMULASI</span>
-    <button class="btn-icon" title="Panel Sewa & Multi-Klien (Admin)" onclick="openTenantModal()" id="tenantBtn">🏢</button>
-    <button class="btn-icon" title="Tarik Index Terbaru dari Telegram" onclick="pullIndexFromTelegram()" id="syncPullBtn">🔄</button>
-    <button class="btn-icon" title="Ganti Tema Terang / Gelap" onclick="toggleTheme()" id="themeBtn">🌙</button>
-    <button class="btn-icon" title="Pengaturan Telegram & Enkripsi" onclick="openSettings()">⚙️</button>
-    <!-- // [SUPABASE] Tombol Logout / Kunci Akun -->
-    <button class="btn-icon" title="Kunci / Ganti Akun (Logout)" onclick="logoutSession()" id="logoutBtn">🔒</button>
+    <button class="btn-icon desktop-only-action" title="Panel Sewa & Multi-Klien (Admin)" onclick="openTenantModal()" id="tenantBtn">🏢</button>
+    <button class="btn-icon desktop-only-action" title="Tarik Index Terbaru dari Telegram" onclick="pullIndexFromTelegram()" id="syncPullBtn">🔄</button>
+    <button class="btn-icon desktop-only-action" title="Ganti Tema Terang / Gelap" onclick="toggleTheme()" id="themeBtn">🌙</button>
+    <button class="btn-icon desktop-only-action" title="Pengaturan Telegram & Enkripsi" onclick="openSettings()" id="settingsBtn">⚙️</button>
+    <button class="btn-icon desktop-only-action" title="Kunci / Ganti Akun (Logout)" onclick="logoutSession()" id="logoutBtn">🔒</button>
+    <button class="btn-icon" id="mobileMenuBtn" title="Menu Navigasi" onclick="toggleMobileMenu(event)" aria-label="Menu Navigasi">☰</button>
   </div>
 </header>
 
+<!-- Mobile Hamburger Dropdown Menu -->
+<div class="mobile-menu-drawer" id="mobileMenuDrawer" onclick="event.stopPropagation()">
+  <div class="menu-item" onclick="closeMobileMenu(); pullIndexFromTelegram();">🔄 Tarik Index Terbaru</div>
+  <div class="menu-item" id="mobileTenantItem" onclick="closeMobileMenu(); openTenantModal();">🏢 Panel Sewa &amp; Klien (Admin)</div>
+  <div class="menu-item" onclick="closeMobileMenu(); toggleTheme();" id="mobileThemeItem">🌙 Ganti Tema</div>
+  <div class="menu-item" onclick="closeMobileMenu(); openSettings();">⚙️ Pengaturan</div>
+  <div class="context-sep"></div>
+  <div class="menu-item" style="color:var(--danger);" onclick="closeMobileMenu(); logoutSession();">🔒 Kunci / Ganti Akun</div>
+</div>
+
 <div class="rental-banner" id="rentalBanner">
   <span id="rentalBannerText">Status sewa aktif.</span>
-  <button class="btn btn-sm" onclick="openTenantModal()">Kelola Sewa</button>
+  <button class="btn btn-sm" id="rentalBannerManageBtn" onclick="openTenantModal()">Kelola Sewa</button>
 </div>
 
 <div class="shell">
@@ -731,7 +828,7 @@
         <div class="menu-item" onclick="closeNewMenu(); pushIndexToTelegram(false);">☁️ Simpan Index ke Telenas</div>
         <div class="menu-item" onclick="closeNewMenu(); pullIndexFromTelegram();">🔄 Muat Index dari Telenas</div>
         <div class="menu-item" onclick="closeNewMenu(); exportIndexJSON();">📤 Export Index JSON</div>
-        <div class="menu-item" onclick="closeNewMenu(); document.getElementById('importIndexInput').click();">📥 Import Index JSON</div>
+        <div class="menu-item" id="newMenuImportItem" onclick="closeNewMenu(); document.getElementById('importIndexInput').click();">📥 Import Index JSON</div>
       </div>
     </div>
 
@@ -864,7 +961,7 @@
       Akses penyimpanan TeleNAS untuk akun klien ini telah kedaluwarsa atau ditangguhkan. Silakan hubungi penyedia layanan untuk perpanjangan.
     </p>
     <div style="display:flex; flex-direction:column; gap:8px;">
-      <button class="btn btn-primary" style="justify-content:center;" onclick="unlockAdminPrompt()">🔑 Masuk Panel Admin (Perpanjang)</button>
+      <button class="btn btn-primary" style="justify-content:center;" id="lockAdminBtn" onclick="unlockAdminPrompt()">🔑 Masuk Panel Admin (Perpanjang)</button>
       <button class="btn" style="justify-content:center;" onclick="exportIndexJSON()">📤 Backup Index JSON</button>
     </div>
   </div>
@@ -901,14 +998,14 @@
       <button class="btn btn-sm" onclick="closeSettings()">✕</button>
     </div>
     <div class="modal-body" style="background:var(--surface);">
-      <div class="field">
+      <div class="field" id="cfgModeField">
         <label>Mode Penyimpanan</label>
         <select id="cfgMode" onchange="saveConfig()">
           <option value="sim">Simulasi Lokal</option>
           <option value="live">Live Telenas</option>
         </select>
       </div>
-      <div class="field">
+      <div class="field" id="cfgChatIdField">
         <label>Chat / Channel ID Klien</label>
         <input type="text" id="cfgChatId" placeholder="-1001234567890" onchange="saveConfig()" />
       </div>
@@ -932,7 +1029,7 @@
         <input type="checkbox" id="cfgAutoPull" onchange="saveConfig()" />
         <span><strong>Auto-Pull Index</strong> (tarik otomatis dari pesan ter-pin)</span>
       </label>
-      <label class="check-row">
+      <label class="check-row" id="cfgDeleteTgRow">
         <input type="checkbox" id="cfgDeleteTg" onchange="saveConfig()" />
         <span><strong>Hapus pesan di Telenas</strong> saat Hapus Permanen</span>
       </label>
@@ -946,8 +1043,8 @@
         <input type="password" id="cfgPassphrase" placeholder="Kosongkan jika tanpa enkripsi" onchange="saveConfig()" />
       </div>
       <div style="display:flex; justify-content:space-between; gap:8px; margin-top:16px;">
-        <button class="btn btn-danger btn-sm" onclick="clearAllIndex()">Reset Index</button>
-        <button class="btn btn-primary btn-sm" onclick="closeSettings()">Selesai</button>
+        <button class="btn btn-danger btn-sm" id="resetIndexBtn" onclick="clearAllIndex()">Reset Index</button>
+        <button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="closeSettings()">Selesai</button>
       </div>
     </div>
   </div>
@@ -973,16 +1070,16 @@
   </div>
 </div>
 
-<!-- Multi-Tenant Rental Manager Modal -->
+<!-- Multi-Tenant Rental Manager Modal (Admin Only) -->
 <div class="modal" id="tenantModal">
   <div class="modal-card lg">
     <div class="modal-head">
-      <span>🏢 Panel Sewa &amp; Klien TeleNAS</span>
+      <span>🏢 Panel Sewa &amp; Klien TeleNAS (Admin)</span>
       <button class="btn btn-sm" onclick="closeTenantModal()">✕ Tutup</button>
     </div>
     <div class="modal-body" style="background:var(--surface);">
       <div style="font-size:0.8rem; color:var(--muted); margin-bottom:14px; padding:10px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--border);">
-        💡 Setiap klien memiliki <strong>Chat / Channel ID masing-masing</strong>, <strong>durasi sewa</strong>, <strong>kuota (MB)</strong>, dan <strong>status</strong>.
+        💡 Setiap klien memiliki <strong>Chat / Channel ID masing-masing</strong>, <strong>PIN login</strong>, <strong>durasi sewa</strong>, <strong>kuota (MB)</strong>, dan <strong>status</strong>.
       </div>
 
       <h4 style="margin-bottom:8px;">Tambah / Edit Klien Sewa</h4>
@@ -1026,7 +1123,7 @@
         </div>
       </div>
       <div style="display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap;">
-        <button class="btn btn-primary btn-sm" onclick="saveTenantForm()">💾 Simpan Klien</button>
+        <button class="btn btn-primary btn-sm" id="saveTenantBtn" onclick="saveTenantForm()">💾 Simpan Klien</button>
         <button class="btn btn-sm" onclick="quickExtend(30)">+30 Hari (dari input)</button>
         <button class="btn btn-sm" onclick="resetTenantForm()">Bersihkan Form</button>
       </div>
@@ -1070,8 +1167,8 @@
   // =========================================================================
   // // [SUPABASE] KONFIGURASI DATABASE SUPABASE (WAJIB ANDA ISI)
   // =========================================================================
-  const SUPABASE_URL = 'https://qhuijciuvgobuvilknlu.supabase.co'; // [SUPABASE] Ganti dengan URL project Anda
-  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFodWlqY2l1dmdvYnV2aWxrbmx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2MTUwMTQsImV4cCI6MjEwMTE5MTAxNH0.giHriDXp3Ks0VIMIh1I2Axgf4RQ-zpXTQanfz1CcCi0'; // [SUPABASE] Ganti dengan Anon Public Key Anda
+  const SUPABASE_URL = 'https://qhuijciuvgobuvilknlu.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFodWlqY2l1dmdvYnV2aWxrbmx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2MTUwMTQsImV4cCI6MjEwMTE5MTAxNH0.giHriDXp3Ks0VIMIh1I2Axgf4RQ-zpXTQanfz1CcCi0';
 
   const sbClient = (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('ISI_ANON_KEY'))
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -1127,6 +1224,66 @@
   let driveData = loadIndex();
 
   // =========================================================================
+  // HAK AKSES ADMIN VS KLIEN
+  // =========================================================================
+  function isAdminUser() {
+    const t = getActiveTenant();
+    return activeTenantId === 'default' || (t && (t.id === 'default' || t.slug === 'admin'));
+  }
+
+  function applyRoleVisibility() {
+    const admin = isAdminUser();
+    const showTenantBtn = admin && !isLicenseLockedMode;
+    const tenantBtn = document.getElementById('tenantBtn');
+    if (tenantBtn) tenantBtn.style.display = showTenantBtn ? 'inline-flex' : 'none';
+
+    const mobileTenantItem = document.getElementById('mobileTenantItem');
+    if (mobileTenantItem) mobileTenantItem.style.display = showTenantBtn ? 'flex' : 'none';
+
+    const bannerManageBtn = document.getElementById('rentalBannerManageBtn');
+    if (bannerManageBtn) bannerManageBtn.style.display = admin ? 'inline-flex' : 'none';
+
+    const lockAdminBtn = document.getElementById('lockAdminBtn');
+    if (lockAdminBtn) lockAdminBtn.style.display = admin ? 'inline-flex' : 'none';
+
+    const cfgModeField = document.getElementById('cfgModeField');
+    if (cfgModeField) cfgModeField.style.display = admin ? 'block' : 'none';
+
+    const cfgChatIdField = document.getElementById('cfgChatIdField');
+    if (cfgChatIdField) cfgChatIdField.style.display = admin ? 'block' : 'none';
+
+    const cfgDeleteTgRow = document.getElementById('cfgDeleteTgRow');
+    if (cfgDeleteTgRow) cfgDeleteTgRow.style.display = admin ? 'flex' : 'none';
+
+    const resetIndexBtn = document.getElementById('resetIndexBtn');
+    if (resetIndexBtn) resetIndexBtn.style.display = admin ? 'inline-flex' : 'none';
+
+    const newMenuImportItem = document.getElementById('newMenuImportItem');
+    if (newMenuImportItem) newMenuImportItem.style.display = admin ? 'flex' : 'none';
+  }
+
+  // =========================================================================
+  // MOBILE HAMBURGER MENU
+  // =========================================================================
+  function toggleMobileMenu(e) {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    closeNewMenu();
+    closeContextMenu();
+    const drawer = document.getElementById('mobileMenuDrawer');
+    if (!drawer) return;
+    const header = document.querySelector('header');
+    if (header) {
+      const rect = header.getBoundingClientRect();
+      drawer.style.top = Math.max(56, Math.round(rect.bottom + 6)) + 'px';
+    }
+    drawer.classList.toggle('open');
+  }
+  function closeMobileMenu() {
+    const drawer = document.getElementById('mobileMenuDrawer');
+    if (drawer) drawer.classList.remove('open');
+  }
+
+  // =========================================================================
   // // [SUPABASE] FUNGSI LOGIN PIN & SINKRONISASI SUPABASE
   // =========================================================================
   function updateSupabaseBadge() {
@@ -1146,7 +1303,7 @@
     const dots = document.querySelectorAll('#pinDots .pin-dot');
     dots.forEach((d, idx) => d.classList.toggle('filled', idx < val.length));
   }
-    function clearPin() {
+  function clearPin() {
     const inp = document.getElementById('loginPinInput');
     if (!inp) return;
     inp.value = '';
@@ -1170,6 +1327,35 @@
     } catch {}
   }
 
+  async function pullTenantsFromSupabase() {
+    if (!sbClient) return;
+    try {
+      const { data, error } = await sbClient
+        .from('telenas_tenants')
+        .select('*');
+      if (error || !Array.isArray(data) || !data.length) return;
+      const mapped = data.map(row => ({
+        id: row.id,
+        name: row.name,
+        slug: row.slug,
+        chatId: row.chat_id || '',
+        pin: row.pin || '',
+        expiry: row.expiry || '2099-12-31',
+        quotaMB: Number(row.quota_mb || 0),
+        status: row.status || 'active',
+        contact: row.contact || 'Admin TeleNAS'
+      }));
+      const byId = new Map(tenants.map(t => [t.id, t]));
+      for (const m of mapped) {
+        byId.set(m.id, { ...(byId.get(m.id) || {}), ...m });
+      }
+      tenants = Array.from(byId.values());
+      saveTenants();
+    } catch (err) {
+      console.warn('[SUPABASE] Gagal memuat daftar klien:', err);
+    }
+  }
+
   async function submitPinLogin() {
     const errEl = document.getElementById('loginErrorMsg');
     const btn = document.getElementById('loginSubmitBtn');
@@ -1190,7 +1376,6 @@
       let matched = null;
 
       if (sbClient) {
-        // [SUPABASE] Cari klien berdasarkan PIN di tabel telenas_tenants
         const { data, error } = await sbClient
           .from('telenas_tenants')
           .select('*')
@@ -1211,8 +1396,9 @@
             contact: data.contact || 'Admin TeleNAS'
           };
         }
-      } else {
-        // Fallback lokal jika Supabase Anon Key belum diisi
+      }
+
+      if (!matched) {
         matched = tenants.find(t => String(t.pin || '246998') === pin) || null;
       }
 
@@ -1230,7 +1416,6 @@
         return;
       }
 
-      // Sinkronkan tenant ke memori lokal & aktifkan sesuai Chat ID
       loginFailCount = 0;
       const idx = tenants.findIndex(t => t.id === matched.id);
       if (idx >= 0) tenants[idx] = matched; else tenants.push(matched);
@@ -1239,7 +1424,6 @@
       activeTenantId = matched.id;
       localStorage.setItem(ACTIVE_TENANT_KEY, activeTenantId);
 
-      // Simpan Chat ID otomatis ke konfigurasi aktif
       const cfgKey = getCfgKey();
       const prevCfg = JSON.parse(localStorage.getItem(cfgKey) || '{}');
       localStorage.setItem(cfgKey, JSON.stringify({
@@ -1256,10 +1440,11 @@
 
       await logLoginAttempt(matched, 'SUCCESS');
       config = loadConfig();
-      await pullIndexFromSupabase(); // [SUPABASE] Ambil data file sesuai Chat ID
+      await pullIndexFromSupabase();
 
       applyConfigToUI();
       applyRentalUI();
+      applyRoleVisibility();
       renderView();
       syncAutoPullLoop();
       document.getElementById('loginOverlay').classList.add('hidden');
@@ -1283,11 +1468,12 @@
   async function saveIndexToSupabase() {
     if (!sbClient || !config.chatId) return;
     try {
-      await sbClient.from('telenas_indexes').upsert({
+      const { error } = await sbClient.from('telenas_indexes').upsert({
         chat_id: String(config.chatId).trim(),
         data: driveData,
         updated_at: new Date().toISOString()
       });
+      if (error) console.warn('[SUPABASE] Error upsert index:', error.message);
     } catch (err) {
       console.warn('[SUPABASE] Gagal simpan index:', err);
     }
@@ -1482,16 +1668,23 @@
     const prevToken = resolveSharedToken((config && config.token) || '');
     const prevProxy = resolveSharedProxy((config && config.proxy) || '');
     const concVal = Number(document.getElementById('cfgUploadConcurrency').value);
+    const prevSaved = (() => {
+      try { return JSON.parse(localStorage.getItem(getCfgKey()) || '{}'); } catch { return {}; }
+    })();
+    const nextMode = isAdminUser() ? document.getElementById('cfgMode').value : (prevSaved.mode || config.mode);
+    const nextChatId = isAdminUser() ? document.getElementById('cfgChatId').value.trim() : (prevSaved.chatId || config.chatId);
+    const nextDeleteTg = isAdminUser() ? document.getElementById('cfgDeleteTg').checked : !!prevSaved.deleteTg;
+
     config = {
-      mode: document.getElementById('cfgMode').value,
+      mode: nextMode,
       token: prevToken,
-      chatId: document.getElementById('cfgChatId').value.trim(),
+      chatId: nextChatId,
       proxy: prevProxy,
       uploadConcurrency: [1, 2, 3].includes(concVal) ? concVal : 1,
       passphrase: document.getElementById('cfgPassphrase').value,
       autoSync: document.getElementById('cfgAutoSync').checked,
       autoPull: document.getElementById('cfgAutoPull').checked,
-      deleteTg: document.getElementById('cfgDeleteTg').checked
+      deleteTg: nextDeleteTg
     };
     localStorage.setItem(getCfgKey(), JSON.stringify({
       mode: config.mode,
@@ -1503,7 +1696,7 @@
       deleteTg: config.deleteTg
     }));
     const t = getActiveTenant();
-    if (t) {
+    if (t && isAdminUser()) {
       t.chatId = config.chatId;
       saveTenants();
     }
@@ -1932,7 +2125,7 @@
     }
 
     document.getElementById('newBtn').disabled = state.readonly;
-    document.getElementById('tenantBtn').style.display = isLicenseLockedMode ? 'none' : 'inline-flex';
+    applyRoleVisibility();
   }
 
   function ensureWriteAllowed() {
@@ -1945,24 +2138,31 @@
   }
 
   function unlockAdminPrompt() {
+    if (!isAdminUser()) { alert('Akses khusus Admin.'); return; }
     const pin = localStorage.getItem(ADMIN_PIN_KEY) || '';
     if (pin) { const input = prompt('Masukkan PIN Admin:'); if (input !== pin) { alert('PIN salah.'); return; } }
     document.getElementById('lockScreen').classList.remove('open');
     openTenantModal(true);
   }
 
-  function openTenantModal(skipPin = false) {
+  async function openTenantModal(skipPin = false) {
+    if (!isAdminUser()) {
+      alert('Panel Sewa & Klien hanya tersedia untuk Admin.');
+      return;
+    }
     const pin = localStorage.getItem(ADMIN_PIN_KEY) || '';
     if (!skipPin && pin && activeTenantId !== 'default') {
       const input = prompt('Masukkan PIN Admin untuk membuka Panel Sewa:');
       if (input !== pin) { alert('PIN salah.'); return; }
     }
     document.getElementById('adminPinInput').value = pin;
+    await pullTenantsFromSupabase();
     renderTenantTable();
     document.getElementById('tenantModal').classList.add('open');
   }
   function closeTenantModal() { document.getElementById('tenantModal').classList.remove('open'); }
   function saveAdminPin() {
+    if (!isAdminUser()) { alert('Akses khusus Admin.'); return; }
     const pin = document.getElementById('adminPinInput').value.trim();
     localStorage.setItem(ADMIN_PIN_KEY, pin);
     alert(pin ? 'PIN Admin berhasil disimpan.' : 'PIN Admin dihapus.');
@@ -1983,7 +2183,8 @@
     base.setDate(base.getDate() + days);
     el.value = base.toISOString().slice(0, 10);
   }
-  function saveTenantForm() {
+  async function saveTenantForm() {
+    if (!isAdminUser()) { alert('Akses khusus Admin.'); return; }
     const name = document.getElementById('tnName').value.trim();
     const slug = document.getElementById('tnSlug').value.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
     if (!name || !slug) { alert('Nama klien dan kode/slug wajib diisi.'); return; }
@@ -2002,16 +2203,38 @@
     if (idx >= 0) tenants[idx] = rec; else tenants.push(rec);
     saveTenants(); renderTenantTable(); applyRentalUI();
 
-    // [SUPABASE] Upsert klien & PIN ke Supabase
-    if (sbClient && pinVal) {
-      sbClient.from('telenas_tenants').upsert({
-        id: rec.id, name: rec.name, slug: rec.slug,
-        chat_id: rec.chatId, pin: rec.pin, expiry: rec.expiry,
-        quota_mb: rec.quotaMB, status: rec.status, contact: rec.contact
-      }).then(() => {});
-    }
+    if (sbClient) {
+      const saveBtn = document.getElementById('saveTenantBtn');
+      if (saveBtn) saveBtn.disabled = true;
+      try {
+        const { error } = await sbClient.from('telenas_tenants').upsert({
+          id: rec.id,
+          name: rec.name,
+          slug: rec.slug,
+          chat_id: rec.chatId,
+          pin: rec.pin || null,
+          expiry: rec.expiry,
+          quota_mb: rec.quotaMB,
+          status: rec.status,
+          contact: rec.contact
+        }, { onConflict: 'id' });
 
-    logStatus(`Data klien "${name}" berhasil disimpan.`);
+        if (error) {
+          alert(`Gagal menyimpan klien ke Supabase: ${error.message}\nPastikan tabel "telenas_tenants" ada dan kebijakan RLS mengizinkan INSERT/UPDATE.`);
+          logStatus(`Gagal simpan ke Supabase: ${error.message}`);
+          return;
+        }
+        logStatus(`Data klien "${name}" tersimpan di lokal & Supabase.`);
+      } catch (err) {
+        alert(`Gagal terhubung ke Supabase: ${err.message}`);
+        logStatus(`Error Supabase: ${err.message}`);
+        return;
+      } finally {
+        if (saveBtn) saveBtn.disabled = false;
+      }
+    } else {
+      logStatus(`Data klien "${name}" tersimpan lokal (Supabase belum terkonfigurasi).`);
+    }
   }
   function editTenant(id) {
     const t = tenants.find(x => x.id === id);
@@ -2038,7 +2261,7 @@
     currentFolderId = 'root'; currentView = 'my-drive';
     navHistory = [{ view: 'my-drive', folderId: 'root' }]; historyIndex = 0;
     selectedItem = null;
-    applyConfigToUI(); applyRentalUI(); renderView(); closeTenantModal(); syncAutoPullLoop();
+    applyConfigToUI(); applyRentalUI(); applyRoleVisibility(); renderView(); closeTenantModal(); syncAutoPullLoop();
     logStatus(`Beralih ke workspace: ${getActiveTenant().name}`);
     if (config.mode === 'live' && config.autoPull && config.token && config.chatId) pullIndexFromTelegram(true);
   }
@@ -2060,11 +2283,15 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(() => logStatus(`Link lisensi untuk "${t.name}" disalin.`));
     else prompt('Salin link lisensi berikut:', link);
   }
-  function deleteTenant(id) {
+  async function deleteTenant(id) {
+    if (!isAdminUser()) { alert('Akses khusus Admin.'); return; }
     if (id === 'default') { alert('Workspace Admin utama tidak dapat dihapus.'); return; }
     if (!confirm('Hapus profil klien ini dari daftar?')) return;
     tenants = tenants.filter(t => t.id !== id);
     saveTenants();
+    if (sbClient) {
+      try { await sbClient.from('telenas_tenants').delete().eq('id', id); } catch {}
+    }
     if (activeTenantId === id) switchTenant('default'); else renderTenantTable();
   }
   function renderTenantTable() {
@@ -2136,7 +2363,6 @@
     driveData.meta.updatedAt = Date.now();
     driveData.meta.deletedIds = driveData.meta.deletedIds || {};
     localStorage.setItem(getIndexKey(), JSON.stringify(driveData));
-    // [SUPABASE] Simpan otomatis setiap ada perubahan file/folder
     saveIndexToSupabase();
     renderStats();
     if (!skipSync && config.mode === 'live' && config.autoSync && config.token && config.chatId) {
@@ -2257,18 +2483,21 @@
   function applyTheme() {
     document.body.classList.toggle('dark', prefs.dark);
     document.getElementById('themeBtn').textContent = prefs.dark ? '☀️' : '🌙';
+    const mobTheme = document.getElementById('mobileThemeItem');
+    if (mobTheme) mobTheme.textContent = prefs.dark ? '☀️ Tema Terang' : '🌙 Tema Gelap';
     document.getElementById('layoutToggleBtn').textContent = prefs.layout === 'grid' ? '☰ List' : '▦ Grid';
   }
   function toggleTheme() { prefs.dark = !prefs.dark; savePrefs(); applyTheme(); }
   function toggleLayout() { prefs.layout = prefs.layout === 'grid' ? 'list' : 'grid'; savePrefs(); applyTheme(); renderView(); }
   function toggleDetails() { document.getElementById('detailsDrawer').classList.toggle('open'); renderDetails(); }
-  function toggleNewMenu(e) { e.stopPropagation(); closeContextMenu(); document.getElementById('newMenu').classList.toggle('open'); }
+  function toggleNewMenu(e) { e.stopPropagation(); closeContextMenu(); closeMobileMenu(); document.getElementById('newMenu').classList.toggle('open'); }
   function closeNewMenu() { document.getElementById('newMenu').classList.remove('open'); }
 
   function closeContextMenu() { document.getElementById('contextMenu').classList.remove('open'); }
   function openContextMenu(kind, id, e) {
     if (e) { e.preventDefault(); e.stopPropagation(); }
     closeNewMenu();
+    closeMobileMenu();
     selectItem(kind, id);
     const list = kind === 'folder' ? driveData.folders : driveData.files;
     const item = list.find(x => x.id === id);
@@ -2315,9 +2544,9 @@
     menu.style.top = Math.max(8, y) + 'px';
     menu.classList.add('open');
   }
-  document.addEventListener('click', () => { closeNewMenu(); closeContextMenu(); });
+  document.addEventListener('click', () => { closeNewMenu(); closeContextMenu(); closeMobileMenu(); });
 
-  function openSettings() { document.getElementById('settingsModal').classList.add('open'); }
+  function openSettings() { applyRoleVisibility(); document.getElementById('settingsModal').classList.add('open'); }
   function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
 
   async function deriveKey(passphrase, salt) {
@@ -2571,7 +2800,6 @@
       }
       isPulling = false;
       refreshSyncLampFromState();
-      const timeStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
       logStatus(`${driveData.files.length} file, ${driveData.folders.length} folder`);
     } catch (err) {
       isPulling = false;
@@ -3377,6 +3605,7 @@
     URL.revokeObjectURL(url);
   }
   document.getElementById('importIndexInput').addEventListener('change', async (e) => {
+    if (!isAdminUser()) { alert('Akses khusus Admin.'); e.target.value = ''; return; }
     if (!ensureWriteAllowed()) { e.target.value = ''; return; }
     const file = e.target.files[0]; if (!file) return;
     try {
@@ -3390,6 +3619,7 @@
     e.target.value = '';
   });
   function clearAllIndex() {
+    if (!isAdminUser()) { alert('Akses khusus Admin.'); return; }
     if (!ensureWriteAllowed()) return;
     if (!confirm('Reset seluruh index folder & file?')) return;
     const deletedIds = { ...((driveData.meta && driveData.meta.deletedIds) || {}) };
@@ -3621,6 +3851,7 @@
   applyConfigToUI();
   applyTheme();
   applyRentalUI();
+  applyRoleVisibility();
   updateNavButtons();
   renderView();
   syncAutoPullLoop();
@@ -3629,6 +3860,10 @@
   const savedSession = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
   if (savedSession) {
     document.getElementById('loginOverlay').classList.add('hidden');
+    pullTenantsFromSupabase().then(() => {
+      applyRentalUI();
+      applyRoleVisibility();
+    });
   }
 
   if (config.mode === 'live' && config.autoPull && config.token && config.chatId) {
