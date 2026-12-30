@@ -107,16 +107,6 @@
       padding: 10px; border-radius: 12px; border: 1px solid var(--border);
       background: var(--bg); color: var(--text); font-weight: 700;
     }
-    .pin-keypad {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0;
-    }
-    .pin-key {
-      padding: 14px 0; border-radius: 12px; border: 1px solid var(--border);
-      background: var(--bg); color: var(--text); font-size: 1.15rem; font-weight: 700;
-      cursor: pointer; transition: background 0.12s, transform 0.08s;
-    }
-    .pin-key:hover { background: var(--surface-hover); }
-    .pin-key:active { transform: scale(0.95); }
     .login-error {
       color: var(--danger); font-size: 0.8rem; min-height: 20px; margin-bottom: 8px; font-weight: 600;
     }
@@ -642,7 +632,7 @@
   <div class="login-card">
     <div class="login-logo">☁</div>
     <h2 style="margin-bottom:4px;">TeleNAS Drive</h2>
-    <p style="font-size:0.84rem; color:var(--muted);">Masukkan PIN untuk membuka workspace &amp; file sesuai Chat ID</p>
+    <p style="font-size:0.84rem; color:var(--muted);">Masukkan PIN</p>
 
     <div class="pin-dots" id="pinDots">
       <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
@@ -656,23 +646,8 @@
 
     <div class="login-error" id="loginErrorMsg"></div>
 
-    <div class="pin-keypad">
-      <button class="pin-key" onclick="appendPin('1')">1</button>
-      <button class="pin-key" onclick="appendPin('2')">2</button>
-      <button class="pin-key" onclick="appendPin('3')">3</button>
-      <button class="pin-key" onclick="appendPin('4')">4</button>
-      <button class="pin-key" onclick="appendPin('5')">5</button>
-      <button class="pin-key" onclick="appendPin('6')">6</button>
-      <button class="pin-key" onclick="appendPin('7')">7</button>
-      <button class="pin-key" onclick="appendPin('8')">8</button>
-      <button class="pin-key" onclick="appendPin('9')">9</button>
-      <button class="pin-key" onclick="clearPin()" style="font-size:0.9rem; color:var(--danger);">CLR</button>
-      <button class="pin-key" onclick="appendPin('0')">0</button>
-      <button class="pin-key" onclick="backspacePin()">⌫</button>
-    </div>
-
     <button class="btn btn-primary" style="width:100%; justify-content:center; padding:12px; font-size:0.95rem;" id="loginSubmitBtn" onclick="submitPinLogin()">
-      🔓 Masuk Drive
+      Masuk Drive
     </button>
 
     <div class="login-meta">
@@ -1122,7 +1097,7 @@
     const el = document.getElementById('supabaseStatusTag');
     if (!el) return;
     if (sbClient) {
-      el.textContent = '● Supabase Terhubung';
+      el.textContent = '● Terhubung';
       el.style.color = 'var(--ok)';
     } else {
       el.textContent = '● Mode Lokal (Anon Key belum diisi)';
@@ -1135,19 +1110,7 @@
     const dots = document.querySelectorAll('#pinDots .pin-dot');
     dots.forEach((d, idx) => d.classList.toggle('filled', idx < val.length));
   }
-  function appendPin(num) {
-    const inp = document.getElementById('loginPinInput');
-    if (!inp || inp.value.length >= 12) return;
-    inp.value += num;
-    syncPinDots();
-  }
-  function backspacePin() {
-    const inp = document.getElementById('loginPinInput');
-    if (!inp) return;
-    inp.value = inp.value.slice(0, -1);
-    syncPinDots();
-  }
-  function clearPin() {
+    function clearPin() {
     const inp = document.getElementById('loginPinInput');
     if (!inp) return;
     inp.value = '';
