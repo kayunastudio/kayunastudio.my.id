@@ -12,10 +12,8 @@
   <link rel="apple-touch-icon" href="/teleNAS/icontelenas-192.png" />
   <link rel="preconnect" href="https://api.telegram.org" crossorigin />
   <title>TeleNAS Drive</title>
-  <!-- Pustaka preview DOCX & XLS/XLSX (dengan fallback aman jika offline) -->
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
-  <!-- // [SUPABASE] Pustaka resmi Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -83,7 +81,7 @@
     }
     button, a, select, input, .nav-item, .menu-item, .file-card, .crumb { touch-action: manipulation; }
 
-    /* // [SUPABASE] HALAMAN LOGIN PIN */
+    /* HALAMAN LOGIN PIN */
     .login-overlay {
       position: fixed;
       inset: 0;
@@ -195,7 +193,6 @@
     .pill-danger { background: var(--danger-soft); color: var(--danger); }
     body.dark .pill { color: var(--text); }
 
-    /* Hamburger button & dropdown (hidden on desktop, active on mobile) */
     #mobileMenuBtn { display: none; }
     .mobile-menu-drawer {
       display: none;
@@ -308,15 +305,9 @@
       stroke-linejoin: round;
       display: block;
     }
-    .nav-controls .btn-icon:disabled {
-      opacity: 0.38;
-    }
-    body.dark .nav-controls .btn-icon {
-      color: #e8eaed;
-    }
-    body.dark .nav-controls .btn-icon:disabled {
-      opacity: 0.4;
-    }
+    .nav-controls .btn-icon:disabled { opacity: 0.38; }
+    body.dark .nav-controls .btn-icon { color: #e8eaed; }
+    body.dark .nav-controls .btn-icon:disabled { opacity: 0.4; }
 
     /* Main Shell */
     .shell { display: flex; flex: 1; min-height: 0; padding: 0 12px 12px 12px; gap: 12px; }
@@ -327,7 +318,7 @@
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       padding: 4px 4px 12px 4px;
       overflow-y: auto;
     }
@@ -361,6 +352,7 @@
     .nav-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
     body.dark .nav-item.active { color: #e8eaed; }
     .nav-badge { margin-left: auto; font-size: 0.72rem; color: var(--muted); }
+    .nav-sep { height: 1px; background: var(--border); margin: 4px 10px; }
     .storage-card {
       margin-top: auto;
       padding: 14px;
@@ -461,7 +453,7 @@
       height: 110px; display: grid; place-items: center; background: var(--surface);
       font-size: 2.4rem; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); overflow: hidden;
     }
-    .file-card-meta { padding: 8px 12px; font-size: 0.72rem; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+    .file-card-meta { padding: 8px 12px; font-size: 0.72rem; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap; }
 
     /* List Table View */
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
@@ -478,6 +470,7 @@
     .badge-enc { background: var(--warn-soft); color: var(--warn); }
     .badge-sim { background: var(--surface-hover); color: var(--muted); }
     .badge-live { background: var(--ok-soft); color: var(--ok); }
+    .badge-share { background: var(--info-soft); color: var(--info); }
     .row-actions { display: flex; gap: 4px; justify-content: flex-end; align-items: center; flex-wrap: nowrap; }
 
     /* Status Bar */
@@ -535,7 +528,7 @@
     /* Context Menu */
     .context-menu {
       display: none; position: fixed; background: var(--surface); border: 1px solid var(--border);
-      border-radius: 12px; box-shadow: var(--shadow); min-width: 215px; padding: 6px; z-index: 200;
+      border-radius: 12px; box-shadow: var(--shadow); min-width: 225px; padding: 6px; z-index: 200;
     }
     .context-menu.open { display: block; }
     .context-sep { height: 1px; background: var(--border); margin: 4px 8px; }
@@ -587,6 +580,29 @@
     .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; margin-bottom: 10px; cursor: pointer; min-height: 32px; }
     .check-row input { width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; }
 
+    .share-box {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .share-link-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .share-link-row input {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.82rem;
+    }
+
     /* Rental Lock Overlay */
     .lock-screen {
       display: none; position: fixed; inset: 0; background: var(--bg);
@@ -605,26 +621,11 @@
     .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { min-width: 540px; }
 
-    /* Standalone / APK / Fullscreen App Mode */
     @media (display-mode: standalone), (display-mode: fullscreen) {
-      html, body {
-        height: 100dvh;
-        width: 100vw;
-        overflow: hidden;
-      }
-      .shell {
-        min-height: 0;
-        flex: 1;
-      }
-      .main-card {
-        min-height: 0;
-        flex: 1;
-        overflow: hidden;
-      }
-      .content-scroll {
-        overflow-y: auto;
-        flex: 1;
-      }
+      html, body { height: 100dvh; width: 100vw; overflow: hidden; }
+      .shell { min-height: 0; flex: 1; }
+      .main-card { min-height: 0; flex: 1; overflow: hidden; }
+      .content-scroll { overflow-y: auto; flex: 1; }
     }
 
     @media (max-width: 960px) {
@@ -635,26 +636,15 @@
     }
 
     @media (max-width: 720px) {
-      html, body {
-        height: 100dvh;
-        overflow: hidden;
-      }
-      body {
-        display: flex;
-        flex-direction: column;
-      }
+      html, body { height: 100dvh; overflow: hidden; }
+      body { display: flex; flex-direction: column; }
       header {
-        height: auto;
-        flex-wrap: wrap;
-        padding: 8px 12px;
-        gap: 6px;
-        flex-shrink: 0;
-        border-bottom: 1px solid var(--border);
+        height: auto; flex-wrap: wrap; padding: 8px 12px; gap: 6px;
+        flex-shrink: 0; border-bottom: 1px solid var(--border);
       }
       .brand { font-size: 1rem; min-width: 0; flex: 1 1 130px; gap: 8px; }
       .brand-icon { width: 32px; height: 32px; font-size: 1rem; }
       .header-actions { margin-left: auto; gap: 4px; }
-      /* Sembunyikan tombol toolbar lain di HP dan tampilkan Hamburger Menu, kecuali indikator sync */
       .header-actions .desktop-only-action { display: none !important; }
       #mobileMenuBtn { display: inline-flex; width: 36px; height: 36px; font-size: 1.15rem; }
       .sync-lamp { font-size: 0.7rem; padding: 5px 9px; gap: 6px; }
@@ -665,12 +655,8 @@
       .rental-banner { margin: 6px 8px 0; padding: 8px 12px; font-size: 0.78rem; flex-wrap: wrap; flex-shrink: 0; }
 
       .shell {
-        flex-direction: column;
-        padding: 8px;
-        gap: 8px;
-        flex: 1;
-        min-height: 0;
-        overflow: hidden;
+        flex-direction: column; padding: 8px; gap: 8px;
+        flex: 1; min-height: 0; overflow: hidden;
       }
       aside {
         width: 100%; flex-direction: row; align-items: center; gap: 6px;
@@ -684,16 +670,9 @@
       }
       .menu-popover { position: fixed; top: 152px; left: 10px; right: 10px; min-width: 0; z-index: 120; }
       .nav-item { padding: 8px 12px; font-size: 0.82rem; white-space: nowrap; flex-shrink: 0; gap: 6px; min-height: 36px; }
-      .nav-badge, .storage-card { display: none; }
+      .nav-badge, .nav-sep, .storage-card { display: none; }
 
-      .main-card {
-        border-radius: 14px;
-        flex: 1;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
+      .main-card { border-radius: 14px; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
       .toolbar { padding: 8px 10px; gap: 8px; flex-shrink: 0; }
       .breadcrumb-wrap { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
       .breadcrumb-wrap::-webkit-scrollbar { display: none; }
@@ -742,7 +721,7 @@
 </head>
 <body>
 
-<!-- // [SUPABASE] HALAMAN LOGIN PIN -->
+<!-- HALAMAN LOGIN PIN -->
 <div class="login-overlay" id="loginOverlay">
   <div class="login-card">
     <div class="login-logo">☁</div>
@@ -801,9 +780,10 @@
   </div>
 </header>
 
-<!-- Mobile Hamburger Dropdown Menu -->
 <div class="mobile-menu-drawer" id="mobileMenuDrawer" onclick="event.stopPropagation()">
   <div class="menu-item" onclick="closeMobileMenu(); pullIndexFromTelegram();">🔄 Tarik Index Terbaru</div>
+  <div class="menu-item" onclick="closeMobileMenu(); openCloudSyncModal('gdrive');">📂 Google Drive Sync</div>
+  <div class="menu-item" onclick="closeMobileMenu(); openCloudSyncModal('onedrive');">☁️ OneDrive Sync</div>
   <div class="menu-item" id="mobileTenantItem" onclick="closeMobileMenu(); openTenantModal();">🏢 Panel Sewa &amp; Klien (Admin)</div>
   <div class="menu-item" onclick="closeMobileMenu(); toggleTheme();" id="mobileThemeItem">🌙 Ganti Tema</div>
   <div class="menu-item" onclick="closeMobileMenu(); openSettings();">⚙️ Pengaturan</div>
@@ -824,7 +804,7 @@
         <div class="menu-item" onclick="closeNewMenu(); createFolder();">📁 Folder baru</div>
         <div class="menu-item" onclick="closeNewMenu(); document.getElementById('fileUploadInput').click();">⬆️ Upload file</div>
         <div class="menu-item" onclick="closeNewMenu(); document.getElementById('folderUploadInput').click();">🗂️ Upload folder</div>
-        <div class="menu-item" onclick="closeNewMenu(); document.getElementById('galleryUploadInput').click();">🖼️ Upload dari geleri</div>
+        <div class="menu-item" onclick="closeNewMenu(); document.getElementById('galleryUploadInput').click();">🖼️ Upload dari galeri</div>
         <div class="menu-item" onclick="closeNewMenu(); pushIndexToTelegram(false);">☁️ Simpan Index ke Telenas</div>
         <div class="menu-item" onclick="closeNewMenu(); pullIndexFromTelegram();">🔄 Muat Index dari Telenas</div>
         <div class="menu-item" onclick="closeNewMenu(); exportIndexJSON();">📤 Export Index JSON</div>
@@ -834,6 +814,10 @@
 
     <div class="nav-item active" data-view="my-drive" onclick="switchNav('my-drive')">
       <span>🏠</span><span>Drive Saya</span>
+    </div>
+    <div class="nav-item" data-view="shared" onclick="switchNav('shared')">
+      <span>🔗</span><span>Dibagikan</span>
+      <span class="nav-badge" id="navSharedCount">0</span>
     </div>
     <div class="nav-item" data-view="recent" onclick="switchNav('recent')">
       <span>🕒</span><span>Terbaru</span>
@@ -849,6 +833,17 @@
     <div class="nav-item" data-view="trash" onclick="switchNav('trash')">
       <span>🗑️</span><span>Sampah</span>
       <span class="nav-badge" id="navTrashCount">0</span>
+    </div>
+
+    <div class="nav-sep"></div>
+
+    <div class="nav-item" id="navGdrive" onclick="openCloudSyncModal('gdrive')">
+      <span>📂</span><span>Google Drive</span>
+      <span class="nav-badge" id="badgeGdrive">Off</span>
+    </div>
+    <div class="nav-item" id="navOnedrive" onclick="openCloudSyncModal('onedrive')">
+      <span>☁️</span><span>OneDrive</span>
+      <span class="nav-badge" id="badgeOnedrive">Off</span>
     </div>
 
     <div class="storage-card">
@@ -907,7 +902,6 @@
       </div>
     </div>
 
-    <!-- Bulk Action Bar -->
     <div class="bulk-bar" id="bulkBar">
       <div class="bulk-info">
         <input type="checkbox" class="item-check" id="bulkSelectAllMirror" onchange="toggleSelectAllVisible(this.checked)" />
@@ -975,6 +969,140 @@
 <input type="file" id="folderUploadInput" webkitdirectory directory multiple style="display:none;" />
 <input type="file" id="galleryUploadInput" accept="image/*,video/*" multiple style="display:none;" />
 <input type="file" id="importIndexInput" accept="application/json" style="display:none;" />
+
+<!-- Share Modal (Hanya Berbagi Lewat Link Ringkas) -->
+<div class="modal" id="shareModal">
+  <div class="modal-card sm">
+    <div class="modal-head">
+      <span id="shareModalTitle">🔗 Bagikan Link</span>
+      <button class="btn btn-sm" onclick="closeShareModal()">✕</button>
+    </div>
+    <div class="modal-body" style="background:var(--surface);">
+      <div class="share-box">
+        <div style="font-size:0.78rem; color:var(--muted);">Item terpilih</div>
+        <div id="shareTargetInfo" style="font-weight:700; margin-top:2px;">—</div>
+      </div>
+
+      <div class="field">
+        <label>Hak Akses Link</label>
+        <select id="sharePermissionSelect" onchange="refreshGeneratedShareLink()">
+          <option value="v">👁️ Hanya Baca (View / Preview &amp; Unduh saja)</option>
+          <option value="e">✏️ Dapat Mengedit (Ubah nama, salin, kelola item)</option>
+        </select>
+      </div>
+
+      <div class="share-box" style="margin-bottom:0;">
+        <div style="font-weight:700; font-size:0.86rem;">Tautan Berbagi Ringkas</div>
+        <div style="font-size:0.75rem; color:var(--muted); margin-top:2px;">
+          Link memakai format pendek dan membaca data langsung dari index workspace.
+        </div>
+        <div class="share-link-row">
+          <input type="text" id="shareGeneratedLink" readonly />
+          <button class="btn btn-primary btn-sm" onclick="copyGeneratedShareLink()">📋 Salin</button>
+        </div>
+        <div id="shareLastSyncInfo" style="font-size:0.72rem; color:var(--muted); margin-top:8px;"></div>
+      </div>
+      <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <button class="btn btn-danger btn-sm" id="stopShareBtn" onclick="stopSharingActiveTarget()">🚫 Batalkan Berbagi</button>
+        <button class="btn btn-sm" onclick="closeShareModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Shared Link Receiver Modal -->
+<div class="modal" id="sharedLinkModal">
+  <div class="modal-card lg">
+    <div class="modal-head">
+      <span id="sharedLinkTitle">🔗 Item Bersama</span>
+      <button class="btn btn-sm" onclick="closeSharedLinkModal()">✕ Tutup</button>
+    </div>
+    <div class="modal-body" id="sharedLinkBody" style="background:var(--surface);"></div>
+  </div>
+</div>
+
+<!-- Google Drive / OneDrive Multi-Account Explorer Modal -->
+<div class="modal" id="cloudSyncModal">
+  <div class="modal-card lg">
+    <div class="modal-head">
+      <span id="cloudSyncTitle">☁️ Cloud Explorer</span>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="btn btn-sm" onclick="refreshCloudExplorer()" title="Muat ulang daftar file">🔄 Refresh</button>
+        <button class="btn btn-sm" onclick="closeCloudSyncModal()">✕ Tutup</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background:var(--surface); display:flex; flex-direction:column; gap:12px;">
+      <!-- Panel Multi-Akun -->
+      <div class="share-box" style="margin-bottom:0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong id="cloudProviderLabel">Google Drive</strong>
+            <span class="badge badge-sim" id="cloudStatusBadge">Belum Ada Akun</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="toggleCloudAccountForm()">＋ Tambah Akun</button>
+            <button class="btn btn-sm" onclick="syncToCloudProvider()" title="Backup Index TeleNAS ke akun aktif">⬆️ Backup Index</button>
+            <button class="btn btn-sm" onclick="pullFromCloudProvider()" title="Impor Index JSON lokal">📥 Impor JSON</button>
+          </div>
+        </div>
+
+        <!-- Daftar Akun Terhubung -->
+        <div id="cloudAccountsList" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;"></div>
+
+        <!-- Pemilih Folder Tujuan Upload di TeleNAS -->
+        <div style="display:flex; align-items:center; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid var(--border); flex-wrap:wrap;">
+          <label for="cloudTargetFolderSelect" style="font-size:0.78rem; font-weight:600; color:var(--muted);">📁 Lokasi Tujuan di TeleNAS:</label>
+          <select id="cloudTargetFolderSelect" class="clean" style="min-width:180px;"></select>
+        </div>
+
+        <!-- Form Tambah / Edit Akun -->
+        <div id="cloudAccountForm" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+          <div class="grid-2">
+            <div class="field">
+              <label>Label / Email Akun</label>
+              <input type="text" id="cloudAccLabel" placeholder="Contoh: kerja@gmail.com" />
+            </div>
+            <div class="field">
+              <label id="cloudFolderLabel">Folder Awal (ID atau Path)</label>
+              <input type="text" id="cloudAccFolder" placeholder="root" />
+            </div>
+          </div>
+          <div class="field">
+            <label>OAuth Access Token (Google Drive API v3 / Microsoft Graph)</label>
+            <input type="password" id="cloudAccToken" placeholder="Tempel Bearer Access Token (ya29... atau MS Graph Token)" />
+          </div>
+          <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="toggleCloudAccountForm(false)">Batal</button>
+            <button class="btn btn-primary btn-sm" onclick="saveCloudAccount()">💾 Simpan &amp; Hubungkan</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Breadcrumb Cloud Explorer -->
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <div id="cloudBreadcrumb" style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; font-size:0.86rem; font-weight:600;"></div>
+        <span id="cloudExplorerHint" style="font-size:0.75rem; color:var(--muted);"></span>
+      </div>
+
+      <!-- Tabel File Cloud -->
+      <div class="preview-table-wrap" style="max-height:50vh; min-height:220px;">
+        <table class="preview-table" id="cloudFilesTable">
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>Ukuran</th>
+              <th>Diperbarui</th>
+              <th style="text-align:right;">Aksi ke TeleNAS</th>
+            </tr>
+          </thead>
+          <tbody id="cloudFilesBody">
+            <tr><td colspan="4" style="text-align:center; color:var(--muted); padding:28px;">Tambahkan atau pilih akun untuk menjelajahi file.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- Preview Modal -->
 <div class="modal" id="previewModal">
@@ -1096,7 +1224,6 @@
           <label>Chat / Channel ID Klien</label>
           <input type="text" id="tnChatId" placeholder="-1009876543210" />
         </div>
-        <!-- // [SUPABASE] Kolom input PIN Login Klien -->
         <div class="field">
           <label>PIN Login Klien (Sinkron Chat ID)</label>
           <input type="text" id="tnPin" placeholder="Contoh: 123456" />
@@ -1156,17 +1283,10 @@
     </div>
   </div>
 </div>
-
 <script>
-  // =========================================================================
-  // KONFIGURASI TERPUSAT BOT TOKEN & PROXY URL (BERLAKU UNTUK SEMUA KLIEN)
-  // =========================================================================
   const SHARED_BOT_TOKEN = '8759431644:AAFF8T0J2xq0cZUiDgMZNm1efdwVyvaSUP4';
   const SHARED_PROXY_URL = 'https://telenas.kayunastudio.workers.dev';
 
-  // =========================================================================
-  // // [SUPABASE] KONFIGURASI DATABASE SUPABASE (WAJIB ANDA ISI)
-  // =========================================================================
   const SUPABASE_URL = 'https://qhuijciuvgobuvilknlu.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFodWlqY2l1dmdvYnV2aWxrbmx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2MTUwMTQsImV4cCI6MjEwMTE5MTAxNH0.giHriDXp3Ks0VIMIh1I2Axgf4RQ-zpXTQanfz1CcCi0';
 
@@ -1186,6 +1306,7 @@
   const ADMIN_PIN_KEY = 'telenas_admin_pin_v1';
   const CFG_KEY_BASE = 'telenas_drive_cfg_v1';
   const PREF_KEY = 'telenas_drive_pref_v1';
+  const CLOUD_SYNC_KEY = 'telenas_cloud_connectors_v1';
   const LOCAL_BLOB_CACHE = new Map();
   const INDEX_MARKER = '[TELENAS_INDEX_V2]';
   const CHUNK_SIZE_BYTES = 18 * 1024 * 1024;
@@ -1201,6 +1322,8 @@
   let visibleOrderKeys = [];
 
   let transferAction = null;
+  let activeShareTarget = null;
+  let activeCloudProvider = 'gdrive';
   let activePreviewUrl = null;
   let syncTimer = null;
   let autoPullTimer = null;
@@ -1220,12 +1343,10 @@
   if (!tenants.find(t => t.id === activeTenantId)) activeTenantId = 'default';
 
   let prefs = loadPrefs();
+  let cloudConnectors = loadCloudConnectors();
   let config = loadConfig();
   let driveData = loadIndex();
 
-  // =========================================================================
-  // HAK AKSES ADMIN VS KLIEN
-  // =========================================================================
   function isAdminUser() {
     const t = getActiveTenant();
     return activeTenantId === 'default' || (t && (t.id === 'default' || t.slug === 'admin'));
@@ -1263,7 +1384,653 @@
   }
 
   // =========================================================================
-  // MOBILE HAMBURGER MENU
+  // MULTI-AKUN EXPLORER GOOGLE DRIVE & ONEDRIVE (PENAMPIL BROWSER + UPLOAD KE TELENAS)
+  // =========================================================================
+  let cloudNavStack = [{ id: 'root', name: 'Root' }];
+  let cloudCurrentItems = [];
+
+  function loadCloudConnectors() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(CLOUD_SYNC_KEY) || 'null');
+      const normalize = (p, defFolder) => {
+        const obj = p || {};
+        const accounts = Array.isArray(obj.accounts) ? obj.accounts : [];
+        if (!accounts.length && obj.token) {
+          accounts.push({
+            id: 'acc_legacy',
+            label: obj.folder || 'Akun Utama',
+            folder: obj.folder || defFolder,
+            token: obj.token,
+            lastSync: obj.lastSync || null
+          });
+        }
+        return {
+          accounts,
+          activeAccountId: obj.activeAccountId || (accounts[0] ? accounts[0].id : null)
+        };
+      };
+      return {
+        gdrive: normalize(parsed && parsed.gdrive, 'root'),
+        onedrive: normalize(parsed && parsed.onedrive, 'root')
+      };
+    } catch {
+      return {
+        gdrive: { accounts: [], activeAccountId: null },
+        onedrive: { accounts: [], activeAccountId: null }
+      };
+    }
+  }
+
+  function saveCloudConnectors() {
+    localStorage.setItem(CLOUD_SYNC_KEY, JSON.stringify(cloudConnectors));
+    renderCloudSidebarBadges();
+  }
+
+  function renderCloudSidebarBadges() {
+    const gd = document.getElementById('badgeGdrive');
+    const od = document.getElementById('badgeOnedrive');
+    const gdCnt = (cloudConnectors.gdrive.accounts || []).length;
+    const odCnt = (cloudConnectors.onedrive.accounts || []).length;
+    if (gd) gd.textContent = gdCnt > 0 ? `${gdCnt} Akun` : 'Off';
+    if (od) od.textContent = odCnt > 0 ? `${odCnt} Akun` : 'Off';
+  }
+
+  function getActiveCloudAccount(provider = activeCloudProvider) {
+    const p = cloudConnectors[provider];
+    if (!p || !Array.isArray(p.accounts) || !p.accounts.length) return null;
+    return p.accounts.find(a => a.id === p.activeAccountId) || p.accounts[0];
+  }
+
+  function populateCloudTargetFolders() {
+    const sel = document.getElementById('cloudTargetFolderSelect');
+    if (!sel) return;
+    const defaultTarget = currentView === 'my-drive' ? currentFolderId : 'root';
+    sel.innerHTML = '<option value="root">🏠 Drive Saya (Root)</option>';
+    driveData.folders.filter(f => !f.trashed).forEach(f => {
+      sel.innerHTML += `<option value="${f.id}">📁 ${escapeHtml(f.name)}</option>`;
+    });
+    if (Array.from(sel.options).some(o => o.value === defaultTarget)) {
+      sel.value = defaultTarget;
+    } else {
+      sel.value = 'root';
+    }
+  }
+
+  function toggleCloudAccountForm(forceShow = null) {
+    const form = document.getElementById('cloudAccountForm');
+    if (!form) return;
+    const show = forceShow !== null ? forceShow : form.style.display === 'none';
+    form.style.display = show ? 'block' : 'none';
+    if (show) {
+      document.getElementById('cloudAccLabel').value = '';
+      document.getElementById('cloudAccFolder').value = 'root';
+      document.getElementById('cloudAccToken').value = '';
+    }
+  }
+
+  function openCloudSyncModal(provider) {
+    activeCloudProvider = provider === 'onedrive' ? 'onedrive' : 'gdrive';
+    const isGd = activeCloudProvider === 'gdrive';
+    document.getElementById('cloudSyncTitle').textContent = isGd ? '📂 Google Drive Explorer' : '☁️ OneDrive Explorer';
+    document.getElementById('cloudProviderLabel').textContent = isGd ? 'Google Drive' : 'Microsoft OneDrive';
+    document.getElementById('cloudFolderLabel').textContent = isGd ? 'Folder ID Awal (default: root)' : 'Path Folder Awal (default: root)';
+    toggleCloudAccountForm(false);
+    populateCloudTargetFolders();
+
+    const acc = getActiveCloudAccount();
+    cloudNavStack = [{ id: (acc && acc.folder) || 'root', name: 'Root' }];
+    renderCloudAccountsUI();
+    document.getElementById('cloudSyncModal').classList.add('open');
+    if (acc) refreshCloudExplorer();
+    else renderCloudEmpty('Tambahkan akun dengan menekan tombol "＋ Tambah Akun".');
+  }
+
+  function closeCloudSyncModal() {
+    document.getElementById('cloudSyncModal').classList.remove('open');
+  }
+
+  function renderCloudAccountsUI() {
+    const p = cloudConnectors[activeCloudProvider];
+    const badge = document.getElementById('cloudStatusBadge');
+    const listEl = document.getElementById('cloudAccountsList');
+    const acc = getActiveCloudAccount();
+
+    if (acc) {
+      badge.textContent = `${p.accounts.length} Akun Terhubung`;
+      badge.className = 'badge badge-live';
+    } else {
+      badge.textContent = 'Belum Ada Akun';
+      badge.className = 'badge badge-sim';
+    }
+
+    if (!p.accounts.length) {
+      listEl.innerHTML = `<span style="font-size:0.78rem; color:var(--muted);">Belum ada akun ${activeCloudProvider === 'gdrive' ? 'Google Drive' : 'OneDrive'} yang ditambahkan.</span>`;
+      return;
+    }
+
+    listEl.innerHTML = p.accounts.map(a => {
+      const isActive = acc && a.id === acc.id;
+      return `
+        <div style="display:inline-flex; align-items:center; gap:4px; background:${isActive ? 'var(--primary-soft)' : 'var(--surface)'}; border:1px solid ${isActive ? 'var(--accent)' : 'var(--border)'}; border-radius:999px; padding:3px 6px 3px 10px; font-size:0.76rem;">
+          <button style="background:none; border:none; cursor:pointer; color:var(--text); font-weight:${isActive ? '700' : '500'};" onclick="selectCloudAccount('${a.id}')">
+            ${isActive ? '● ' : ''}${escapeHtml(a.label)}
+          </button>
+          <button style="background:none; border:none; cursor:pointer; color:var(--danger); font-size:0.75rem; padding:0 4px;" onclick="removeCloudAccount('${a.id}')" title="Hapus akun">✕</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function saveCloudAccount() {
+    const label = document.getElementById('cloudAccLabel').value.trim();
+    const folder = document.getElementById('cloudAccFolder').value.trim() || 'root';
+    const token = document.getElementById('cloudAccToken').value.trim();
+    if (!label || !token) {
+      alert('Label/Email akun dan Access Token wajib diisi.');
+      return;
+    }
+    const id = 'acc_' + Date.now();
+    const p = cloudConnectors[activeCloudProvider];
+    p.accounts.push({ id, label, folder, token, lastSync: null });
+    p.activeAccountId = id;
+    saveCloudConnectors();
+    toggleCloudAccountForm(false);
+    cloudNavStack = [{ id: folder, name: 'Root' }];
+    renderCloudAccountsUI();
+    refreshCloudExplorer();
+    logStatus(`Akun ${activeCloudProvider === 'gdrive' ? 'Google Drive' : 'OneDrive'} "${label}" ditambahkan.`);
+  }
+
+  function selectCloudAccount(id) {
+    cloudConnectors[activeCloudProvider].activeAccountId = id;
+    saveCloudConnectors();
+    const acc = getActiveCloudAccount();
+    cloudNavStack = [{ id: (acc && acc.folder) || 'root', name: 'Root' }];
+    renderCloudAccountsUI();
+    refreshCloudExplorer();
+  }
+
+  function removeCloudAccount(id) {
+    if (!confirm('Hapus akun ini dari daftar TeleNAS?')) return;
+    const p = cloudConnectors[activeCloudProvider];
+    p.accounts = p.accounts.filter(a => a.id !== id);
+    if (p.activeAccountId === id) p.activeAccountId = p.accounts[0] ? p.accounts[0].id : null;
+    saveCloudConnectors();
+    renderCloudAccountsUI();
+    const nextAcc = getActiveCloudAccount();
+    if (nextAcc) {
+      cloudNavStack = [{ id: nextAcc.folder || 'root', name: 'Root' }];
+      refreshCloudExplorer();
+    } else {
+      renderCloudEmpty('Semua akun telah dihapus. Tambah akun baru untuk melanjutkan.');
+    }
+  }
+
+  function renderCloudEmpty(msg) {
+    document.getElementById('cloudBreadcrumb').innerHTML = '';
+    document.getElementById('cloudExplorerHint').textContent = '';
+    document.getElementById('cloudFilesBody').innerHTML =
+      `<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:28px;">${escapeHtml(msg)}</td></tr>`;
+  }
+
+  function renderCloudBreadcrumb() {
+    const el = document.getElementById('cloudBreadcrumb');
+    el.innerHTML = cloudNavStack.map((c, idx) =>
+      `<span class="crumb" style="padding:2px 6px;" onclick="cloudJumpCrumb(${idx})">${escapeHtml(c.name)}</span>`
+    ).join('<span style="color:var(--muted);">›</span>');
+  }
+
+  function cloudJumpCrumb(idx) {
+    cloudNavStack = cloudNavStack.slice(0, idx + 1);
+    refreshCloudExplorer();
+  }
+
+  function cloudOpenFolder(id, name) {
+    cloudNavStack.push({ id, name });
+    refreshCloudExplorer();
+  }
+
+  async function refreshCloudExplorer() {
+    const acc = getActiveCloudAccount();
+    if (!acc) { renderCloudEmpty('Pilih atau tambahkan akun terlebih dahulu.'); return; }
+    renderCloudBreadcrumb();
+    populateCloudTargetFolders();
+    const cur = cloudNavStack[cloudNavStack.length - 1];
+    const body = document.getElementById('cloudFilesBody');
+    const hint = document.getElementById('cloudExplorerHint');
+    body.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:24px;">⏳ Memuat daftar file...</td></tr>`;
+    hint.textContent = `Akun aktif: ${acc.label}`;
+
+    try {
+      if (activeCloudProvider === 'gdrive') {
+        const parentId = cur.id || 'root';
+        const q = encodeURIComponent(`'${parentId}' in parents and trashed = false`);
+        const fields = encodeURIComponent('files(id,name,mimeType,size,modifiedTime)');
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=${fields}&pageSize=100&orderBy=folder,name`, {
+          headers: { Authorization: `Bearer ${acc.token}` }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status} — Token mungkin kedaluwarsa`);
+        const data = await res.json();
+        cloudCurrentItems = (data.files || []).map(f => ({
+          id: f.id,
+          name: f.name,
+          isFolder: f.mimeType === 'application/vnd.google-apps.folder',
+          mime: f.mimeType || 'application/octet-stream',
+          size: Number(f.size || 0),
+          modifiedAt: f.modifiedTime ? new Date(f.modifiedTime).getTime() : 0
+        }));
+      } else {
+        const endpoint = (!cur.id || cur.id === 'root')
+          ? 'https://graph.microsoft.com/v1.0/me/drive/root/children?$top=100'
+          : `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(cur.id)}/children?$top=100`;
+        const res = await fetch(endpoint, {
+          headers: { Authorization: `Bearer ${acc.token}` }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status} — Token mungkin kedaluwarsa`);
+        const data = await res.json();
+        cloudCurrentItems = (data.value || []).map(f => ({
+          id: f.id,
+          name: f.name,
+          isFolder: !!f.folder,
+          mime: (f.file && f.file.mimeType) || 'application/octet-stream',
+          size: Number(f.size || 0),
+          modifiedAt: f.lastModifiedDateTime ? new Date(f.lastModifiedDateTime).getTime() : 0,
+          downloadUrl: f['@microsoft.graph.downloadUrl'] || ''
+        }));
+      }
+
+      if (!cloudCurrentItems.length) {
+        body.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--muted); padding:28px;">Folder ini kosong.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = cloudCurrentItems.map(item => `
+        <tr>
+          <td>
+            ${item.isFolder
+              ? `<span style="cursor:pointer; font-weight:600;" onclick="cloudOpenFolder('${escapeHtml(item.id)}','${escapeHtml(item.name)}')">📁 ${escapeHtml(item.name)}</span>`
+              : `<span>${getFileIcon(item)} ${escapeHtml(item.name)}</span>`
+            }
+          </td>
+          <td>${item.isFolder ? '—' : formatSize(item.size)}</td>
+          <td>${item.modifiedAt ? formatDate(item.modifiedAt) : '—'}</td>
+          <td style="text-align:right; white-space:nowrap;">
+            ${!item.isFolder ? `
+              <button class="btn btn-sm" onclick="cloudTransferToTeleNAS('${escapeHtml(item.id)}', false)" title="Unduh lalu upload ke folder TeleNAS tujuan">📋 Copy</button>
+              <button class="btn btn-sm" onclick="cloudTransferToTeleNAS('${escapeHtml(item.id)}', true)" title="Pindahkan ke TeleNAS (hapus sumber setelah berhasil)">✂️ Cut</button>
+            ` : `<button class="btn btn-sm" onclick="cloudOpenFolder('${escapeHtml(item.id)}','${escapeHtml(item.name)}')">Buka</button>`}
+            <button class="btn btn-sm" onclick="cloudRenameItem('${escapeHtml(item.id)}','${escapeHtml(item.name)}')" title="Ganti nama">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="cloudDeleteItem('${escapeHtml(item.id)}','${escapeHtml(item.name)}')" title="Hapus di Cloud">🗑️</button>
+          </td>
+        </tr>
+      `).join('');
+    } catch (err) {
+      body.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--danger); padding:24px;">Gagal memuat: ${escapeHtml(err.message)}</td></tr>`;
+    }
+  }
+
+  async function cloudTransferToTeleNAS(itemId, isCut = false) {
+    if (!ensureWriteAllowed()) return;
+    const acc = getActiveCloudAccount();
+    const item = cloudCurrentItems.find(x => x.id === itemId);
+    if (!acc || !item || item.isFolder) return;
+
+    const targetSelect = document.getElementById('cloudTargetFolderSelect');
+    const chosenTargetId = (targetSelect && targetSelect.value) ? targetSelect.value : (currentView === 'my-drive' ? currentFolderId : 'root');
+
+    try {
+      logStatus(`Mengunduh "${item.name}" dari ${activeCloudProvider === 'gdrive' ? 'Google Drive' : 'OneDrive'}...`);
+      let blob;
+      if (activeCloudProvider === 'gdrive') {
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(item.id)}?alt=media`, {
+          headers: { Authorization: `Bearer ${acc.token}` }
+        });
+        if (!res.ok) throw new Error(`Gagal unduh dari Google Drive (HTTP ${res.status})`);
+        blob = await res.blob();
+      } else {
+        const url = item.downloadUrl || `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(item.id)}/content`;
+        const res = await fetch(url, item.downloadUrl ? {} : { headers: { Authorization: `Bearer ${acc.token}` } });
+        if (!res.ok) throw new Error(`Gagal unduh dari OneDrive (HTTP ${res.status})`);
+        blob = await res.blob();
+      }
+
+      const fileObj = new File([blob], item.name, { type: item.mime || 'application/octet-stream' });
+      const prevFolder = currentFolderId;
+      const prevView = currentView;
+      currentView = 'my-drive';
+      currentFolderId = chosenTargetId;
+      try {
+        await uploadEntriesWithHierarchy([{ file: fileObj, relPath: fileObj.name }]);
+      } finally {
+        currentView = prevView;
+        currentFolderId = prevFolder;
+        renderView();
+      }
+
+      if (isCut) {
+        await cloudDeleteItem(item.id, item.name, true);
+        logStatus(`Berhasil memindahkan (Cut) "${item.name}" ke TeleNAS.`);
+      } else {
+        logStatus(`Berhasil menyalin (Copy) "${item.name}" ke TeleNAS.`);
+      }
+    } catch (err) {
+      alert(`Gagal transfer ke TeleNAS: ${err.message}`);
+      logStatus(`Error transfer Cloud: ${err.message}`);
+    }
+  }
+
+  async function cloudRenameItem(itemId, oldName) {
+    const acc = getActiveCloudAccount();
+    if (!acc) return;
+    const nextName = prompt('Ubah nama item di Cloud:', oldName);
+    if (!nextName || !nextName.trim() || nextName.trim() === oldName) return;
+    try {
+      if (activeCloudProvider === 'gdrive') {
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(itemId)}`, {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${acc.token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: nextName.trim() })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      } else {
+        const res = await fetch(`https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(itemId)}`, {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${acc.token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: nextName.trim() })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      }
+      refreshCloudExplorer();
+      logStatus(`Item di Cloud diubah menjadi "${nextName.trim()}".`);
+    } catch (err) {
+      alert(`Gagal rename di Cloud: ${err.message}`);
+    }
+  }
+
+  async function cloudDeleteItem(itemId, itemName, silent = false) {
+    const acc = getActiveCloudAccount();
+    if (!acc) return;
+    if (!silent && !confirm(`Hapus "${itemName}" dari ${activeCloudProvider === 'gdrive' ? 'Google Drive' : 'OneDrive'}?`)) return;
+    try {
+      const url = activeCloudProvider === 'gdrive'
+        ? `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(itemId)}`
+        : `https://graph.microsoft.com/v1.0/me/drive/items/${encodeURIComponent(itemId)}`;
+      const res = await fetch(url, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${acc.token}` }
+      });
+      if (!res.ok && res.status !== 204) throw new Error(`HTTP ${res.status}`);
+      refreshCloudExplorer();
+      if (!silent) logStatus(`"${itemName}" dihapus dari Cloud.`);
+    } catch (err) {
+      if (!silent) alert(`Gagal menghapus di Cloud: ${err.message}`);
+    }
+  }
+
+  async function syncToCloudProvider() {
+    const acc = getActiveCloudAccount();
+    const isGd = activeCloudProvider === 'gdrive';
+    const providerName = isGd ? 'Google Drive' : 'OneDrive';
+    const cleanData = {
+      ...driveData,
+      files: (driveData.files || []).filter(f => !f._ephemeralShared)
+    };
+    const jsonText = JSON.stringify(cleanData, null, 2);
+
+    if (acc && acc.token && isGd) {
+      try {
+        const metadata = { name: `telenas-gdrive-sync-${Date.now()}.json`, mimeType: 'application/json' };
+        const form = new FormData();
+        form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+        form.append('file', new Blob([jsonText], { type: 'application/json' }));
+        const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${acc.token}` },
+          body: form
+        });
+        if (res.ok) {
+          acc.lastSync = Date.now();
+          saveCloudConnectors();
+          refreshCloudExplorer();
+          logStatus(`Index berhasil di-backup ke Google Drive (${acc.label}).`);
+          return;
+        }
+      } catch {}
+    }
+
+    if (acc && acc.token && !isGd) {
+      try {
+        const targetPath = encodeURIComponent(`TeleNAS_Backup/telenas-onedrive-sync.json`);
+        const res = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root:/${targetPath}:/content`, {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${acc.token}`, 'Content-Type': 'application/json' },
+          body: jsonText
+        });
+        if (res.ok) {
+          acc.lastSync = Date.now();
+          saveCloudConnectors();
+          refreshCloudExplorer();
+          logStatus(`Index berhasil di-backup ke OneDrive (${acc.label}).`);
+          return;
+        }
+      } catch {}
+    }
+
+    const blob = new Blob([jsonText], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `telenas-${activeCloudProvider}-index.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    logStatus(`File backup ${providerName} diunduh secara lokal.`);
+  }
+
+  function pullFromCloudProvider() {
+    const inp = document.getElementById('importIndexInput');
+    if (inp) inp.click();
+  }
+
+  // =========================================================================
+  // BERBAGI & BATALKAN BERBAGI LEWAT LINK RINGKAS (?s=1|f|v|<id>)
+  // =========================================================================
+  function canEditItem(item) {
+    if (!item) return false;
+    if (item.sharedPermission === 'view') return false;
+    return true;
+  }
+
+  function collectFolderSubtree(folderId) {
+    const subFolders = [];
+    const subFiles = [];
+    const queue = [folderId];
+    const visited = new Set([folderId]);
+
+    while (queue.length > 0) {
+      const fid = queue.shift();
+      for (const childF of driveData.folders) {
+        if (!childF.trashed && childF.parentId === fid && !visited.has(childF.id)) {
+          visited.add(childF.id);
+          subFolders.push(childF);
+          queue.push(childF.id);
+        }
+      }
+      for (const f of driveData.files) {
+        if (!f.trashed && f.parentId === fid) {
+          subFiles.push(f);
+        }
+      }
+    }
+    return { subFolders, subFiles };
+  }
+
+  function generateShortShareUrl(kind, id, permCode) {
+    const kCode = kind === 'folder' ? 'd' : 'f';
+    const pCode = permCode === 'e' ? 'e' : 'v';
+    const cid = encodeURIComponent(String(config.chatId || '').trim());
+    const baseUrl = `${window.location.origin}${window.location.pathname}`;
+    const shortToken = encodeURIComponent(`1|${kCode}|${pCode}|${id}`);
+    return cid ? `${baseUrl}?s=${shortToken}&c=${cid}` : `${baseUrl}?s=${shortToken}`;
+  }
+
+  function openShareModal(kind, id) {
+    const list = kind === 'folder' ? driveData.folders : driveData.files;
+    const item = list.find(x => x.id === id);
+    if (!item) return;
+
+    activeShareTarget = { kind, id };
+    document.getElementById('shareModalTitle').textContent = `🔗 Bagikan Link ${kind === 'folder' ? 'Folder' : 'File'}`;
+    document.getElementById('shareTargetInfo').textContent = `${kind === 'folder' ? '📁' : getFileIcon(item)} ${item.name}`;
+
+    const permSel = document.getElementById('sharePermissionSelect');
+    permSel.value = item.sharedPermission === 'edit' ? 'e' : 'v';
+
+    const stopBtn = document.getElementById('stopShareBtn');
+    if (stopBtn) stopBtn.style.display = 'inline-flex';
+
+    refreshGeneratedShareLink();
+    document.getElementById('shareModal').classList.add('open');
+  }
+
+  function closeShareModal() {
+    document.getElementById('shareModal').classList.remove('open');
+    activeShareTarget = null;
+  }
+
+  function refreshGeneratedShareLink() {
+    if (!activeShareTarget) return;
+    const permCode = document.getElementById('sharePermissionSelect').value;
+    const link = generateShortShareUrl(activeShareTarget.kind, activeShareTarget.id, permCode);
+    document.getElementById('shareGeneratedLink').value = link;
+
+    const list = activeShareTarget.kind === 'folder' ? driveData.folders : driveData.files;
+    const item = list.find(x => x.id === activeShareTarget.id);
+    if (item) {
+      item.shared = true;
+      item.sharedPermission = permCode === 'e' ? 'edit' : 'view';
+      item.updatedAt = Date.now();
+      saveIndex();
+      renderView();
+      renderDetails();
+    }
+    document.getElementById('shareLastSyncInfo').textContent =
+      `Akses: ${permCode === 'e' ? 'Dapat Mengedit' : 'Hanya Baca'} · Panjang link: ${link.length} karakter`;
+  }
+
+  function copyGeneratedShareLink() {
+    const inp = document.getElementById('shareGeneratedLink');
+    if (!inp || !inp.value) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(inp.value).then(() => logStatus('Tautan berbagi ringkas disalin.'));
+    } else {
+      inp.select();
+      document.execCommand('copy');
+      logStatus('Tautan berbagi ringkas disalin.');
+    }
+  }
+
+  function stopSharingItem(kind, id) {
+    const list = kind === 'folder' ? driveData.folders : driveData.files;
+    const item = list.find(x => x.id === id);
+    if (!item || !ensureWriteAllowed(item)) return;
+    if (!confirm(`Batalkan berbagi untuk "${item.name}"? Status berbagi dan badge LINK akan dihapus.`)) return;
+    item.shared = false;
+    delete item.sharedPermission;
+    item.updatedAt = Date.now();
+    saveIndex();
+    renderStats();
+    renderView();
+    renderDetails();
+    logStatus(`Berbagi dibatalkan untuk "${item.name}".`);
+  }
+
+  function stopSharingActiveTarget() {
+    if (!activeShareTarget) return;
+    const { kind, id } = activeShareTarget;
+    stopSharingItem(kind, id);
+    closeShareModal();
+  }
+  async function checkIncomingShareLink() {
+    const params = new URLSearchParams(window.location.search);
+    const rawS = params.get('s');
+    if (!rawS) return;
+
+    const parts = decodeURIComponent(rawS).split('|');
+    if (parts.length < 4) return;
+    const kind = parts[1] === 'd' ? 'folder' : 'file';
+    const permission = parts[2] === 'e' ? 'edit' : 'view';
+    const targetId = parts.slice(3).join('|');
+    const cid = params.get('c');
+
+    if (cid && !config.chatId) {
+      config.chatId = cid;
+      if (config.mode === 'live' && config.token) {
+        await pullIndexFromTelegram(true);
+      }
+    }
+
+    const permLabel = permission === 'edit' ? '✏️ Dapat Mengedit' : '👁️ Hanya Baca (View)';
+    const titleEl = document.getElementById('sharedLinkTitle');
+    const bodyEl = document.getElementById('sharedLinkBody');
+
+    if (kind === 'file') {
+      const f = driveData.files.find(x => x.id === targetId);
+      if (!f) {
+        titleEl.textContent = `🔗 Link Berbagi (${permLabel})`;
+        bodyEl.innerHTML = `<div class="share-box">File dengan ID <strong>${escapeHtml(targetId)}</strong> belum ditemukan di index lokal saat ini. Coba tarik index terbaru terlebih dahulu.</div>`;
+        document.getElementById('sharedLinkModal').classList.add('open');
+        return;
+      }
+      titleEl.textContent = `🔗 ${f.name} (${permLabel})`;
+      bodyEl.innerHTML = `
+        <div class="share-box">
+          <div><strong>File:</strong> ${escapeHtml(f.name)}</div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
+            Ukuran: ${formatSize(f.size)} · Hak Akses: <strong>${permLabel}</strong>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="previewOrDownload('${escapeHtml(f.id)}', false)">👁️ Preview File</button>
+            <button class="btn btn-sm" onclick="previewOrDownload('${escapeHtml(f.id)}', true)">⬇️ Unduh File</button>
+          </div>
+        </div>
+      `;
+    } else {
+      const rootF = driveData.folders.find(x => x.id === targetId);
+      if (!rootF) {
+        titleEl.textContent = `🔗 Folder Bersama (${permLabel})`;
+        bodyEl.innerHTML = `<div class="share-box">Folder dengan ID <strong>${escapeHtml(targetId)}</strong> belum ditemukan di index lokal saat ini.</div>`;
+        document.getElementById('sharedLinkModal').classList.add('open');
+        return;
+      }
+      const { subFolders, subFiles } = collectFolderSubtree(targetId);
+      titleEl.textContent = `🔗 Folder: ${rootF.name} (${permLabel})`;
+      bodyEl.innerHTML = `
+        <div class="share-box">
+          <div><strong>Folder:</strong> ${escapeHtml(rootF.name)}</div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
+            ${subFolders.length} subfolder · ${subFiles.length} file · Hak Akses: <strong>${permLabel}</strong>
+          </div>
+        </div>
+        <div class="preview-table-wrap">
+          <table class="preview-table">
+            <thead><tr><th>Nama Item</th><th>Tipe</th><th>Ukuran</th><th>Aksi</th></tr></thead>
+            <tbody>
+              ${subFolders.map(sf => `<tr><td>📁 ${escapeHtml(sf.name)}</td><td>Folder</td><td>—</td><td><span class="badge badge-share">${permLabel}</span></td></tr>`).join('')}
+              ${subFiles.map(file => `<tr><td>${getFileIcon(file)} ${escapeHtml(file.name)}</td><td>File</td><td>${formatSize(file.size)}</td><td><button class="btn btn-sm" onclick="previewOrDownload('${escapeHtml(file.id)}', false)">Lihat</button></td></tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+    document.getElementById('sharedLinkModal').classList.add('open');
+  }
+
+  function closeSharedLinkModal() {
+    document.getElementById('sharedLinkModal').classList.remove('open');
+  }
+
+  // =========================================================================
+  // MOBILE HAMBURGER MENU & LOGIN SUPABASE
   // =========================================================================
   function toggleMobileMenu(e) {
     if (e) { e.preventDefault(); e.stopPropagation(); }
@@ -1283,9 +2050,6 @@
     if (drawer) drawer.classList.remove('open');
   }
 
-  // =========================================================================
-  // // [SUPABASE] FUNGSI LOGIN PIN & SINKRONISASI SUPABASE
-  // =========================================================================
   function updateSupabaseBadge() {
     const el = document.getElementById('supabaseStatusTag');
     if (!el) return;
@@ -1330,9 +2094,7 @@
   async function pullTenantsFromSupabase() {
     if (!sbClient) return;
     try {
-      const { data, error } = await sbClient
-        .from('telenas_tenants')
-        .select('*');
+      const { data, error } = await sbClient.from('telenas_tenants').select('*');
       if (error || !Array.isArray(data) || !data.length) return;
       const mapped = data.map(row => ({
         id: row.id,
@@ -1346,9 +2108,7 @@
         contact: row.contact || 'Admin TeleNAS'
       }));
       const byId = new Map(tenants.map(t => [t.id, t]));
-      for (const m of mapped) {
-        byId.set(m.id, { ...(byId.get(m.id) || {}), ...m });
-      }
+      for (const m of mapped) byId.set(m.id, { ...(byId.get(m.id) || {}), ...m });
       tenants = Array.from(byId.values());
       saveTenants();
     } catch (err) {
@@ -1374,14 +2134,8 @@
 
     try {
       let matched = null;
-
       if (sbClient) {
-        const { data, error } = await sbClient
-          .from('telenas_tenants')
-          .select('*')
-          .eq('pin', pin)
-          .maybeSingle();
-
+        const { data, error } = await sbClient.from('telenas_tenants').select('*').eq('pin', pin).maybeSingle();
         if (error) throw new Error(error.message);
         if (data) {
           matched = {
@@ -1397,11 +2151,7 @@
           };
         }
       }
-
-      if (!matched) {
-        matched = tenants.find(t => String(t.pin || '246998') === pin) || null;
-      }
-
+      if (!matched) matched = tenants.find(t => String(t.pin || '246998') === pin) || null;
       if (!matched) {
         loginFailCount++;
         await logLoginAttempt(null, 'FAILED');
@@ -1468,9 +2218,13 @@
   async function saveIndexToSupabase() {
     if (!sbClient || !config.chatId) return;
     try {
+      const cleanData = {
+        ...driveData,
+        files: (driveData.files || []).filter(f => !f._ephemeralShared)
+      };
       const { error } = await sbClient.from('telenas_indexes').upsert({
         chat_id: String(config.chatId).trim(),
-        data: driveData,
+        data: cleanData,
         updated_at: new Date().toISOString()
       });
       if (error) console.warn('[SUPABASE] Error upsert index:', error.message);
@@ -1502,9 +2256,7 @@
     }
   }
 
-  function sleep(ms) {
-    return new Promise(resolve => setTimeout(resolve, Math.max(0, ms)));
-  }
+  function sleep(ms) { return new Promise(resolve => setTimeout(resolve, Math.max(0, ms))); }
 
   function extractRetryAfterSeconds(errOrPayload) {
     if (!errOrPayload) return null;
@@ -1564,9 +2316,7 @@
       }
     ];
   }
-  function saveTenants() {
-    localStorage.setItem(TENANTS_KEY, JSON.stringify(tenants));
-  }
+  function saveTenants() { localStorage.setItem(TENANTS_KEY, JSON.stringify(tenants)); }
 
   function checkLicenseFromUrl() {
     const params = new URLSearchParams(window.location.search);
@@ -1588,8 +2338,7 @@
           status: decoded.status || 'active',
           contact: decoded.contact || 'Admin TeleNAS'
         };
-        if (existingIdx >= 0) tenants[existingIdx] = rec;
-        else tenants.push(rec);
+        if (existingIdx >= 0) tenants[existingIdx] = rec; else tenants.push(rec);
         saveTenants();
         activeTenantId = rec.id;
         localStorage.setItem(ACTIVE_TENANT_KEY, activeTenantId);
@@ -1734,9 +2483,6 @@
     lamp.title = detail || label;
   }
 
-  // =========================================================================
-  // TRANSFER PROGRESS BAR DOCK (UPLOAD & DOWNLOAD)
-  // =========================================================================
   function createTransferTask(type, name, totalBytes = 0, initialStatus = null) {
     const id = 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     const task = {
@@ -1910,10 +2656,6 @@
       }
     }
   }
-
-  // =========================================================================
-  // MULTI-SELECTION (CEKLIS) LOGIC
-  // =========================================================================
   function makeItemKey(kind, id) { return `${kind}:${id}`; }
   function parseItemKey(key) {
     const idx = key.indexOf(':');
@@ -1995,7 +2737,7 @@
       const { kind, id } = parseItemKey(k);
       const list = kind === 'folder' ? driveData.folders : driveData.files;
       const item = list.find(x => x.id === id);
-      if (item) { item.starred = starred; item.updatedAt = Date.now(); }
+      if (item && canEditItem(item)) { item.starred = starred; item.updatedAt = Date.now(); }
     }
     saveIndex(); renderView();
     logStatus(`Status bintang diperbarui untuk ${selectedKeys.size} item.`);
@@ -2008,7 +2750,7 @@
       const { kind, id } = parseItemKey(k);
       const list = kind === 'folder' ? driveData.folders : driveData.files;
       const item = list.find(x => x.id === id);
-      if (item) { item.trashed = true; item.updatedAt = Date.now(); }
+      if (item && canEditItem(item)) { item.trashed = true; item.updatedAt = Date.now(); }
     }
     selectedKeys.clear(); updateBulkBar(); saveIndex(); renderView();
     logStatus(`${count} item dipindahkan ke Sampah.`);
@@ -2021,7 +2763,7 @@
       const { kind, id } = parseItemKey(k);
       const list = kind === 'folder' ? driveData.folders : driveData.files;
       const item = list.find(x => x.id === id);
-      if (item) { item.trashed = false; item.updatedAt = Date.now(); }
+      if (item && canEditItem(item)) { item.trashed = false; item.updatedAt = Date.now(); }
     }
     selectedKeys.clear(); updateBulkBar(); saveIndex(); renderView();
     logStatus(`${count} item dipulihkan.`);
@@ -2079,9 +2821,6 @@
     for (const fid of fileIds) await previewOrDownload(fid, true);
   }
 
-  // =========================================================================
-  // RENTAL & TENANT MANAGEMENT
-  // =========================================================================
   function getRentalState(tenant = getActiveTenant()) {
     if (!tenant) return { locked: false, readonly: false, daysLeft: 9999, label: 'AKTIF' };
     if (tenant.status === 'suspended') return { locked: true, readonly: true, daysLeft: 0, label: 'SUSPEND' };
@@ -2128,10 +2867,14 @@
     applyRoleVisibility();
   }
 
-  function ensureWriteAllowed() {
+  function ensureWriteAllowed(item = null) {
     const st = getRentalState();
     if (st.locked || st.readonly) {
       alert('Aksi ditolak: akun ini berada dalam mode Read-Only atau masa sewa telah berakhir.');
+      return false;
+    }
+    if (item && item.sharedPermission === 'view') {
+      alert('Item ini dibagikan dengan akses Hanya Baca (View). Anda tidak memiliki izin untuk mengedit atau menghapus.');
       return false;
     }
     return true;
@@ -2146,10 +2889,7 @@
   }
 
   async function openTenantModal(skipPin = false) {
-    if (!isAdminUser()) {
-      alert('Panel Sewa & Klien hanya tersedia untuk Admin.');
-      return;
-    }
+    if (!isAdminUser()) { alert('Panel Sewa & Klien hanya tersedia untuk Admin.'); return; }
     const pin = localStorage.getItem(ADMIN_PIN_KEY) || '';
     if (!skipPin && pin && activeTenantId !== 'default') {
       const input = prompt('Masukkan PIN Admin untuk membuka Panel Sewa:');
@@ -2207,24 +2947,14 @@
       const saveBtn = document.getElementById('saveTenantBtn');
       if (saveBtn) saveBtn.disabled = true;
       try {
-        const rowPayload = {
-          id: rec.id,
-          name: rec.name,
-          slug: rec.slug,
-          chat_id: rec.chatId,
-          pin: rec.pin || '',
-          expiry: rec.expiry,
-          quota_mb: rec.quotaMB,
-          status: rec.status,
-          contact: rec.contact
-        };
-
-        const { error } = await sbClient
-          .from('telenas_tenants')
-          .upsert(rowPayload, { onConflict: 'id' });
-
+        const { error } = await sbClient.from('telenas_tenants').upsert({
+          id: rec.id, name: rec.name, slug: rec.slug,
+          chat_id: rec.chatId, pin: rec.pin || '',
+          expiry: rec.expiry, quota_mb: rec.quotaMB,
+          status: rec.status, contact: rec.contact
+        }, { onConflict: 'id' });
         if (error) {
-          alert(`Gagal menyimpan klien ke Supabase: ${error.message}\n\nCek SQL Editor Supabase dan jalankan policy RLS untuk tabel "telenas_tenants".`);
+          alert(`Gagal menyimpan klien ke Supabase: ${error.message}`);
           logStatus(`Gagal simpan ke Supabase: ${error.message}`);
           return;
         }
@@ -2233,13 +2963,10 @@
         logStatus(`Data klien "${name}" tersimpan di lokal & Supabase.`);
       } catch (err) {
         alert(`Gagal terhubung ke Supabase: ${err.message}`);
-        logStatus(`Error Supabase: ${err.message}`);
         return;
       } finally {
         if (saveBtn) saveBtn.disabled = false;
       }
-    } else {
-      logStatus(`Data klien "${name}" tersimpan lokal (Supabase belum terkonfigurasi).`);
     }
   }
   function editTenant(id) {
@@ -2277,8 +3004,7 @@
     const payload = {
       id: t.id, name: t.name, slug: t.slug,
       mode: (config.token && t.chatId) ? 'live' : config.mode,
-      chatId: t.chatId || '',
-      pin: t.pin || '',
+      chatId: t.chatId || '', pin: t.pin || '',
       autoSync: true, autoPull: true,
       expiry: t.expiry, quotaMB: t.quotaMB,
       status: t.status, contact: t.contact
@@ -2323,16 +3049,10 @@
 
   function normalizeIndexData(parsed, fallbackChatId = '') {
     const folders = Array.isArray(parsed.folders)
-      ? parsed.folders.map(f => ({
-          starred: false, trashed: false, updatedAt: Date.now(),
-          ...f
-        }))
+      ? parsed.folders.map(f => ({ starred: false, trashed: false, shared: false, updatedAt: Date.now(), ...f }))
       : [];
     const files = Array.isArray(parsed.files)
-      ? parsed.files.map(f => ({
-          starred: false, trashed: false, updatedAt: Date.now(),
-          ...f
-        }))
+      ? parsed.files.map(f => ({ starred: false, trashed: false, shared: false, updatedAt: Date.now(), ...f }))
       : [];
     const meta = {
       updatedAt: Number((parsed.meta && parsed.meta.updatedAt) || Date.now()),
@@ -2351,9 +3071,7 @@
     } catch {}
     return {
       meta: { updatedAt: Date.now(), lastIndexMsgId: null, chatId: cid, deletedIds: {} },
-      folders: [
-        { id: 'f_dok', name: 'Dokumen', parentId: 'root', starred: false, trashed: false, updatedAt: Date.now() }
-      ],
+      folders: [{ id: 'f_dok', name: 'Dokumen', parentId: 'root', starred: false, trashed: false, shared: false, updatedAt: Date.now() }],
       files: []
     };
   }
@@ -2368,7 +3086,11 @@
     driveData.meta = driveData.meta || {};
     driveData.meta.updatedAt = Date.now();
     driveData.meta.deletedIds = driveData.meta.deletedIds || {};
-    localStorage.setItem(getIndexKey(), JSON.stringify(driveData));
+    const cleanData = {
+      ...driveData,
+      files: (driveData.files || []).filter(f => !f._ephemeralShared)
+    };
+    localStorage.setItem(getIndexKey(), JSON.stringify(cleanData));
     saveIndexToSupabase();
     renderStats();
     if (!skipSync && config.mode === 'live' && config.autoSync && config.token && config.chatId) {
@@ -2458,7 +3180,7 @@
         historyIndex = navHistory.length - 1;
       }
     }
-    document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === currentView));
+    document.querySelectorAll('.nav-item[data-view]').forEach(el => el.classList.toggle('active', el.dataset.view === currentView));
     updateNavButtons();
     renderView();
   }
@@ -2519,6 +3241,8 @@
     } else if (kind === 'folder') {
       menu.innerHTML = `
         <div class="menu-item" onclick="closeContextMenu();openFolder('${id}')">📂 Buka Folder</div>
+        <div class="menu-item" onclick="closeContextMenu();openShareModal('folder','${id}')">🔗 Bagikan Link...</div>
+        ${item.shared ? `<div class="menu-item" style="color:var(--danger);" onclick="closeContextMenu();stopSharingItem('folder','${id}')">🚫 Batalkan Berbagi</div>` : ''}
         <div class="menu-item" onclick="closeContextMenu();renameItem('folder','${id}')">✏️ Ganti Nama</div>
         <div class="menu-item" onclick="closeContextMenu();openTransferModal('move','folder','${id}')">📦 Pindahkan ke...</div>
         <div class="menu-item" onclick="closeContextMenu();openTransferModal('copy','folder','${id}')">📋 Salin ke...</div>
@@ -2530,8 +3254,10 @@
       `;
     } else {
       menu.innerHTML = `
-        <div class="menu-item" onclick="closeContextMenu();previewOrDownload('${id}',false)">👁️ Preview</div>
+        <div class="menu-item" onclick="closeContextMenu();previewOrDownload('${id}',false)">📂 Buka / Preview</div>
         <div class="menu-item" onclick="closeContextMenu();previewOrDownload('${id}',true)">⬇️ Unduh File</div>
+        <div class="menu-item" onclick="closeContextMenu();openShareModal('file','${id}')">🔗 Bagikan Link...</div>
+        ${item.shared ? `<div class="menu-item" style="color:var(--danger);" onclick="closeContextMenu();stopSharingItem('file','${id}')">🚫 Batalkan Berbagi</div>` : ''}
         <div class="context-sep"></div>
         <div class="menu-item" onclick="closeContextMenu();renameItem('file','${id}')">✏️ Ganti Nama</div>
         <div class="menu-item" onclick="closeContextMenu();openTransferModal('move','file','${id}')">📦 Pindahkan ke...</div>
@@ -2544,8 +3270,8 @@
       `;
     }
 
-    const x = Math.min(window.innerWidth - 225, (e ? e.clientX : 200));
-    const y = Math.min(window.innerHeight - 320, (e ? e.clientY : 200));
+    const x = Math.min(window.innerWidth - 235, (e ? e.clientX : 200));
+    const y = Math.min(window.innerHeight - 340, (e ? e.clientY : 200));
     menu.style.left = Math.max(8, x) + 'px';
     menu.style.top = Math.max(8, y) + 'px';
     menu.classList.add('open');
@@ -2644,6 +3370,10 @@
     logStatus('Menyimpan index ke Telenas...');
     try {
       const t = getActiveTenant();
+      const cleanData = {
+        ...driveData,
+        files: (driveData.files || []).filter(f => !f._ephemeralShared)
+      };
       const payloadStr = JSON.stringify({
         meta: {
           updatedAt: Date.now(),
@@ -2651,10 +3381,10 @@
           chatId: String(config.chatId).trim(),
           tenantId: activeTenantId,
           tenantSlug: (t && t.slug) || 'admin',
-          deletedIds: (driveData.meta && driveData.meta.deletedIds) || {}
+          deletedIds: (cleanData.meta && cleanData.meta.deletedIds) || {}
         },
-        folders: driveData.folders,
-        files: driveData.files
+        folders: cleanData.folders,
+        files: cleanData.files
       });
       const data = await executeWithRateLimitRetry(async () => {
         const fd = new FormData();
@@ -2701,21 +3431,25 @@
   function mergeDriveItems(localArr = [], remoteArr = [], deletedIds = {}) {
     const map = new Map();
     for (const item of remoteArr) {
-      if (!item || !item.id) continue;
+      if (!item || !item.id || item._ephemeralShared) continue;
       const delTs = Number(deletedIds[item.id] || 0);
       const updTs = Number(item.updatedAt || 0);
       if (delTs > updTs) continue;
       map.set(item.id, item);
     }
     for (const item of localArr) {
-      if (!item || !item.id) continue;
+      if (!item || !item.id || item._ephemeralShared) continue;
       const delTs = Number(deletedIds[item.id] || 0);
       const updTs = Number(item.updatedAt || 0);
       if (delTs > updTs) { map.delete(item.id); continue; }
       if (!map.has(item.id)) map.set(item.id, item);
       else {
         const remote = map.get(item.id);
-        if (updTs > Number(remote.updatedAt || 0)) map.set(item.id, item);
+        if (updTs > Number(remote.updatedAt || 0)) {
+          map.set(item.id, item);
+        } else if (updTs === Number(remote.updatedAt || 0) && item.shared === false && remote.shared === true) {
+          map.set(item.id, item);
+        }
       }
     }
     return Array.from(map.values());
@@ -2836,9 +3570,6 @@
     }
   }
 
-  // =========================================================================
-  // MULTI-FILE & FOLDER SEQUENTIAL QUEUE UPLOAD ENGINE
-  // =========================================================================
   function ensureFolderPath(parts, baseParentId = 'root') {
     const t = getActiveTenant();
     let parentId = baseParentId;
@@ -2855,6 +3586,7 @@
           parentId,
           starred: false,
           trashed: false,
+          shared: false,
           updatedAt: Date.now(),
           ownerSlug: (t && t.slug) || 'admin'
         };
@@ -2968,7 +3700,7 @@
         parentId: targetParentId,
         size: file.size,
         mime: file.type || 'application/octet-stream',
-        encrypted, simulated, starred: false, trashed: false,
+        encrypted, simulated, starred: false, trashed: false, shared: false,
         updatedAt: Date.now(),
         ownerSlug: quotaContext.tenantSlug,
         messageId: chunks[0].messageId,
@@ -2982,9 +3714,7 @@
         statusText: simulated ? 'Selesai (Simulasi)' : 'Selesai diunggah ke Telenas'
       });
     } catch (err) {
-      updateTransferTask(task.id, {
-        state: 'error', percent: 100, statusText: `Gagal: ${err.message}`
-      });
+      updateTransferTask(task.id, { state: 'error', percent: 100, statusText: `Gagal: ${err.message}` });
       throw err;
     }
   }
@@ -3000,7 +3730,6 @@
     }
 
     const concurrency = Math.max(1, Math.min(3, Number(config.uploadConcurrency || 1)));
-
     const jobsWithTask = preparedJobs.map((job, idx) => {
       const queueNum = idx + 1;
       const initStatus = idx === 0
@@ -3035,14 +3764,12 @@
         batchStats.done++;
         saveIndex(true);
         renderView();
-        logStatus(`Selesai (${job.queueNum}/${preparedJobs.length}): ${job.file.name}. Melanjutkan antrean berikutnya...`);
+        logStatus(`Selesai (${job.queueNum}/${preparedJobs.length}): ${job.file.name}.`);
       } catch (err) {
         batchStats.failed++;
         failedUploadQueue.push({ file: job.file, targetParentId: job.targetParentId });
         logStatus(`Gagal (${job.queueNum}/${preparedJobs.length}) ${job.file.name}: ${err.message}`);
-        if (String(err.message || '').toLowerCase().includes('kuota')) {
-          quotaExceeded = true;
-        }
+        if (String(err.message || '').toLowerCase().includes('kuota')) quotaExceeded = true;
         renderTransferDock();
       }
     }
@@ -3050,22 +3777,17 @@
     if (concurrency === 1) {
       for (let i = 0; i < jobsWithTask.length; i++) {
         await processJob(jobsWithTask[i]);
-        if (config.mode === 'live' && i < jobsWithTask.length - 1 && !quotaExceeded) {
-          await sleep(200);
-        }
+        if (config.mode === 'live' && i < jobsWithTask.length - 1 && !quotaExceeded) await sleep(200);
       }
     } else {
       async function worker() {
         while (cursor < jobsWithTask.length && !quotaExceeded) {
           const idx = cursor++;
           await processJob(jobsWithTask[idx]);
-          if (config.mode === 'live' && !quotaExceeded) {
-            await sleep(200);
-          }
+          if (config.mode === 'live' && !quotaExceeded) await sleep(200);
         }
       }
-      const workers = Array.from({ length: Math.min(concurrency, jobsWithTask.length) }, () => worker());
-      await Promise.all(workers);
+      await Promise.all(Array.from({ length: Math.min(concurrency, jobsWithTask.length) }, () => worker()));
     }
 
     isBatchUploading = false;
@@ -3081,9 +3803,7 @@
 
     renderTransferDock();
     logStatus(`Antrean selesai: ${batchStats.done} berhasil, ${batchStats.failed} gagal dari ${batchStats.total} file.`);
-    if (quotaExceeded) {
-      alert('Sebagian file dibatalkan karena kuota penyimpanan klien penuh.');
-    }
+    if (quotaExceeded) alert('Sebagian file dibatalkan karena kuota penyimpanan klien penuh.');
   }
 
   async function uploadEntriesWithHierarchy(entries) {
@@ -3115,11 +3835,7 @@
       return { file: entry.file, targetParentId };
     });
 
-    if (createdFolders) {
-      saveIndex(true);
-      renderView();
-    }
-
+    if (createdFolders) { saveIndex(true); renderView(); }
     await runBatchQueue(preparedJobs, quotaContext, false);
   }
 
@@ -3139,53 +3855,37 @@
   }
 
   async function uploadFiles(fileList) {
-    const arr = Array.from(fileList || []).map(file => ({
-      file,
-      relPath: file.webkitRelativePath || file.name
-    }));
+    const arr = Array.from(fileList || []).map(file => ({ file, relPath: file.webkitRelativePath || file.name }));
     await uploadEntriesWithHierarchy(arr);
   }
 
   async function extractDroppedEntries(dataTransfer) {
     const fallbackFiles = Array.from((dataTransfer && dataTransfer.files) || []).map(file => ({
-      file,
-      relPath: file.webkitRelativePath || file.name
+      file, relPath: file.webkitRelativePath || file.name
     }));
-
     const rawItems = dataTransfer && dataTransfer.items ? Array.from(dataTransfer.items) : [];
     const snapshot = [];
     for (const item of rawItems) {
       if (item.kind !== 'file') continue;
       if (typeof item.webkitGetAsEntry === 'function') {
         const entry = item.webkitGetAsEntry();
-        if (entry) {
-          snapshot.push({ type: 'entry', data: entry });
-          continue;
-        }
+        if (entry) { snapshot.push({ type: 'entry', data: entry }); continue; }
       }
       const f = item.getAsFile();
       if (f) snapshot.push({ type: 'file', data: f });
     }
-
     if (!snapshot.length) return fallbackFiles;
 
     async function traverseEntry(entry, prefix = '') {
       if (!entry) return [];
       if (entry.isFile) {
-        return new Promise(resolve => {
-          entry.file(
-            file => resolve([{ file, relPath: prefix + file.name }]),
-            () => resolve([])
-          );
-        });
+        return new Promise(resolve => entry.file(file => resolve([{ file, relPath: prefix + file.name }]), () => resolve([])));
       }
       if (entry.isDirectory) {
         const reader = entry.createReader();
         const allChildren = [];
         while (true) {
-          const batch = await new Promise(resolve => {
-            reader.readEntries(res => resolve(res || []), () => resolve([]));
-          });
+          const batch = await new Promise(resolve => reader.readEntries(res => resolve(res || []), () => resolve([])));
           if (!batch.length) break;
           allChildren.push(...batch);
         }
@@ -3201,19 +3901,11 @@
 
     const results = [];
     for (const item of snapshot) {
-      if (item.type === 'entry') {
-        const found = await traverseEntry(item.data, '');
-        results.push(...found);
-      } else if (item.type === 'file') {
-        results.push({ file: item.data, relPath: item.data.webkitRelativePath || item.data.name });
-      }
+      if (item.type === 'entry') results.push(...await traverseEntry(item.data, ''));
+      else if (item.type === 'file') results.push({ file: item.data, relPath: item.data.webkitRelativePath || item.data.name });
     }
-
     const hasDirectory = snapshot.some(x => x.type === 'entry' && x.data.isDirectory);
-    if (!hasDirectory && fallbackFiles.length > results.length) {
-      return fallbackFiles;
-    }
-
+    if (!hasDirectory && fallbackFiles.length > results.length) return fallbackFiles;
     return results;
   }
 
@@ -3309,9 +4001,7 @@
     const html = window.XLSX.utils.sheet_to_html(wb.Sheets[wb.SheetNames[idx]], { id: 'xlsxPreviewTable', editable: false });
     const wrap = document.getElementById('xlsxTableWrap');
     if (wrap) wrap.innerHTML = html;
-    document.querySelectorAll('#xlsxTabs button').forEach((btn, i) => {
-      btn.classList.toggle('btn-primary', i === idx);
-    });
+    document.querySelectorAll('#xlsxTabs button').forEach((btn, i) => btn.classList.toggle('btn-primary', i === idx));
   }
 
   async function previewOrDownload(fileId, downloadOnly = false) {
@@ -3350,15 +4040,11 @@
       document.getElementById('previewTitle').textContent = `${getFileIcon(item)} ${item.name}`;
       document.getElementById('previewDownloadBtn').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = item.name; a.click(); };
 
-      if (cat === 'image') {
-        body.innerHTML = `<img src="${url}" alt="${escapeHtml(item.name)}" />`;
-      } else if (cat === 'pdf') {
-        body.innerHTML = `<iframe src="${url}" title="PDF Preview"></iframe>`;
-      } else if (cat === 'video') {
-        body.innerHTML = `<video src="${url}" controls autoplay playsinline></video>`;
-      } else if (cat === 'audio') {
-        body.innerHTML = `<div style="padding:36px 20px; text-align:center;"><div style="font-size:3rem; margin-bottom:14px;">🎵</div><audio src="${url}" controls autoplay></audio></div>`;
-      } else if (cat === 'word') {
+      if (cat === 'image') body.innerHTML = `<img src="${url}" alt="${escapeHtml(item.name)}" />`;
+      else if (cat === 'pdf') body.innerHTML = `<iframe src="${url}" title="PDF Preview"></iframe>`;
+      else if (cat === 'video') body.innerHTML = `<video src="${url}" controls autoplay playsinline></video>`;
+      else if (cat === 'audio') body.innerHTML = `<div style="padding:36px 20px; text-align:center;"><div style="font-size:3rem; margin-bottom:14px;">🎵</div><audio src="${url}" controls autoplay></audio></div>`;
+      else if (cat === 'word') {
         if (lowerName.endsWith('.docx') && window.mammoth) {
           const res = await window.mammoth.convertToHtml({ arrayBuffer: buf });
           body.innerHTML = `<div class="docx-preview">${res.value || '<p>(Dokumen kosong)</p>'}</div>`;
@@ -3366,16 +4052,11 @@
           body.innerHTML = `<div class="empty-state"><div class="big">📝</div><h3 style="color:var(--text); margin-bottom:6px;">${escapeHtml(item.name)}</h3><p style="margin-bottom:14px;">Format .DOC lama atau pustaka DOCX belum aktif. Unduh file untuk membuka di aplikasi Office.</p><a class="btn btn-primary" href="${url}" download="${escapeHtml(item.name)}">⬇️ Unduh File (${formatSize(item.size)})</a></div>`;
         }
       } else if (cat === 'sheet') {
-        if (/\.(xlsx|xls|xlsm|ods)$/i.test(lowerName) && window.XLSX) {
-          body.innerHTML = renderWorkbookHtml(buf);
-        } else {
-          body.innerHTML = renderCsvTable(await blob.text());
-        }
-      } else if (cat === 'text') {
-        body.innerHTML = `<pre>${escapeHtml(await blob.text())}</pre>`;
-      } else {
-        body.innerHTML = `<div class="empty-state"><div class="big">${getFileIcon(item)}</div><h3 style="color:var(--text); margin-bottom:6px;">${escapeHtml(item.name)}</h3><p style="margin-bottom:14px;">Tipe: ${escapeHtml(mime)} · Ukuran: ${formatSize(item.size)}</p><a class="btn btn-primary" href="${url}" download="${escapeHtml(item.name)}">⬇️ Unduh File (${formatSize(item.size)})</a></div>`;
-      }
+        if (/\.(xlsx|xls|xlsm|ods)$/i.test(lowerName) && window.XLSX) body.innerHTML = renderWorkbookHtml(buf);
+        else body.innerHTML = renderCsvTable(await blob.text());
+      } else if (cat === 'text') body.innerHTML = `<pre>${escapeHtml(await blob.text())}</pre>`;
+      else body.innerHTML = `<div class="empty-state"><div class="big">${getFileIcon(item)}</div><h3 style="color:var(--text); margin-bottom:6px;">${escapeHtml(item.name)}</h3><p style="margin-bottom:14px;">Tipe: ${escapeHtml(mime)} · Ukuran: ${formatSize(item.size)}</p><a class="btn btn-primary" href="${url}" download="${escapeHtml(item.name)}">⬇️ Unduh File (${formatSize(item.size)})</a></div>`;
+
       document.getElementById('previewModal').classList.add('open');
       logStatus(`Preview ${item.name} dibuka.`);
     } catch (err) {
@@ -3431,16 +4112,15 @@
     driveData.folders.push({
       id: 'f_' + Date.now(), name: name.trim(),
       parentId: currentView === 'my-drive' ? currentFolderId : 'root',
-      starred: false, trashed: false, updatedAt: Date.now(),
+      starred: false, trashed: false, shared: false, updatedAt: Date.now(),
       ownerSlug: (t && t.slug) || 'admin'
     });
     saveIndex(); renderView();
   }
   function renameItem(kind, id) {
-    if (!ensureWriteAllowed()) return;
     const list = kind === 'folder' ? driveData.folders : driveData.files;
     const item = list.find(x => x.id === id);
-    if (!item) return;
+    if (!item || !ensureWriteAllowed(item)) return;
     const next = prompt(`Ubah nama ${kind === 'folder' ? 'folder' : 'file'}:`, item.name);
     if (!next || !next.trim()) return;
     item.name = next.trim(); item.updatedAt = Date.now();
@@ -3471,7 +4151,7 @@
     const newId = 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     driveData.folders.push({
       id: newId, name: renameRoot ? makeCopyName(src.name, true) : src.name,
-      parentId: targetParentId, starred: false, trashed: false, updatedAt: Date.now(),
+      parentId: targetParentId, starred: false, trashed: false, shared: false, updatedAt: Date.now(),
       ownerSlug: src.ownerSlug || (t && t.slug) || 'admin'
     });
     driveData.files.filter(f => !f.trashed && f.parentId === sourceFolderId).forEach(cf => cloneFile(cf, newId, false));
@@ -3481,7 +4161,12 @@
   function cloneFile(src, targetParentId, addCopySuffix = true) {
     const newId = 'file_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     if (LOCAL_BLOB_CACHE.has(src.id)) LOCAL_BLOB_CACHE.set(newId, { ...LOCAL_BLOB_CACHE.get(src.id) });
-    driveData.files.push({ ...src, id: newId, name: addCopySuffix ? makeCopyName(src.name, false) : src.name, parentId: targetParentId, starred: false, trashed: false, updatedAt: Date.now() });
+    driveData.files.push({
+      ...src, id: newId,
+      name: addCopySuffix ? makeCopyName(src.name, false) : src.name,
+      parentId: targetParentId, starred: false, trashed: false, shared: false,
+      sharedPermission: undefined, updatedAt: Date.now()
+    });
   }
   function duplicateItem(kind, id) {
     if (!ensureWriteAllowed()) return;
@@ -3497,26 +4182,26 @@
     saveIndex(); renderView(); logStatus('Item berhasil diduplikat.');
   }
   function trashItem(kind, id) {
-    if (!ensureWriteAllowed()) return;
     const list = kind === 'folder' ? driveData.folders : driveData.files;
     const item = list.find(x => x.id === id);
-    if (!item) return;
+    if (!item || !ensureWriteAllowed(item)) return;
     item.trashed = true; item.updatedAt = Date.now();
     selectedKeys.delete(makeItemKey(kind, id)); updateBulkBar();
     saveIndex(); renderView();
     logStatus(`"${item.name}" dipindahkan ke Sampah.`);
   }
   function restoreItem(kind, id) {
-    if (!ensureWriteAllowed()) return;
     const list = kind === 'folder' ? driveData.folders : driveData.files;
     const item = list.find(x => x.id === id);
-    if (!item) return;
+    if (!item || !ensureWriteAllowed(item)) return;
     item.trashed = false; item.updatedAt = Date.now();
     selectedKeys.delete(makeItemKey(kind, id)); updateBulkBar();
     saveIndex(); renderView();
   }
   async function deletePermanent(kind, id) {
-    if (!ensureWriteAllowed()) return;
+    const list = kind === 'folder' ? driveData.folders : driveData.files;
+    const item = list.find(x => x.id === id);
+    if (!ensureWriteAllowed(item)) return;
     if (!confirm('Hapus permanen dari index?')) return;
     recordDeletedId(id);
     if (kind === 'folder') driveData.folders = driveData.folders.filter(f => f.id !== id);
@@ -3546,7 +4231,11 @@
   }
 
   function openTransferModal(mode, kind, id) {
-    if (!ensureWriteAllowed()) return;
+    const list = kind === 'folder' ? driveData.folders : driveData.files;
+    const item = list.find(x => x.id === id);
+    if (mode === 'move' && !ensureWriteAllowed(item)) return;
+    if (mode === 'copy' && !ensureWriteAllowed()) return;
+
     transferAction = { mode, kind, id };
     const isCopy = mode === 'copy';
     document.getElementById('moveModalTitle').textContent = isCopy ? '📋 Salin ke Folder' : '📦 Pindahkan ke Folder';
@@ -3570,7 +4259,7 @@
         if (mode === 'move') {
           const list = kind === 'folder' ? driveData.folders : driveData.files;
           const item = list.find(x => x.id === id);
-          if (item) { item.parentId = targetId; item.updatedAt = Date.now(); }
+          if (item && canEditItem(item)) { item.parentId = targetId; item.updatedAt = Date.now(); }
         } else {
           if (kind === 'folder') {
             const src = driveData.folders.find(f => f.id === id);
@@ -3590,7 +4279,7 @@
     if (mode === 'move') {
       const list = kind === 'folder' ? driveData.folders : driveData.files;
       const item = list.find(x => x.id === id);
-      if (item) { item.parentId = targetId; item.updatedAt = Date.now(); saveIndex(); renderView(); renderDetails(); }
+      if (item && canEditItem(item)) { item.parentId = targetId; item.updatedAt = Date.now(); saveIndex(); renderView(); renderDetails(); }
     } else {
       if (kind === 'folder') {
         const src = driveData.folders.find(f => f.id === id);
@@ -3633,18 +4322,20 @@
     driveData.files.forEach(f => { deletedIds[f.id] = Date.now(); });
     localStorage.removeItem(getIndexKey()); LOCAL_BLOB_CACHE.clear();
     selectedKeys.clear(); updateBulkBar();
-    driveData = {
-      meta: { updatedAt: Date.now(), deletedIds },
-      folders: [],
-      files: []
-    };
+    driveData = { meta: { updatedAt: Date.now(), deletedIds }, folders: [], files: [] };
     currentFolderId = 'root'; navHistory = [{ view: 'my-drive', folderId: 'root' }]; historyIndex = 0;
     selectedItem = null; saveIndex(); updateNavButtons(); renderView(); closeSettings();
   }
 
   function buildBreadcrumb() {
     const el = document.getElementById('breadcrumb');
-    const labels = { 'recent': '🕒 Terbaru', 'starred': '⭐ Berbintang', 'encrypted': '🔐 Terenkripsi', 'trash': '🗑️ Sampah' };
+    const labels = {
+      'shared': '🔗 Dibagikan',
+      'recent': '🕒 Terbaru',
+      'starred': '⭐ Berbintang',
+      'encrypted': '🔐 Terenkripsi',
+      'trash': '🗑️ Sampah'
+    };
     if (currentView !== 'my-drive') { el.innerHTML = `<span>${labels[currentView] || 'Drive Saya'}</span>`; return; }
     const chain = []; let cursor = currentFolderId;
     while (cursor !== 'root') {
@@ -3656,7 +4347,7 @@
   }
 
   function renderStats() {
-    const activeFiles = driveData.files.filter(f => !f.trashed);
+    const activeFiles = driveData.files.filter(f => !f.trashed && !f._ephemeralShared);
     const activeFolders = driveData.folders.filter(f => !f.trashed);
     const totalBytes = activeFiles.reduce((s, f) => s + Number(f.size || 0), 0);
     const t = getActiveTenant();
@@ -3664,11 +4355,18 @@
     document.getElementById('statSizeSide').textContent = formatSize(totalBytes);
     document.getElementById('statSummarySide').textContent = `${activeFiles.length} file · ${activeFolders.length} folder`;
     document.getElementById('statQuotaSide').textContent = (t && t.quotaMB > 0) ? `Kuota: ${t.quotaMB} MB` : 'Kuota: Unlimited';
+    document.getElementById('navSharedCount').textContent = activeFiles.filter(f => f.shared).length + activeFolders.filter(f => f.shared).length;
     document.getElementById('navStarCount').textContent = activeFiles.filter(f => f.starred).length + activeFolders.filter(f => f.starred).length;
     document.getElementById('navEncCount').textContent = activeFiles.filter(f => f.encrypted).length;
     document.getElementById('navTrashCount').textContent = driveData.files.filter(f => f.trashed).length + driveData.folders.filter(f => f.trashed).length;
     const pct = Math.min(100, Math.max(4, Math.round((totalBytes / quotaBytes) * 100)));
     document.getElementById('storageFill').style.width = pct + '%';
+  }
+
+  function getShareBadgeHtml(item) {
+    if (!item || !item.shared) return '';
+    const modeText = item.sharedPermission === 'edit' ? 'LINK · EDIT' : 'LINK · VIEW';
+    return `<span class="badge badge-share">${modeText}</span>`;
   }
 
   function selectItem(kind, id) { selectedItem = { kind, id }; renderDetails(); }
@@ -3678,27 +4376,31 @@
     const list = selectedItem.kind === 'folder' ? driveData.folders : driveData.files;
     const item = list.find(x => x.id === selectedItem.id);
     if (!item) { box.innerHTML = 'Item tidak ditemukan.'; return; }
+    const permLabel = item.shared ? (item.sharedPermission === 'edit' ? 'Dapat Mengedit' : 'Hanya Baca') : 'Pemilik / Penuh';
     box.innerHTML = `
       <div style="text-align:center; padding:14px 0; font-size:2.6rem;">${selectedItem.kind === 'folder' ? '📁' : getFileIcon(item)}</div>
       <div class="details-row"><div class="k">Nama</div><strong>${escapeHtml(item.name)}</strong></div>
       <div class="details-row"><div class="k">Tipe</div>${selectedItem.kind === 'folder' ? 'Folder' : escapeHtml(item.mime || 'file')}</div>
       <div class="details-row"><div class="k">Ukuran</div>${selectedItem.kind === 'folder' ? '—' : formatSize(item.size)}</div>
       <div class="details-row"><div class="k">Diperbarui</div>${formatDate(item.updatedAt)}</div>
+      <div class="details-row"><div class="k">Akses Link</div>${escapeHtml(permLabel)}</div>
       ${item.ownerSlug ? `<div class="details-row"><div class="k">Klien</div>${escapeHtml(item.ownerSlug)}</div>` : ''}
       ${selectedItem.kind === 'file' ? `<div class="details-row"><div class="k">Referensi Telenas</div>${item.simulated ? 'Simulasi (' + escapeHtml(item.messageId) + ')' : (item.isChunked && item.chunks ? `${item.chunks.length} bagian (Mulai Msg #${escapeHtml(item.messageId)})` : 'Msg #' + escapeHtml(item.messageId))}</div>` : ''}
       <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
         ${selectedItem.kind === 'folder' && !item.trashed ? `<button class="btn btn-primary btn-sm" style="justify-content:center;" onclick="openFolder('${item.id}')">📂 Buka Folder</button>` : ''}
         ${selectedItem.kind === 'file' && !item.trashed ? `<button class="btn btn-primary btn-sm" style="justify-content:center;" onclick="previewOrDownload('${item.id}', false)">👁️ Preview</button>` : ''}
         ${selectedItem.kind === 'file' && !item.trashed ? `<button class="btn btn-sm" style="justify-content:center;" onclick="previewOrDownload('${item.id}', true)">⬇️ Unduh</button>` : ''}
-        ${!item.trashed ? `<button class="btn btn-sm" style="justify-content:center;" onclick="renameItem('${selectedItem.kind}','${item.id}')">✏️ Ganti Nama</button>` : ''}
-        ${!item.trashed ? `<button class="btn btn-sm" style="justify-content:center;" onclick="openTransferModal('move','${selectedItem.kind}','${item.id}')">📦 Pindahkan</button>` : ''}
+        ${!item.trashed ? `<button class="btn btn-sm" style="justify-content:center;" onclick="openShareModal('${selectedItem.kind}','${item.id}')">🔗 Bagikan Link</button>` : ''}
+        ${!item.trashed && item.shared ? `<button class="btn btn-danger btn-sm" style="justify-content:center;" onclick="stopSharingItem('${selectedItem.kind}','${item.id}')">🚫 Batalkan Berbagi</button>` : ''}
+        ${!item.trashed && canEditItem(item) ? `<button class="btn btn-sm" style="justify-content:center;" onclick="renameItem('${selectedItem.kind}','${item.id}')">✏️ Ganti Nama</button>` : ''}
+        ${!item.trashed && canEditItem(item) ? `<button class="btn btn-sm" style="justify-content:center;" onclick="openTransferModal('move','${selectedItem.kind}','${item.id}')">📦 Pindahkan</button>` : ''}
         ${!item.trashed ? `<button class="btn btn-sm" style="justify-content:center;" onclick="openTransferModal('copy','${selectedItem.kind}','${item.id}')">📋 Salin ke Folder</button>` : ''}
         ${!item.trashed ? `<button class="btn btn-sm" style="justify-content:center;" onclick="duplicateItem('${selectedItem.kind}','${item.id}')">📄 Duplikat</button>` : ''}
         ${!item.trashed ? `<button class="btn btn-sm" style="justify-content:center;" onclick="copyRefInfo('${selectedItem.kind}','${item.id}')">🔗 Salin Info ID</button>` : ''}
         ${item.trashed
           ? `<button class="btn btn-sm" style="justify-content:center;" onclick="restoreItem('${selectedItem.kind}','${item.id}')">↩️ Pulihkan</button>
              <button class="btn btn-danger btn-sm" style="justify-content:center;" onclick="deletePermanent('${selectedItem.kind}','${item.id}')">Hapus Permanen</button>`
-          : `<button class="btn btn-danger btn-sm" style="justify-content:center;" onclick="trashItem('${selectedItem.kind}','${item.id}')">🗑️ Pindah ke Sampah</button>`
+          : (canEditItem(item) ? `<button class="btn btn-danger btn-sm" style="justify-content:center;" onclick="trashItem('${selectedItem.kind}','${item.id}')">🗑️ Pindah ke Sampah</button>` : '')
         }
       </div>
     `;
@@ -3717,15 +4419,18 @@
       if (currentView === 'trash') return f.trashed;
       if (f.trashed) return false;
       if (q) return f.name.toLowerCase().includes(q);
+      if (currentView === 'shared') return !!f.shared;
       if (currentView === 'starred') return f.starred;
       if (currentView === 'my-drive') return f.parentId === currentFolderId;
       return false;
     });
     let files = driveData.files.filter(f => {
+      if (f._ephemeralShared) return false;
       if (currentView === 'trash') return f.trashed;
       if (f.trashed) return false;
       if (filterType !== 'all' && getFileCategory(f) !== filterType) return false;
       if (q) return f.name.toLowerCase().includes(q);
+      if (currentView === 'shared') return !!f.shared;
       if (currentView === 'starred') return f.starred;
       if (currentView === 'encrypted') return f.encrypted;
       if (currentView === 'recent') return true;
@@ -3750,6 +4455,7 @@
 
     const allSelected = visibleOrderKeys.length > 0 && visibleOrderKeys.every(k => selectedKeys.has(k));
 
+    // Grid View: tanpa tombol Buka & Bagikan, tombol titik tiga (⋮) tetap ada
     if (prefs.layout === 'grid') {
       let html = '';
       if (folders.length) {
@@ -3760,9 +4466,11 @@
             <div class="file-card-top">
               <input type="checkbox" class="item-check" ${isSel ? 'checked' : ''} onclick="event.stopPropagation();toggleSelectKey('${key}',this.checked,event.shiftKey)" title="Pilih folder" />
               <span>📁</span><span class="title">${escapeHtml(f.name)}</span>
-              <button class="star-btn ${f.starred ? 'starred' : ''}" onclick="toggleStar('folder','${f.id}',event)">★</button>
-              <button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('folder','${f.id}',event)">⋮</button>
+              ${f.starred ? '<span style="color:#fbbc04;font-size:0.9rem;" title="Berbintang">★</span>' : ''}
+              <button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('folder','${f.id}',event)" title="Menu lainnya">⋮</button>
             </div>
+            <div class="file-card-thumb">📁</div>
+            <div class="file-card-meta"><span>Folder</span><span>${getShareBadgeHtml(f)}</span></div>
           </div>`;
         }).join('') + `</div>`;
       }
@@ -3774,36 +4482,37 @@
             <div class="file-card-top">
               <input type="checkbox" class="item-check" ${isSel ? 'checked' : ''} onclick="event.stopPropagation();toggleSelectKey('${key}',this.checked,event.shiftKey)" title="Pilih file" />
               <span>${getFileIcon(file)}</span><span class="title">${escapeHtml(file.name)}</span>
-              <button class="star-btn ${file.starred ? 'starred' : ''}" onclick="toggleStar('file','${file.id}',event)">★</button>
-              <button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('file','${file.id}',event)">⋮</button>
+              ${file.starred ? '<span style="color:#fbbc04;font-size:0.9rem;" title="Berbintang">★</span>' : ''}
+              <button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('file','${file.id}',event)" title="Menu lainnya">⋮</button>
             </div>
             <div class="file-card-thumb">${getFileIcon(file)}</div>
-            <div class="file-card-meta"><span>${formatSize(file.size)}</span><span>${file.encrypted ? '<span class="badge badge-enc">ENC</span>' : ''}${file.simulated ? '<span class="badge badge-sim">SIM</span>' : '<span class="badge badge-live">LIVE</span>'}</span></div>
+            <div class="file-card-meta"><span>${formatSize(file.size)}</span><span>${getShareBadgeHtml(file)}${file.encrypted ? '<span class="badge badge-enc">ENC</span>' : ''}${file.simulated ? '<span class="badge badge-sim">SIM</span>' : '<span class="badge badge-live">LIVE</span>'}</span></div>
           </div>`;
         }).join('') + `</div>`;
       }
       container.innerHTML = html; return;
     }
 
+    // List View: tanpa tombol Buka / Lihat & Bagikan, cukup di titik tiga (⋮) saja
     let rows = folders.map(f => {
       const key = makeItemKey('folder', f.id);
       const isSel = selectedKeys.has(key);
       return `<tr class="${isSel ? 'selected' : ''}" onclick="selectItem('folder','${f.id}')" ondblclick="${f.trashed ? '' : `openFolder('${f.id}')`}" oncontextmenu="openContextMenu('folder','${f.id}',event)">
         <td class="td-check-cell" onclick="event.stopPropagation()"><input type="checkbox" class="item-check" ${isSel ? 'checked' : ''} onclick="toggleSelectKey('${key}',this.checked,event.shiftKey)" /></td>
-        <td><div class="name-cell"><button class="star-btn ${f.starred ? 'starred' : ''}" onclick="toggleStar('folder','${f.id}',event)">★</button> <span>📁</span> <span class="name-label">${escapeHtml(f.name)}</span></div></td>
+        <td><div class="name-cell"><button class="star-btn ${f.starred ? 'starred' : ''}" onclick="toggleStar('folder','${f.id}',event)">★</button> <span>📁</span> <span class="name-label">${escapeHtml(f.name)}</span> ${getShareBadgeHtml(f)}</div></td>
         <td>${formatDate(f.updatedAt)}</td><td>—</td><td>Folder</td>
-        <td><div class="row-actions">${f.trashed ? `<button class="btn btn-sm" onclick="event.stopPropagation();restoreItem('folder','${f.id}')">Pulihkan</button><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deletePermanent('folder','${f.id}')">Hapus</button>` : `<button class="btn btn-sm" onclick="event.stopPropagation();openFolder('${f.id}')">Buka</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('move','folder','${f.id}')">Pindah</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('copy','folder','${f.id}')">Salin</button><button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('folder','${f.id}',event)">⋮</button>`}</div></td>
+        <td><div class="row-actions">${f.trashed ? `<button class="btn btn-sm" onclick="event.stopPropagation();restoreItem('folder','${f.id}')">Pulihkan</button><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deletePermanent('folder','${f.id}')">Hapus</button>` : `<button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('folder','${f.id}',event)" title="Menu lainnya">⋮</button>`}</div></td>
       </tr>`;
     }).join('');
     rows += files.map(file => {
       const key = makeItemKey('file', file.id);
       const isSel = selectedKeys.has(key);
-      const badge = `${file.encrypted ? '<span class="badge badge-enc">AES</span>' : ''}${file.simulated ? '<span class="badge badge-sim">SIM</span>' : '<span class="badge badge-live">LIVE</span>'}`;
+      const badge = `${getShareBadgeHtml(file)}${file.encrypted ? '<span class="badge badge-enc">AES</span>' : ''}${file.simulated ? '<span class="badge badge-sim">SIM</span>' : '<span class="badge badge-live">LIVE</span>'}`;
       return `<tr class="${isSel ? 'selected' : ''}" onclick="selectItem('file','${file.id}')" ondblclick="${file.trashed ? '' : `previewOrDownload('${file.id}',false)`}" oncontextmenu="openContextMenu('file','${file.id}',event)">
         <td class="td-check-cell" onclick="event.stopPropagation()"><input type="checkbox" class="item-check" ${isSel ? 'checked' : ''} onclick="toggleSelectKey('${key}',this.checked,event.shiftKey)" /></td>
         <td><div class="name-cell"><button class="star-btn ${file.starred ? 'starred' : ''}" onclick="toggleStar('file','${file.id}',event)">★</button> <span>${getFileIcon(file)}</span> <span class="name-label">${escapeHtml(file.name)}</span> ${badge}</div></td>
         <td>${formatDate(file.updatedAt)}</td><td>${formatSize(file.size)}</td><td>${escapeHtml(getFileCategory(file).toUpperCase())}</td>
-        <td><div class="row-actions">${file.trashed ? `<button class="btn btn-sm" onclick="event.stopPropagation();restoreItem('file','${file.id}')">Pulihkan</button><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deletePermanent('file','${file.id}')">Hapus</button>` : `<button class="btn btn-sm" onclick="event.stopPropagation();previewOrDownload('${file.id}',false)">Lihat</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('move','file','${file.id}')">Pindah</button><button class="btn btn-sm" onclick="event.stopPropagation();openTransferModal('copy','file','${file.id}')">Salin</button><button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('file','${file.id}',event)">⋮</button>`}</div></td>
+        <td><div class="row-actions">${file.trashed ? `<button class="btn btn-sm" onclick="event.stopPropagation();restoreItem('file','${file.id}')">Pulihkan</button><button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deletePermanent('file','${file.id}')">Hapus</button>` : `<button class="btn-icon" style="width:28px;height:28px;" onclick="openContextMenu('file','${file.id}',event)" title="Menu lainnya">⋮</button>`}</div></td>
       </tr>`;
     }).join('');
     container.innerHTML = `<div class="table-wrap"><table><thead><tr><th class="th-check-cell"><input type="checkbox" class="item-check" id="thSelectAll" ${allSelected ? 'checked' : ''} onchange="toggleSelectAllVisible(this.checked)" title="Pilih semua item" /></th><th>Nama</th><th>Diperbarui</th><th>Ukuran</th><th>Tipe</th><th style="text-align:right;">Aksi</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -3830,30 +4539,22 @@
   document.getElementById('folderUploadInput').addEventListener('change', e => { uploadFiles(e.target.files); e.target.value = ''; });
   document.getElementById('galleryUploadInput').addEventListener('change', e => { uploadFiles(e.target.files); e.target.value = ''; });
   const dz = document.getElementById('dropzone');
-  dz.addEventListener('dragover', e => {
-    e.preventDefault();
-    e.stopPropagation();
-    dz.classList.add('dragover');
-  });
+  dz.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); dz.classList.add('dragover'); });
   dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
   dz.addEventListener('drop', async e => {
-    e.preventDefault();
-    e.stopPropagation();
-    dz.classList.remove('dragover');
+    e.preventDefault(); e.stopPropagation(); dz.classList.remove('dragover');
     const entries = await extractDroppedEntries(e.dataTransfer);
     await uploadEntriesWithHierarchy(entries);
   });
 
-  // // [SUPABASE] Listener input PIN & status awal
   document.getElementById('loginPinInput').addEventListener('input', syncPinDots);
-  document.getElementById('loginPinInput').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') submitPinLogin();
-  });
+  document.getElementById('loginPinInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitPinLogin(); });
   updateSupabaseBadge();
 
   checkLicenseFromUrl();
   config = loadConfig();
   driveData = loadIndex();
+  renderCloudSidebarBadges();
   applyConfigToUI();
   applyTheme();
   applyRentalUI();
@@ -3862,7 +4563,6 @@
   renderView();
   syncAutoPullLoop();
 
-  // Auto-masuk jika sesi "Ingat saya" masih tersimpan
   const savedSession = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
   if (savedSession) {
     document.getElementById('loginOverlay').classList.add('hidden');
@@ -3871,6 +4571,8 @@
       applyRoleVisibility();
     });
   }
+
+  checkIncomingShareLink();
 
   if (config.mode === 'live' && config.autoPull && config.token && config.chatId) {
     setTimeout(() => pullIndexFromTelegram(true), 80);
